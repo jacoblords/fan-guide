@@ -479,6 +479,23 @@
   .run a { display: inline-flex; align-items: center; gap: 7px; padding: 4px 11px 4px 6px; background: var(--chip); border-radius: 999px; color: var(--ink); text-decoration: none; font-variant-numeric: tabular-nums; font-size: 13.5px; }
   .run a b { font-family: var(--display); font-weight: 700; letter-spacing: 0.04em; font-size: 15px; }
   .tg .cfoot { margin-top: 0; }
+  /* The Group of Five's title games: a line each, opening to the poster */
+  .g5list { background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+  .g5list .tagline { margin: 0; padding: 10px 14px; color: var(--muted); font-size: 13px; }
+  details.g5 { border-top: 1px solid var(--line); }
+  details.g5 > summary { list-style: none; cursor: pointer; padding: 8px 14px; display: grid; gap: 2px; }
+  details.g5 > summary::-webkit-details-marker { display: none; }
+  details.g5 .l1 { display: flex; align-items: center; gap: 8px; font-size: 14px; min-width: 0; }
+  details.g5 .l1 .t { color: var(--faint); font-size: 12px; min-width: 82px; flex: none; white-space: nowrap; }
+  details.g5 .l1 > img { width: 20px; height: 20px; object-fit: contain; }
+  details.g5 .mu { display: inline-flex; align-items: center; gap: 5px; min-width: 0; flex-wrap: wrap; }
+  details.g5 .mu b { font-weight: 600; } details.g5 .mu b.lost { color: var(--muted); font-weight: 500; }
+  details.g5 .l1 .s { margin-left: auto; }
+  details.g5 .l2 { color: var(--muted); font-size: 13px; padding-left: 90px; }
+  details.g5 > summary::after { content: "Poster ▾"; justify-self: end; font-size: 12px; color: var(--accent); margin-top: -2px; }
+  details.g5[open] > summary::after { content: "Poster ▴"; }
+  details.g5 > .tg { margin: 0 10px 10px; }
+  @media (max-width: 520px) { details.g5 .l2 { padding-left: 0; } }
   @media (max-width: 660px) { .posters { grid-template-columns: minmax(0, 1fr); } }
 
   @media (max-width: 520px) {
@@ -1398,25 +1415,51 @@ function yoursHTML(model, fb) {
     <p class="note">For ${esc(n)} fans. <a href="#around">Around the country</a> shows the weekend for everyone.</p></div>`;
 }
 
+// The leagues with a full poster: the ones whose fans can pick a team here.
+const majorConf = (c) => DATA.teams.some((t) => t.conf === c && t.pickable);
+
+// The Group of Five title games, a line each (kickoff or score, the matchup, its stars and what
+// rides on it for the field), each opening to its full poster.
+function foldedHTML(list, nat, model, fb) {
+  const rows = list.map((x) => {
+    const { t, g } = x, r = g && nat.get(g.id), live = g && g.state === "in", fin = finalOf(g);
+    const tm = (id) => (id && IX.teams.has(id) ? `${logo(id, "sm")}<b class="${fin && g.winner !== id ? "lost" : ""}">${esc(short(id))}</b>${ball(g, id)}` : `<b class="lost">TBD</b>`);
+    const when = fin ? `<b>${esc(abbrOf(g.away))} ${esc(g.awayScore)}-${esc(g.homeScore)} ${esc(abbrOf(g.home))}</b>`
+      : live ? `<b style="color:var(--live)">${esc(abbrOf(g.away))} ${esc(g.awayScore)}-${esc(g.homeScore)} ${esc(abbrOf(g.home))}</b>`
+      : esc(kickoff(t));
+    const line = fin ? `${esc(short(g.winner))} are the ${esc(leagueOf(t))} champions. ` : "";
+    const lead = r && r.reason ? esc(r.reason) + "." : g ? "Little riding on it for the playoff field." : "Matchup to be set.";
+    const key = "g5:" + t.id;
+    return `<details class="g5" data-id="${esc(key)}"${state.open.has(key) ? " open" : ""}><summary>
+      <span class="l1"><span class="t">${when}</span>${confLogo(t.conf)}<span class="mu">${tm(t.away)}<span class="muted">vs</span>${tm(t.home)}</span><span class="s">${r ? starsHTML(r.stars, "how much this game decides for the playoff") : ""}</span></span>
+      <span class="l2">${line}${lead}</span></summary>${posterHTML(x, r, model, fb)}</details>`;
+  }).join("");
+  return `<h2>Group of Five title games</h2><div class="groupgrid"><div class="group g5list"><p class="tagline">One of their champions takes the playoff's fifth automatic bid. Tap a game for its poster.</p>${rows}</div></div>`;
+}
+
 function renderTitles() {
   const list = titleList(), week = titleWeek();
   const model = week != null ? FanScore.bracket(IX, week) : null;
   const nat = new Map((week != null ? FanScore.scoreNationalWeek(IX, week) : []).filter((r) => r.game.title).map((r) => [r.game.id, r]));
   const fb = fanTeam() && model ? FanScore.fanBracket(IX, model, fanTeam()) : null;
-  // Your game first; then the set games by what they decide; the unset ones last, by kickoff.
-  const mineOf = (x) => x.g && fanTeam() && (x.g.home === fanTeam() || x.g.away === fanTeam());
-  const posters = [...list].sort((x, y) => (mineOf(y) - mineOf(x)) || (!!y.g - !!x.g) || ((nat.get(y.t.id) || {}).prePriority || 0) - ((nat.get(x.t.id) || {}).prePriority || 0) || x.t.date.localeCompare(y.t.date));
-  feed.rank = posters.map((x) => x.t.id);
+  // Posters for the leagues fans can pick here (the Power 4 and the Pac-12), in kickoff order, your
+  // game first; the Group of Five's below them, folded to a line each. Every league's game still
+  // counts in the field: one of their champions takes the fifth automatic bid.
+  const mineOf = (x) => !!(x.g && fanTeam() && (x.g.home === fanTeam() || x.g.away === fanTeam()));
+  const byKick = (x, y) => (mineOf(y) - mineOf(x)) || x.t.date.localeCompare(y.t.date) || String(x.t.id).localeCompare(String(y.t.id));
+  const posters = list.filter((x) => majorConf(x.t.conf) || mineOf(x)).sort(byKick);
+  const folded = list.filter((x) => !posters.includes(x)).sort(byKick);
+  feed.rank = [...posters, ...folded].map((x) => x.t.id);
 
-  const days = [...new Set([...list].sort((x, y) => x.t.date.localeCompare(y.t.date)).map((x) => tday(x.t)))];
+  const days = [...new Set([...posters].sort((x, y) => x.t.date.localeCompare(y.t.date)).map((x) => tday(x.t)))];
   const left = list.filter((x) => !finalOf(x.g)).length;
   const count = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven"][list.length] || list.length;
   const lede = !list.length ? "The title games aren't on ESPN's schedule yet."
     : `${count} conference championships${days.length ? `, ${days.map((d) => d.split(",")[0]).join(" and ")}` : ""}. `
       + (left === 0 ? "Every champion is crowned." : left < list.length ? `${list.length - left} champion${list.length - left === 1 ? "" : "s"} crowned, ${left} to go.`
-        : "Ranked by what each decides: the playoff field's auto bids, the last at-large spots and the byes.");
-  const crowned = list.filter((x) => finalOf(x.g));
-  const champs = crowned.length ? `<div class="champs" aria-label="Champions"><h3>${esc(DATA.season)} champions</h3><div class="row">${[...list].sort((x, y) => x.t.date.localeCompare(y.t.date)).map((x) => finalOf(x.g)
+        : "What each decides for the playoff field: the automatic bids, the last at-large spots and the byes.");
+  const crowned = posters.filter((x) => finalOf(x.g));
+  const champs = crowned.length ? `<div class="champs" aria-label="Champions"><h3>${esc(DATA.season)} champions</h3><div class="row">${[...posters].sort((x, y) => x.t.date.localeCompare(y.t.date)).map((x) => finalOf(x.g)
     ? `<a class="champ" href="#${slug(x.t)}">${logo(x.g.winner)}<b>${esc(short(x.g.winner))}</b><span>${esc(leagueOf(x.t))}</span></a>`
     : `<a class="champ tbd" href="#${slug(x.t)}"><span class="logo" style="grid-row:span 2;display:grid;place-items:center">${confLogo(x.t.conf, "logo sm")}</span><b>To be decided</b><span>${esc(leagueOf(x.t))}</span></a>`).join("")}</div></div>` : "";
   const cal = (DATA.calendar || []).find((c) => c.week === state.week);
@@ -1424,12 +1467,12 @@ function renderTitles() {
   const rv = fanTeam() ? rivalsFor(fanTeam()).filter((id) => IX.teams.has(id)) : [];
   const rvHTML = rv.length ? `<button class="rv" data-tune title="Your rivals: ${esc(rv.map(nm).join(", "))}. Their losses count for you."><span class="wk-l">Rivals</span>${rv.map(nope).join("")}</button>` : "";
   $("#hero").innerHTML = `<div class="weeknav" role="group" aria-label="Week"><span class="wk-l">Week</span>${weekChips()}<span class="wk-d">${range ? "from " + esc(range) : ""}</span>${rvHTML}</div><div class="twh"><span class="eyebrow">${esc(DATA.season)} season · Conference championships</span>
-    <div class="row"><h1>Title Weekend</h1><div class="marks" aria-hidden="true">${[...list].sort((x, y) => x.t.date.localeCompare(y.t.date)).map((x) => confLogo(x.t.conf)).join("")}</div></div>
+    <div class="row"><h1>Title Weekend</h1><div class="marks" aria-hidden="true">${[...posters].sort((x, y) => x.t.date.localeCompare(y.t.date)).map((x) => confLogo(x.t.conf)).join("")}</div></div>
     <p class="lede">${lede}</p>${list.length ? yoursHTML(model, fb) : ""}${champs}</div>`;
 
   // The weekend at a glance, by day.
   const sched = days.map((d) => `<div class="day"><h3>${esc(d.replace(/,.*$/, ""))}<br><span style="font-weight:500">${esc(d.split(", ")[1] || "")}</span></h3><div class="slots">${
-    list.filter((x) => tday(x.t) === d).sort((x, y) => x.t.date.localeCompare(y.t.date)).map((x) => {
+    posters.filter((x) => tday(x.t) === d).sort((x, y) => x.t.date.localeCompare(y.t.date)).map((x) => {
       const { t, g } = x, r = g && nat.get(g.id), live = g && g.state === "in", fin = finalOf(g);
       const tm = (id, sc) => id && IX.teams.has(id) ? `<span class="${fin && g.winner !== id ? "lost" : ""}">${logo(id, "sm")}${esc(abbrOf(id))}${ball(g, id)}${(fin || live) && sc != null ? " " + esc(sc) : ""}</span>` : `<span class="lost">TBD</span>`;
       const status = fin ? "Final" : live ? `${esc(g.status || "Live")}` : `${esc(ttime(t))}${t.tv ? " · " + esc(t.tv) : ""}`;
@@ -1437,7 +1480,8 @@ function renderTitles() {
     }).join("")}</div></div>`).join("");
   $("#live").innerHTML = fieldHTML(model, fb);
   $("#must").innerHTML = list.length ? `<h2>The weekend</h2><nav class="sched" aria-label="The weekend's kickoffs">${sched}</nav>
-    <h2>The title games</h2><div class="posters">${posters.map((x) => posterHTML(x, x.g && nat.get(x.g.id), model, fb)).join("")}</div>` : "";
+    <h2>The title games</h2><div class="posters">${posters.map((x) => posterHTML(x, x.g && nat.get(x.g.id), model, fb)).join("")}</div>
+    ${folded.length ? foldedHTML(folded, nat, model, fb) : ""}` : "";
   $("#groups").innerHTML = "";
   $("#final").innerHTML = "";
   $("#final").style.order = "";

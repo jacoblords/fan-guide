@@ -68,11 +68,15 @@ champions, then the highest-ranked others, seeded by ranking, the top four with 
 - **The playoff field:** the bracket if every favorite wins (byes, then the first-round games), the
   first four out, and the bubble: each team neither in nor out, its odds, and the title game its
   spot hangs on most.
-- **Posters ranked by what they decide** (spots that change hands, plus half the byes), with one
-  sentence on it ("Winner's in the playoff, loser's out", "Win and Texas Tech is in; a loss leaves
-  it 15%", "Bubble: BYU is 57% if Texas Tech wins, 80% if Utah does") and the bubble teams it moves.
-  The same stakes rank title games on Around the country, whose **Why** shows each team's odds
-  either way.
+- **Posters for the Power 4 and the Pac-12** (the leagues whose fans can pick a team here), in
+  kickoff order with your team's game first, each with its stars and one sentence on what it
+  decides ("Win and Texas Tech is in; a loss leaves it 15%", "Bubble: BYU is 57% if Texas Tech
+  wins, 80% if Utah does") and the bubble teams it moves. The stakes are the playoff spots that
+  change hands, plus half the byes; the same stakes rank title games on Around the country, whose
+  **Why** shows each team's odds either way.
+- **The Group of Five's title games** fold to a line each under the posters (kickoff or score,
+  stars, what rides on it), each opening to its poster. They still count in the field: one of
+  their champions takes the fifth automatic bid.
 - **For your team:** its playoff and bye odds, and in each title game the side to root for and by
   how much; a team out of the picture gets its usual reasons instead (rivals, teams it played).
   Around the country shows the same page without it.
