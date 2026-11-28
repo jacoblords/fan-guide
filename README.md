@@ -48,8 +48,9 @@ drama alone.
 
 ## Title weekend
 
-Every conference championship on one page, at `#title-weekend` (linked from the header from the
-week before title weekend until a few days after it). It borrows Title Paths' title weekend page:
+Every conference championship on one page: the title games' week in the week selector, which
+reads "Titles" there. On a team's page it's that team's title weekend; on Around the country,
+everyone's. (`#title-weekend`, the old address, opens Around the country at that week.) It borrows Title Paths' title weekend page:
 each game a poster in its two teams' colors (the first team takes its alternate color when the two
 are too alike), kickoff, TV, the line, ESPN's win odds, live score and win-probability chart once
 it starts, a crown and a champions row as games go final, and behind **Tale of the tape** the two
@@ -74,7 +75,7 @@ champions, then the highest-ranked others, seeded by ranking, the top four with 
   either way.
 - **For your team:** its playoff and bye odds, and in each title game the side to root for and by
   how much; a team out of the picture gets its usual reasons instead (rivals, teams it played).
-  Picking a team here stays on the page.
+  Around the country shows the same page without it.
 
 It's an estimate, like every ranking effect here: it knows the current poll, how a win or a loss
 usually moves a team, and nothing about how the committee will weigh a title-game loss. A title
