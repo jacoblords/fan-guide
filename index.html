@@ -116,6 +116,7 @@
   .wk.now { box-shadow: inset 0 0 0 2px var(--accent); border-color: var(--accent); }
   .wk[aria-pressed="true"] { background: var(--ink); color: var(--card); border-color: var(--ink); }
   .wk-d { margin-left: 4px; }
+  .wk.twk { width: auto; padding: 0 10px; border-radius: 999px; font: 600 13px var(--display); text-transform: uppercase; letter-spacing: 0.06em; }
   /* Your rivals, at the end of the week row: why their games are on the board. */
   .rv { margin-left: auto; display: inline-flex; align-items: center; gap: 7px; border: 0; background: none; padding: 2px 0 2px 8px; cursor: pointer; color: var(--muted); font: inherit; }
   .rv .wk-l { margin-right: 1px; }
@@ -506,7 +507,6 @@
       </div>
     </div>
     <a class="sib" id="natLink" href="#around" title="Every game this week, the most interesting first"><span class="long">Around the country</span><span class="short">All games</span></a>
-    <a class="sib tw" id="twLink" href="#title-weekend" title="Every conference championship, and what each decides for the playoff" hidden><span class="long">Title weekend</span><span class="short">Titles</span></a>
     <a class="sib tp" href="https://titlepaths.com/" title="Title Paths: every path to the conference title games">Title Paths ↗</a>
     <button class="icon-btn" id="gear" aria-label="Rivals and settings" title="Rivals and settings">⚙</button>
   </div>
@@ -868,29 +868,27 @@ const GROUP_TAGLINES = {
 };
 
 function render() {
-  document.title = state.view === "around" ? "Around the country · Gameday Stakes" : state.view === "titles" ? "Title Weekend · Gameday Stakes" : "Gameday Stakes";
+  const titles = state.week != null && state.week === titleWeek();
+  document.title = titles ? "Title Weekend · Gameday Stakes" : state.view === "around" ? "Around the country · Gameday Stakes" : "Gameday Stakes";
   $("#natLink").setAttribute("aria-current", state.view === "around" ? "page" : "false");
-  $("#twLink").hidden = !titlesInSeason() && state.view !== "titles";
-  $("#twLink").setAttribute("aria-current", state.view === "titles" ? "page" : "false");
   $("#gear").hidden = state.view !== "team";
+  // Title weekend is the title games' week, for a team or for the whole country.
+  if (titles) return renderTitles();
   if (state.view === "around") return renderAround();
-  if (state.view === "titles") return renderTitles();
   $("#final").style.order = "";
   const f = fan();
   const { rows, tally } = FanScore.scoreWeek(IX, f, state.week);
   const h = FanScore.headline(IX, f, state.week, rows);
   const cal = (DATA.calendar || []).find((c) => c.week === state.week);
   const range = cal ? new Date(cal.start.replace("Z", ":00Z")).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : "";
-  const weeks = [...new Set(DATA.games.map((g) => g.week))].sort((a, b) => a - b);
   const pullHTML = esc(h.pull).replace(/(Beat |pull for |Pull for )([^,.]+)/g, (m, a, b) => a + "<b>" + b + "</b>").replace(/(, |and )([A-Z][^,.]*?)(?=,| and|\.)/g, (m, a, b) => (b.startsWith("<b>") || b.startsWith("pull") ? m : a + "<b>" + b + "</b>"));
   // Week buttons, as on Title Paths' gameday: this week ringed, the one shown filled.
-  const chips = weeks.map((w) => `<button data-week="${w}" class="wk${w === DATA.week ? " now" : ""}" aria-pressed="${w === state.week}"${w === DATA.week ? ' title="This week"' : ""}>${w}</button>`).join("");
+  const chips = weekChips();
   const rv = f.rivals.filter((id) => IX.teams.has(id));
   const rvHTML = rv.length ? `<button class="rv" data-tune title="Your rivals: ${esc(rv.map(nm).join(", "))}. Their losses count for you."><span class="wk-l">Rivals</span>${rv.map(nope).join("")}</button>` : "";
   $("#hero").innerHTML = `<div class="weeknav" role="group" aria-label="Week"><span class="wk-l">Week</span>${chips}<span class="wk-d">${range ? "from " + esc(range) : ""}</span>${rvHTML}</div>
     <div class="top">${logo(state.team, "lg")}<div><p class="stake">${esc(h.stake)}</p>${h.pull ? `<p class="pull">${pullHTML}</p>` : ""}</div></div>
     ${h.talk ? `<p class="talk">💬 ${esc(h.talk)}</p>` : ""}
-    ${state.week === titleWeek() ? `<p class="talk">🏆 <a href="#title-weekend">Title weekend</a>: every championship game, the playoff field, and ${esc(T(state.team).short || "your team")}'s odds either way.</p>` : ""}
     ${tally.won + tally.lost ? `<span class="tally">Your week so far: ${tally.won}-${tally.lost}</span>` : ""}`;
 
   // Every game stays where it sat before kickoff: your game first, must-watch games in
@@ -1004,7 +1002,7 @@ function natWhyHTML(r) {
       return `<tr><td>${teamLink(x.team, esc(nm(x.team)))}${big ? "" : " (bye)"}</td><td>${FanScore.pct(a)}</td><td>${FanScore.pct(h)}</td></tr>`;
     }).join("");
     const ab = (id) => esc(T(id).abbr || nm(id));
-    parts.push(`<span class="lab">Playoff field</span>${starsHTML(r.stakes.playoff, "playoff stakes (estimate)")}<div class="det"><table class="sw"><caption>Odds to make the playoff${fin ? ", either way it could have gone" : ""} · <a href="#title-weekend">the field</a></caption>
+    parts.push(`<span class="lab">Playoff field</span>${starsHTML(r.stakes.playoff, "playoff stakes (estimate)")}<div class="det"><table class="sw"><caption>Odds to make the playoff${fin ? ", either way it could have gone" : ""}</caption>
       <tr><th></th><th>${ab(g.away)} wins</th><th>${ab(g.home)} wins</th></tr>${rows}</table>Estimated: the five highest-ranked champions get in, then the highest-ranked others.</div>`);
   }
   if (r.playoff) {
@@ -1094,8 +1092,7 @@ function renderAround() {
   // This week: the filter's name, the biggest game left, and the upsets so far.
   const cal = (DATA.calendar || []).find((c) => c.week === state.week);
   const range = cal ? new Date(cal.start.replace("Z", ":00Z")).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : "";
-  const weeks = [...new Set(DATA.games.map((g) => g.week))].sort((a, b) => a - b);
-  const chips = weeks.map((w) => `<button data-week="${w}" class="wk${w === DATA.week ? " now" : ""}" aria-pressed="${w === state.week}"${w === DATA.week ? ' title="This week"' : ""}>${w}</button>`).join("");
+  const chips = weekChips();
   const filters = filterList().map((f) => `<a href="${aroundHash(f)}"${f === state.filter ? ' aria-current="page"' : ""}>${esc(f === "all" ? "All FBS" : f === "top25" ? "Top 25" : confName(f))}</a>`).join("");
   const upsets = done.filter((r) => r.upset).sort((a, b) => a.upset.pre - b.upset.pre);
   const big = ahead[0] && ahead[0].preStars >= 2 ? ahead[0] : null;
@@ -1160,12 +1157,15 @@ function titleList() {
   return (DATA.titles || []).map((t) => ({ t, g: byId.get(t.id) || null })).filter((x) => x.t.conf && DATA.confs[x.t.conf]);
 }
 const titleWeek = () => { const ts = DATA.titles || []; return ts.length ? Math.max(...ts.map((t) => t.week)) : null; };
-// The header link shows from the week before title weekend until a few days after it.
-function titlesInSeason() {
-  const w = titleWeek();
-  if (w == null || DATA.week < w - 1) return false;
-  const last = Math.max(...DATA.titles.map((t) => new Date(t.date).getTime()));
-  return Date.now() < last + 4 * 86400e3 || DATA.week <= w;
+// Week buttons, as on Title Paths' gameday: this week ringed, the one shown filled. The title
+// games' week reads "Titles": the title weekend page, for your team or (around the country) for all.
+function weekChips() {
+  const tw = titleWeek();
+  const weeks = [...new Set([...DATA.games.map((g) => g.week), ...(tw != null ? [tw] : [])])].sort((a, b) => a - b);
+  return weeks.map((w) => {
+    const tip = w === tw ? `Title weekend: every conference championship${w === DATA.week ? " (this week)" : ""}` : w === DATA.week ? "This week" : "";
+    return `<button data-week="${w}" class="wk${w === tw ? " twk" : ""}${w === DATA.week ? " now" : ""}" aria-pressed="${w === state.week}"${tip ? ` title="${tip}"` : ""}>${w === tw ? "Titles" : w}</button>`;
+  }).join("");
 }
 const tday = (t) => new Date(t.timeValid === false ? new Date(t.date).getTime() - 5 * 3600e3 : t.date)
   .toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric", ...(t.timeValid === false ? { timeZone: "UTC" } : {}) });
@@ -1241,6 +1241,8 @@ function leadersHTML(t, a, b, ca, cb) {
   return la || lb ? `<div class="blk"><h4>Players to watch</h4><div class="lead2"><ul aria-label="${esc(abbrOf(a))}">${la}</ul><ul aria-label="${esc(abbrOf(b))}">${lb}</ul></div><p class="note">ESPN's season leaders.</p></div>` : "";
 }
 
+// Whose title weekend it is: the team's on its own page, nobody's around the country.
+const fanTeam = () => (state.view === "team" ? state.team : null);
 const crownSVG = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 12H5z"/></svg>`;
 const leagueOf = (t) => confName(t.conf);
 const titleName = (t) => t.name || `${leagueOf(t)} Championship`;
@@ -1249,7 +1251,7 @@ const slug = (t) => "tw-" + confSlug(t.conf);
 // What the game means for the picked team: its playoff odds either way, else the side the
 // team's own signals take (rivals, teams it played), else nothing.
 function forYou(entry, fb) {
-  const { g } = entry, team = state.team;
+  const { g } = entry, team = fanTeam();
   if (!team || !g) return null;
   const x = fb && fb.games.find((y) => y.g.id === g.id);
   const fin = finalOf(g);
@@ -1320,7 +1322,7 @@ function posterHTML(entry, nat, model, fb) {
     <div class="pbar" aria-hidden="true"><i style="width:${((1 - p) * 100).toFixed(1)}%;background:${ca}"></i><i style="width:${(p * 100).toFixed(1)}%;background:${cb}"></i></div></div>`;
   const key = "tape:" + g.id;
   const [why, whyBody] = nat ? whyParts(nat) : ["<span></span>", ""];
-  return `<article class="tg${me && state.team && (a === state.team || b === state.team) ? " mine" : ""}${nat && nat.upset ? " upset" : ""}" id="${slug(t)}" aria-labelledby="${slug(t)}-h">${band}<div class="tw-body">
+  return `<article class="tg${fanTeam() && (a === fanTeam() || b === fanTeam()) ? " mine" : ""}${nat && nat.upset ? " upset" : ""}" id="${slug(t)}" aria-labelledby="${slug(t)}-h">${band}<div class="tw-body">
     <div class="ride"><div class="lead">${lead}</div>${alsoLine}</div>
     ${you}
     ${scored && g.wp ? wpChart(g) : odds}
@@ -1332,7 +1334,7 @@ function posterHTML(entry, nat, model, fb) {
 // The field if every favorite wins: byes, then the first round (the higher seed at home).
 function fieldHTML(model, fb) {
   if (!model) return "";
-  const me = state.team;
+  const me = fanTeam();
   const seed = (x) => `<div class="sd${x.id === me ? " me" : ""}"><span class="n">${x.seed}</span>${logo(x.id, "sm")}<span class="nm">${teamLink(x.id, esc(short(x.id)))}</span><span class="tag">${x.champ ? "Champ" : ""}</span></div>`;
   const c = model.chalk, at = (s) => c.find((x) => x.seed === s);
   const byes = c.filter((x) => x.seed <= FanScore.FIELD.byes).map(seed).join("");
@@ -1364,8 +1366,8 @@ function fieldHTML(model, fb) {
 }
 
 function yoursHTML(model, fb) {
-  const team = state.team;
-  if (!team || !IX.teams.has(team)) return `<div class="yours"><p>Pick your team to see which title games to root for, and what each does to its playoff odds. <button class="linkbtn" data-pick>Pick a team</button></p></div>`;
+  const team = fanTeam();
+  if (!team || !IX.teams.has(team)) return `<p class="note">Pick a team, or tap one, to see which title games to root for and what each does to its playoff odds.</p>`;
   const color = esc(safeColor(T(team).color));
   const n = short(team);
   const list = titleList();
@@ -1385,16 +1387,16 @@ function yoursHTML(model, fb) {
     items = list.filter((x) => x.g && !finalOf(x.g)).map((x) => ({ x, me: forYou(x, fb) })).filter((y) => y.me && y.me.pick !== team).slice(0, 3).map((y) => `<li>${esc(y.me.text)}</li>`);
   }
   return `<div class="yours" style="--you:${color}"><div class="top">${logo(team)}<div><p class="big">${big}</p></div></div>${items.length ? `<ul>${items.join("")}</ul>` : ""}
-    <p class="note">For ${esc(n)} fans. <button class="linkbtn" data-pick>Change team</button> · <a href="#${esc(encodeURIComponent(T(team).abbr || ""))}">${esc(n)}'s week</a></p></div>`;
+    <p class="note">For ${esc(n)} fans. <a href="#around">Around the country</a> shows the weekend for everyone.</p></div>`;
 }
 
 function renderTitles() {
   const list = titleList(), week = titleWeek();
   const model = week != null ? FanScore.bracket(IX, week) : null;
   const nat = new Map((week != null ? FanScore.scoreNationalWeek(IX, week) : []).filter((r) => r.game.title).map((r) => [r.game.id, r]));
-  const fb = state.team && model ? FanScore.fanBracket(IX, model, state.team) : null;
+  const fb = fanTeam() && model ? FanScore.fanBracket(IX, model, fanTeam()) : null;
   // Your game first; then the set games by what they decide; the unset ones last, by kickoff.
-  const mineOf = (x) => x.g && (x.g.home === state.team || x.g.away === state.team);
+  const mineOf = (x) => x.g && fanTeam() && (x.g.home === fanTeam() || x.g.away === fanTeam());
   const posters = [...list].sort((x, y) => (mineOf(y) - mineOf(x)) || (!!y.g - !!x.g) || ((nat.get(y.t.id) || {}).prePriority || 0) - ((nat.get(x.t.id) || {}).prePriority || 0) || x.t.date.localeCompare(y.t.date));
   feed.rank = posters.map((x) => x.t.id);
 
@@ -1409,7 +1411,11 @@ function renderTitles() {
   const champs = crowned.length ? `<div class="champs" aria-label="Champions"><h3>${esc(DATA.season)} champions</h3><div class="row">${[...list].sort((x, y) => x.t.date.localeCompare(y.t.date)).map((x) => finalOf(x.g)
     ? `<a class="champ" href="#${slug(x.t)}">${logo(x.g.winner)}<b>${esc(short(x.g.winner))}</b><span>${esc(leagueOf(x.t))}</span></a>`
     : `<a class="champ tbd" href="#${slug(x.t)}"><span class="logo" style="grid-row:span 2;display:grid;place-items:center">${confLogo(x.t.conf, "logo sm")}</span><b>To be decided</b><span>${esc(leagueOf(x.t))}</span></a>`).join("")}</div></div>` : "";
-  $("#hero").innerHTML = `<div class="twh"><span class="eyebrow">${esc(DATA.season)} season · Conference championships</span>
+  const cal = (DATA.calendar || []).find((c) => c.week === state.week);
+  const range = cal ? new Date(cal.start.replace("Z", ":00Z")).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : "";
+  const rv = fanTeam() ? rivalsFor(fanTeam()).filter((id) => IX.teams.has(id)) : [];
+  const rvHTML = rv.length ? `<button class="rv" data-tune title="Your rivals: ${esc(rv.map(nm).join(", "))}. Their losses count for you."><span class="wk-l">Rivals</span>${rv.map(nope).join("")}</button>` : "";
+  $("#hero").innerHTML = `<div class="weeknav" role="group" aria-label="Week"><span class="wk-l">Week</span>${weekChips()}<span class="wk-d">${range ? "from " + esc(range) : ""}</span>${rvHTML}</div><div class="twh"><span class="eyebrow">${esc(DATA.season)} season · Conference championships</span>
     <div class="row"><h1>Title Weekend</h1><div class="marks" aria-hidden="true">${[...list].sort((x, y) => x.t.date.localeCompare(y.t.date)).map((x) => confLogo(x.t.conf)).join("")}</div></div>
     <p class="lede">${lede}</p>${list.length ? yoursHTML(model, fb) : ""}${champs}</div>`;
 
@@ -1430,7 +1436,7 @@ function renderTitles() {
 }
 
 function renderPicker() {
-  const team = state.view === "team" || state.view === "titles" ? state.team : null, t = T(team);
+  const team = state.view === "team" ? state.team : null, t = T(team);
   $("#pickLogo").innerHTML = team ? logo(team, "sm") : "";
   $("#pickName").textContent = (team && (t.short || t.name)) || "Pick your team";
 }
@@ -1439,20 +1445,13 @@ function renderPicker() {
  * { view: "team", team } from #<abbreviation>, else null. */
 function routeOf(ix, d) {
   const h = decodeURIComponent(location.hash.slice(1));
-  if (h === "title-weekend" || h.startsWith("tw-")) return { view: "titles" };
+  if (h === "title-weekend") return { view: "around", filter: "all", titles: true }; // old links
   if (h === "around" || h.startsWith("around/")) {
     const slug = h.slice(7);
     return { view: "around", filter: !slug ? "all" : slug === "top25" ? "top25" : Object.keys(d.confs).find((c) => confSlug(c) === slug) || "all" };
   }
   const id = ix.byAbbr.get(h);
   return id ? { view: "team", team: id } : null;
-}
-
-// A poster's own link (#tw-sec): the posters didn't exist when the browser looked for it.
-function revealHash() {
-  const h = location.hash.slice(1);
-  if (/^tw-[a-z0-9-]+$/.test(h)) { const el = document.getElementById(h); if (el) el.scrollIntoView(); }
-  else scrollTo(0, 0);
 }
 
 function showAround(filter) {
@@ -1542,19 +1541,8 @@ function closePicker(focusButton) {
 }
 function choose(id) {
   closePicker(true);
-  if (id && state.view === "titles") return pickForTitles(id);
   if (id && (id !== state.team || state.view !== "team")) pickTeam(id);
 }
-// On title weekend, picking a team keeps the page and says what each game means for it.
-function pickForTitles(id) {
-  state.team = id;
-  store.set("team", id);
-  store.set("recent", [id, ...store.get("recent", []).filter((x) => x !== id)].slice(0, RECENT_MAX));
-  renderPicker();
-  renderTune();
-  render();
-}
-
 function renderTune() {
   const mine = rivalsFor(state.team);
   $("#rivals").innerHTML = mine.length ? mine.map((id) => `<span class="chip">${logo(id, "sm")}${esc(nm(id))}<button data-rm="${esc(id)}" aria-label="Remove ${esc(nm(id))}">✕</button></span>`).join("")
@@ -1673,7 +1661,8 @@ async function boot(opts = {}) {
   DATA = d; RIVALS = rv;
   if (opts.refresh && feed.last) applyLive(feed.last, false); // keep scores newer than the data file
   IX = FanScore.index(d);
-  if (state.week == null || !d.games.some((g) => g.week === state.week)) state.week = d.week;
+  if (route && route.titles) state.week = Math.max(...(d.titles || []).map((t) => t.week), d.week);
+  if (state.week == null || !(d.games.some((g) => g.week === state.week) || (d.titles || []).some((t) => t.week === state.week))) state.week = d.week;
   const updated = new Date(d.fetchedAt.replace("Z", ":00Z")).toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" });
   $("#foot").innerHTML = `${d.fixture ? '<span class="badge">test data</span>' : ""}${demo ? '<span class="badge">demo scores</span>' : ""}
     Updated ${esc(updated)}. Win odds from ESPN, conference odds from <a href="https://titlepaths.com/">Title Paths</a>, rankings from the ${esc(d.poll.poll || "polls")}.
@@ -1681,7 +1670,6 @@ async function boot(opts = {}) {
     ${demoAllowed ? `<div style="margin-top:8px"><button class="btn" id="demoToggle">${demo ? "Back to the real schedule" : "Preview game day (fake scores)"}</button></div>` : ""}`;
   if (opts.refresh) { redraw(); return; }
   if (state.view === "team" && team) return setTeam(team);
-  if (state.view === "titles") { state.team = team; if (team) renderTune(); renderPicker(); render(); return revealHash(); }
   state.view = "around";
   state.team = team;
   if (team) renderTune();
@@ -1785,9 +1773,15 @@ $("#foot").addEventListener("click", (e) => {
 window.addEventListener("hashchange", () => {
   if (!IX) return;
   const r = routeOf(IX, DATA);
-  if (r && r.view === "titles") { if (state.view !== "titles") { state.view = "titles"; state.open.clear(); renderPicker(); render(); } return revealHash(); }
+  if (r && r.titles && titleWeek() != null) state.week = titleWeek();
   if (r && r.view === "around") { state.open.clear(); showAround(r.filter); scrollTo(0, 0); }
   else if (r && (r.team !== state.team || state.view !== "team")) { pickTeam(r.team); scrollTo(0, 0); }
+});
+document.addEventListener("click", (e) => {
+  const a = e.target.closest && e.target.closest('a[href^="#tw-"]');
+  if (!a) return;
+  const el = document.getElementById(a.getAttribute("href").slice(1));
+  if (el) { e.preventDefault(); el.scrollIntoView({ behavior: "smooth" }); }
 });
 $("#hero").addEventListener("click", (e) => {
   if (e.target.closest && e.target.closest("[data-tune]")) return $("#tune").showModal();
