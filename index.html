@@ -283,6 +283,7 @@
 
   /* Around the country: every game, for no team in particular */
   .sib + .sib { margin-left: 0; }
+  .sib[hidden] { display: none; }
   .sib[aria-current="page"] { color: var(--card); background: var(--ink); border-color: var(--ink); }
   .sib .short { display: none; }
   .filters { display: flex; flex-wrap: wrap; gap: 6px; margin: -2px 0 12px; }
@@ -308,6 +309,173 @@
   table.sw th { font-weight: 600; font-size: 11.5px; text-align: right; padding: 0 0 0 14px; color: var(--muted); }
   table.sw td { padding: 0; }
   table.sw td + td { text-align: right; padding-left: 14px; color: var(--ink); }
+
+  /* Title weekend: every conference championship, ranked by what it decides. Title Paths' posters
+     (each game in its two teams' colors), with this site's questions on them: what rides on it for
+     the playoff field, and for you. */
+  .twh { display: grid; gap: 8px; }
+  .twh .eyebrow { font-family: var(--display); font-weight: 600; text-transform: uppercase; letter-spacing: 0.12em; font-size: 13px; color: var(--muted); }
+  .twh .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+  .twh h1 { font-family: var(--display); font-weight: 700; text-transform: uppercase; font-size: clamp(2.4rem, 7vw, 3.8rem); line-height: 0.95; margin: 0; letter-spacing: 0.01em; }
+  .marks { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+  .marks img { height: clamp(22px, 4vw, 30px); width: auto; max-width: 48px; object-fit: contain; }
+  .twh .lede { margin: 0; color: var(--muted); max-width: 72ch; }
+  .yours { display: grid; gap: 6px; margin-top: 6px; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--you, var(--accent)) 8%, var(--card)); border-left: 3px solid var(--you, var(--accent)); }
+  .yours .top { display: flex; gap: 10px; align-items: center; }
+  .yours p { margin: 0; }
+  .yours .big { font-size: 17px; font-weight: 600; line-height: 1.3; }
+  .yours ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 3px; font-size: 14px; }
+  .yours li b { font-weight: 700; }
+  .linkbtn { border: 0; background: none; padding: 0; color: var(--accent); cursor: pointer; font: inherit; text-decoration: underline; text-underline-offset: 2px; }
+  .champs { display: grid; gap: 8px; margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: color-mix(in srgb, var(--star) 12%, var(--card)); border: 1px solid color-mix(in srgb, var(--star) 35%, transparent); }
+  .champs h3 { margin: 0; font-family: var(--display); font-size: 15px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--warn); }
+  .champs .row { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 6px; }
+  .champ { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 0 8px; align-items: center; padding: 5px 8px; border-radius: 9px; background: var(--card); color: var(--ink); text-decoration: none; }
+  .champ img.logo { grid-row: span 2; width: 32px; height: 32px; }
+  .champ b { font-family: var(--display); font-size: 17px; letter-spacing: 0.03em; line-height: 1.05; }
+  .champ span { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+  .champ.tbd { background: transparent; border: 1px dashed color-mix(in srgb, var(--star) 45%, transparent); }
+  .champ.tbd b { color: var(--muted); }
+
+  /* The field: the bracket if every favorite wins, and the teams it hangs on */
+  .field { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; display: grid; gap: 14px; }
+  .field .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 14px 22px; align-items: start; }
+  .field h3 { margin: 0 0 6px; font-family: var(--display); font-weight: 600; font-size: 13px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); padding-bottom: 5px; border-bottom: 2px solid var(--ink); }
+  .seeds { display: grid; gap: 4px; }
+  .sd { display: grid; grid-template-columns: 2.1em 22px minmax(0, 1fr) auto; gap: 7px; align-items: center; font-size: 14px; font-weight: 600; }
+  .sd .n { font-family: var(--display); font-weight: 700; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+  .sd img.logo { width: 22px; height: 22px; }
+  .sd .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sd .tag { font-size: 11px; font-weight: 650; color: var(--warn); text-transform: uppercase; letter-spacing: 0.05em; }
+  .sd.me .nm { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; }
+  .pair { display: grid; gap: 2px; padding: 4px 0 6px; border-bottom: 1px dotted var(--line); }
+  .pair:last-child { border-bottom: 0; }
+  .bub { display: grid; grid-template-columns: 22px minmax(0, 7.5em) minmax(60px, 1fr) 3.2em; gap: 3px 8px; align-items: center; font-size: 13.5px; }
+  .bub img.logo { width: 22px; height: 22px; }
+  .bub .nm { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bub .pbar { display: block; height: 8px; border-radius: 4px; background: var(--chip); overflow: hidden; }
+  .bub .pbar i { display: block; height: 100%; border-radius: 4px; }
+  .bub .p { text-align: right; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .bub .on { grid-column: 2 / -1; font-size: 12px; color: var(--muted); margin: -2px 0 6px; }
+  .bub.me .nm { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; }
+
+  /* The weekend at a glance: every kickoff, by day */
+  .sched { display: grid; gap: 8px; }
+  .day { display: grid; grid-template-columns: 6.5em minmax(0, 1fr); gap: 8px 12px; align-items: start; }
+  .day h3 { margin: 0; padding-top: 8px; font-family: var(--display); font-size: 14px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; line-height: 1.15; }
+  .slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 6px; }
+  .slot { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 2px 8px; align-items: center; padding: 7px 10px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; color: var(--ink); text-decoration: none; }
+  .slot:hover { border-color: var(--muted); }
+  .slot > img { width: 22px; height: 22px; object-fit: contain; }
+  .slot .m { display: flex; align-items: center; gap: 5px; font-family: var(--display); font-weight: 700; font-size: 16px; letter-spacing: 0.04em; min-width: 0; white-space: nowrap; overflow: hidden; }
+  .slot .m img.logo { width: 18px; height: 18px; }
+  .slot .m .v { color: var(--muted); font-weight: 500; font-size: 13px; }
+  .slot .m .lost { opacity: 0.5; }
+  .slot .w { grid-column: 2 / -1; display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .slot .w.live { color: var(--live); font-weight: 600; }
+  @media (max-width: 560px) { .day { grid-template-columns: minmax(0, 1fr); } .day h3 { padding-top: 0; } .day h3 br { display: none; } }
+
+  /* A title game: a poster in the two teams' colors, then the details on the card */
+  .posters { display: grid; grid-template-columns: repeat(auto-fill, calc(2 * var(--col) + var(--gap))); gap: var(--gap); align-items: start; }
+  .tg { background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; scroll-margin-top: 64px; }
+  .tg.mine { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
+  .band { position: relative; display: grid; gap: 12px; padding: 14px 16px 16px; color: #fff;
+    background: linear-gradient(100deg, var(--ca) 0 calc(50% - 1px), rgb(255 255 255 / 0.85) calc(50% - 1px) calc(50% + 1px), var(--cb) calc(50% + 1px) 100%); }
+  .band::before { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgb(0 0 0 / 0.3), rgb(0 0 0 / 0.05) 45%, rgb(0 0 0 / 0.3)); pointer-events: none; }
+  .band > * { position: relative; }
+  .band.tbd { background: linear-gradient(100deg, #2b3240, #4a5365); }
+  .bhead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 12px; }
+  .lgm { display: flex; align-items: center; gap: 9px; min-width: 0; }
+  .lgm .lchip { display: inline-grid; place-items: center; height: 30px; min-width: 30px; padding: 3px 7px; background: #fff; border-radius: 7px; flex: none; }
+  .lgm .lchip img { height: 22px; width: auto; max-width: 48px; object-fit: contain; }
+  .lgm h2 { margin: 0; color: #fff; font-size: clamp(16px, 2.6vw, 19px); letter-spacing: 0.05em; text-shadow: 0 1px 2px rgb(0 0 0 / 0.35); font-weight: 700; display: block; }
+  .bwhen { font-size: 13px; font-weight: 600; text-shadow: 0 1px 2px rgb(0 0 0 / 0.4); font-variant-numeric: tabular-nums; text-align: right; display: flex; gap: 8px; align-items: center; }
+  .bwhen .lv { display: inline-flex; align-items: center; gap: 6px; padding: 1px 9px; border-radius: 999px; background: rgb(0 0 0 / 0.45); }
+  .bwhen .lv .dot { background: #ff6b5e; }
+  .bwhen .stars .off { color: rgb(255 255 255 / 0.35); }
+  .match { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 10px; align-items: center; }
+  .tw-side { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 12px; align-items: center; min-width: 0; }
+  .tw-side .disk { grid-row: 1 / span 2; }
+  .tw-side .nm, .tw-side .sub { grid-column: 2; }
+  .tw-side .nm { align-self: end; }
+  .tw-side .sub { align-self: start; }
+  .tw-side.b { grid-template-columns: minmax(0, 1fr) auto; text-align: right; }
+  .tw-side.b .disk { grid-column: 2; }
+  .tw-side.b .nm, .tw-side.b .sub { grid-column: 1; }
+  .disk { width: clamp(56px, 11vw, 80px); height: clamp(56px, 11vw, 80px); border-radius: 50%; background: #fff; display: grid; place-items: center; box-shadow: 0 4px 14px rgb(0 0 0 / 0.3); }
+  .disk img.logo { width: 70%; height: 70%; }
+  .disk.q { background: rgb(255 255 255 / 0.18); box-shadow: none; border: 2px dashed rgb(255 255 255 / 0.5); font-family: var(--display); font-weight: 700; font-size: 22px; }
+  .tw-side .nm { font-family: var(--display); font-weight: 700; font-size: clamp(22px, 3.6vw, 32px); line-height: 0.95; text-transform: uppercase; text-shadow: 0 1px 3px rgb(0 0 0 / 0.4); overflow-wrap: anywhere; }
+  .tw-side .nm a { color: inherit; text-decoration: none; }
+  .tw-side .nm a:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .tw-side .nm .rk { font-size: 0.6em; opacity: 0.85; margin-right: 0.25em; font-variant-numeric: tabular-nums; }
+  .tw-side .sub { font-size: 12.5px; font-weight: 500; opacity: 0.92; text-shadow: 0 1px 2px rgb(0 0 0 / 0.4); font-variant-numeric: tabular-nums; }
+  .tw-side.lost { opacity: 0.6; }
+  .mid { display: grid; justify-items: center; gap: 2px; min-width: 3em; text-shadow: 0 1px 3px rgb(0 0 0 / 0.45); }
+  .mid .vs { font-family: var(--display); font-weight: 700; font-size: 18px; letter-spacing: 0.1em; opacity: 0.9; }
+  .mid .sc { font-family: var(--display); font-weight: 700; font-size: clamp(30px, 6vw, 46px); line-height: 0.9; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .mid .sc .lo { opacity: 0.6; }
+  .crown { justify-self: center; display: inline-flex; align-items: center; gap: 7px; padding: 4px 13px; border-radius: 999px; background: #fff; color: #141820; font-family: var(--display); font-weight: 700; font-size: 15px; letter-spacing: 0.06em; text-transform: uppercase; box-shadow: 0 3px 10px rgb(0 0 0 / 0.25); }
+  .crown svg { width: 17px; height: 17px; fill: #c99413; }
+  .band .tbdq { font-family: var(--display); font-weight: 700; font-size: clamp(22px, 4vw, 30px); text-transform: uppercase; text-align: center; opacity: 0.9; }
+  @media (max-width: 600px) {
+    .band { padding: 12px 12px 14px; }
+    .match { gap: 6px; }
+    .tw-side, .tw-side.b { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; }
+    .tw-side .disk, .tw-side.b .disk, .tw-side .nm, .tw-side.b .nm, .tw-side .sub, .tw-side.b .sub { grid-column: 1; grid-row: auto; align-self: center; }
+  }
+  .tw-body { display: grid; gap: 12px; padding: 12px 16px 14px; }
+  .tw-body > * { margin: 0; }
+  .ride { display: grid; gap: 4px; }
+  .ride .lead { font-size: 15px; font-weight: 600; line-height: 1.35; }
+  .ride .also { font-size: 13px; color: var(--muted); }
+  .tw-facts { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 12.5px; color: var(--muted); }
+  .tw-facts b { color: var(--ink); font-weight: 600; }
+  .oddsbar { display: grid; gap: 3px; }
+  .oddsbar .lab { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .oddsbar .lab b { color: var(--ink); font-weight: 600; }
+  .oddsbar .pbar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--chip); }
+  .oddsbar .pbar i { display: block; height: 100%; }
+  details.tape-d > summary { list-style: none; cursor: pointer; font-size: 13px; color: var(--accent); }
+  details.tape-d > summary::-webkit-details-marker { display: none; }
+  details.tape-d > summary::after { content: " ▾"; }
+  details.tape-d[open] > summary::after { content: " ▴"; }
+  .tape-cols { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 14px 22px; align-items: start; margin-top: 10px; }
+  @media (max-width: 660px) { .tape-cols { grid-template-columns: minmax(0, 1fr); } }
+  .blk { display: grid; gap: 6px; align-content: start; min-width: 0; }
+  .blk h4 { margin: 0; font-family: var(--display); font-weight: 600; font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); padding-bottom: 4px; border-bottom: 2px solid var(--ink); }
+  .tape { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); font-variant-numeric: tabular-nums; font-size: 13.5px; }
+  .tape > span { padding: 4px 2px; border-bottom: 1px solid var(--line); }
+  .tape .k { text-align: center; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; padding-inline: 8px; display: grid; align-items: center; }
+  .tape .b { text-align: right; }
+  .tape .hd { font-family: var(--display); font-weight: 700; font-size: 15px; letter-spacing: 0.04em; border-bottom-width: 2px; display: flex; align-items: center; gap: 5px; }
+  .tape .hd.b { justify-content: flex-end; }
+  .tape .hd img.logo { width: 18px; height: 18px; }
+  .tape .up { font-weight: 700; }
+  .tape .a.up::after, .tape .b.up::before { content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 6px; border-radius: 50%; background: var(--team); vertical-align: 2px; }
+  .form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+  .form .f { display: flex; gap: 3px; flex-wrap: wrap; }
+  .form .f.b { justify-content: flex-end; }
+  .r { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 5px; font-family: var(--display); font-weight: 700; font-size: 13px; cursor: default; }
+  .r.W { background: color-mix(in srgb, var(--good) 15%, var(--card)); color: var(--good); }
+  .r.L { background: color-mix(in srgb, var(--bad) 14%, var(--card)); color: var(--bad); }
+  .meet { font-size: 13.5px; }
+  .common { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  .common > span { padding: 2px; border-bottom: 1px dotted var(--line); }
+  .common .o { text-align: center; font-family: var(--display); font-weight: 600; letter-spacing: 0.04em; color: var(--muted); padding-inline: 8px; }
+  .common .b { text-align: right; }
+  .common .W { color: var(--good); font-weight: 600; } .common .L { color: var(--bad); }
+  .note { font-size: 12px; color: var(--muted); margin: 0; }
+  .lead2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+  .lead2 ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+  .lead2 li { display: grid; font-size: 13px; padding-left: 8px; border-left: 3px solid var(--team); }
+  .lead2 li span { font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .lead2 .c { font-family: var(--display); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; }
+  .run { display: flex; flex-wrap: wrap; gap: 6px; }
+  .run a { display: inline-flex; align-items: center; gap: 7px; padding: 4px 11px 4px 6px; background: var(--chip); border-radius: 999px; color: var(--ink); text-decoration: none; font-variant-numeric: tabular-nums; font-size: 13.5px; }
+  .run a b { font-family: var(--display); font-weight: 700; letter-spacing: 0.04em; font-size: 15px; }
+  .tg .cfoot { margin-top: 0; }
+  @media (max-width: 660px) { .posters { grid-template-columns: minmax(0, 1fr); } }
 
   @media (max-width: 520px) {
     .sib .long { display: none; }
@@ -338,6 +506,7 @@
       </div>
     </div>
     <a class="sib" id="natLink" href="#around" title="Every game this week, the most interesting first"><span class="long">Around the country</span><span class="short">All games</span></a>
+    <a class="sib tw" id="twLink" href="#title-weekend" title="Every conference championship, and what each decides for the playoff" hidden><span class="long">Title weekend</span><span class="short">Titles</span></a>
     <a class="sib tp" href="https://titlepaths.com/" title="Title Paths: every path to the conference title games">Title Paths ↗</a>
     <button class="icon-btn" id="gear" aria-label="Rivals and settings" title="Rivals and settings">⚙</button>
   </div>
@@ -699,10 +868,13 @@ const GROUP_TAGLINES = {
 };
 
 function render() {
-  document.title = state.view === "around" ? "Around the country · Gameday Stakes" : "Gameday Stakes";
+  document.title = state.view === "around" ? "Around the country · Gameday Stakes" : state.view === "titles" ? "Title Weekend · Gameday Stakes" : "Gameday Stakes";
   $("#natLink").setAttribute("aria-current", state.view === "around" ? "page" : "false");
+  $("#twLink").hidden = !titlesInSeason() && state.view !== "titles";
+  $("#twLink").setAttribute("aria-current", state.view === "titles" ? "page" : "false");
   $("#gear").hidden = state.view !== "team";
   if (state.view === "around") return renderAround();
+  if (state.view === "titles") return renderTitles();
   $("#final").style.order = "";
   const f = fan();
   const { rows, tally } = FanScore.scoreWeek(IX, f, state.week);
@@ -718,6 +890,7 @@ function render() {
   $("#hero").innerHTML = `<div class="weeknav" role="group" aria-label="Week"><span class="wk-l">Week</span>${chips}<span class="wk-d">${range ? "from " + esc(range) : ""}</span>${rvHTML}</div>
     <div class="top">${logo(state.team, "lg")}<div><p class="stake">${esc(h.stake)}</p>${h.pull ? `<p class="pull">${pullHTML}</p>` : ""}</div></div>
     ${h.talk ? `<p class="talk">💬 ${esc(h.talk)}</p>` : ""}
+    ${state.week === titleWeek() ? `<p class="talk">🏆 <a href="#title-weekend">Title weekend</a>: every championship game, the playoff field, and ${esc(T(state.team).short || "your team")}'s odds either way.</p>` : ""}
     ${tally.won + tally.lost ? `<span class="tally">Your week so far: ${tally.won}-${tally.lost}</span>` : ""}`;
 
   // Every game stays where it sat before kickoff: your game first, must-watch games in
@@ -822,6 +995,17 @@ function natWhyHTML(r) {
         <tr><th></th><th>${head[0]}</th><th>${head[1]}</th></tr>${ms.map((m) => `<tr><td>${teamLink(m.team, esc(nm(m.team)))}</td>${cells(m)}</tr>`).join("")}</table>`;
     }).join("");
     parts.push(`<span class="lab">Title race</span>${starsHTML(r.stakes.title, "title-race stakes")}<div class="det">${det}</div>`);
+  }
+  if (r.field) {
+    // A title game: the teams whose playoff odds (or bye odds) it moves, either way.
+    const fin = r.game.done && !r.game.canceled && r.game.winner;
+    const rows = r.field.swings.slice(0, 6).map((x) => {
+      const big = Math.abs(x.d) >= 0.01, [h, a] = big ? [x.ifH, x.ifA] : [x.byeH, x.byeA];
+      return `<tr><td>${teamLink(x.team, esc(nm(x.team)))}${big ? "" : " (bye)"}</td><td>${FanScore.pct(a)}</td><td>${FanScore.pct(h)}</td></tr>`;
+    }).join("");
+    const ab = (id) => esc(T(id).abbr || nm(id));
+    parts.push(`<span class="lab">Playoff field</span>${starsHTML(r.stakes.playoff, "playoff stakes (estimate)")}<div class="det"><table class="sw"><caption>Odds to make the playoff${fin ? ", either way it could have gone" : ""} · <a href="#title-weekend">the field</a></caption>
+      <tr><th></th><th>${ab(g.away)} wins</th><th>${ab(g.home)} wins</th></tr>${rows}</table>Estimated: the five highest-ranked champions get in, then the highest-ranked others.</div>`);
   }
   if (r.playoff) {
     const seen = new Set(), items = r.playoff.lines.filter((x) => !seen.has(x.team) && seen.add(x.team)).slice(0, 2);
@@ -946,8 +1130,307 @@ function renderAround() {
   tickers();
 }
 
+// ---- title weekend --------------------------------------------------------------------------
+// Every conference championship on one page, as Title Paths' title weekend has them (a poster
+// in the two teams' colors, a tale of the tape), but ranked by what each decides: the playoff
+// field from FanScore.bracket() (auto bids, the bubble, the byes), and with a team picked, the
+// side to root for in each. Live scores come from the same feed as every other page.
+
+const confLogo = (c, cls = "") => (/^\d{1,4}$/.test(c) ? `<img class="logo-light ${cls}" alt="" src="https://a.espncdn.com/i/teamlogos/ncaa_conf/500/${c}.png"><img class="logo-dark ${cls}" alt="" src="https://a.espncdn.com/i/teamlogos/ncaa_conf/500-dark/${c}.png" onerror="this.onerror=null;this.src=this.previousElementSibling.src">` : "");
+const safeColor = (c) => (/^#[0-9a-fA-F]{6}$/.test(c || "") ? c : /^#[0-9a-fA-F]{3}$/.test(c || "") ? "#" + c.slice(1).replace(/./g, "$&$&") : "#666666");
+// Two team colors too alike read as one band: the first team takes its alternate then, unless
+// that's white or close too; a very light color is darkened so white type reads (as Title Paths).
+const rgbOf = (c) => [1, 3, 5].map((k) => parseInt(safeColor(c).slice(k, k + 2), 16));
+const cdist = (x, y) => { const a = rgbOf(x), b = rgbOf(y); return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); };
+const lum = (c) => { const [r, g, b] = rgbOf(c).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+function bandColors(a, b) {
+  let ca = safeColor(T(a).color), cb = safeColor(T(b).color);
+  if (cdist(ca, cb) < 90) {
+    const alt = (t) => safeColor(T(t).alt);
+    if (lum(alt(a)) < 0.7 && cdist(alt(a), cb) >= 90) ca = alt(a);
+    else if (lum(alt(b)) < 0.7 && cdist(alt(b), ca) >= 90) cb = alt(b);
+  }
+  const deepen = (c) => (lum(c) > 0.45 ? `color-mix(in srgb, ${c} 62%, #000)` : c);
+  return [deepen(ca), deepen(cb)];
+}
+
+/** This season's title games, each with its game (live state and all) once its teams are set. */
+function titleList() {
+  const byId = new Map(DATA.games.map((g) => [g.id, g]));
+  return (DATA.titles || []).map((t) => ({ t, g: byId.get(t.id) || null })).filter((x) => x.t.conf && DATA.confs[x.t.conf]);
+}
+const titleWeek = () => { const ts = DATA.titles || []; return ts.length ? Math.max(...ts.map((t) => t.week)) : null; };
+// The header link shows from the week before title weekend until a few days after it.
+function titlesInSeason() {
+  const w = titleWeek();
+  if (w == null || DATA.week < w - 1) return false;
+  const last = Math.max(...DATA.titles.map((t) => new Date(t.date).getTime()));
+  return Date.now() < last + 4 * 86400e3 || DATA.week <= w;
+}
+const tday = (t) => new Date(t.timeValid === false ? new Date(t.date).getTime() - 5 * 3600e3 : t.date)
+  .toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric", ...(t.timeValid === false ? { timeZone: "UTC" } : {}) });
+const ttime = (t) => (t.timeValid === false ? "Time TBA" : new Date(t.date).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }));
+const finalOf = (g) => !!(g && g.done && !g.canceled && g.winner);
+const short = (id) => T(id).short || nm(id);
+// A logo on a white disk: the regular one in either theme (the dark-mode one is made for dark grounds).
+const diskLogo = (id) => (T(id).logo ? `<img class="logo" alt="" loading="lazy" src="${esc(T(id).logo)}">` : "");
+const abbrOf = (id) => T(id).abbr || short(id);
+
+/** A team's season so far, for the tale of the tape: results in order, scoring, wins over the
+ * current Top 25. */
+function seasonOf(id, before) {
+  const games = (IX.played.get(id) || []).filter((g) => g.id !== before && !g.title).sort((a, b) => a.date.localeCompare(b.date));
+  let pf = 0, pa = 0, n = 0, top = 0;
+  const results = games.map((g) => {
+    const home = g.home === id, opp = home ? g.away : g.home, win = g.winner === id;
+    const [us, them] = home ? [g.homeScore, g.awayScore] : [g.awayScore, g.homeScore];
+    if (us != null && them != null) { pf += us; pa += them; n++; }
+    if (win && T(opp).rank) top++;
+    return { g, opp, win, us, them, home, neutral: !!g.neutral };
+  });
+  return { results, ppg: n ? pf / n : null, papg: n ? pa / n : null, top };
+}
+
+function tapeHTML(a, b, ca, cb, gid) {
+  const A = T(a), B = T(b), sa = seasonOf(a, gid), sb = seasonOf(b, gid);
+  const win = (r) => (r && r[0] + r[1] ? r[0] / (r[0] + r[1]) : null), cwin = (r) => (r && r[2] + r[3] ? r[2] / (r[2] + r[3]) : null);
+  const recOf = (r, k) => (r ? `${r[k]}-${r[k + 1]}` : "–");
+  // Records before this game: a finished title game is in the record already.
+  const pre = (id, t) => { const r = [...(t.record || [0, 0, 0, 0])]; const g = DATA.games.find((x) => x.id === gid); if (finalOf(g)) r[g.winner === id ? 0 : 1]--; return r; };
+  const ra = pre(a, A), rb = pre(b, B);
+  const f1 = (v) => (v == null ? "–" : v.toFixed(1));
+  const sign = (v) => (v == null ? "–" : (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(1));
+  const mg = (s) => (s.ppg != null && s.papg != null ? s.ppg - s.papg : null);
+  const rows = [
+    ["Record", recOf(ra, 0), recOf(rb, 0), win(ra), win(rb), 1],
+    ["Conference", recOf(ra, 2), recOf(rb, 2), cwin(ra), cwin(rb), 1],
+    ["Points a game", f1(sa.ppg), f1(sb.ppg), sa.ppg, sb.ppg, 1],
+    ["Allowed a game", f1(sa.papg), f1(sb.papg), sa.papg, sb.papg, -1],
+    ["Scoring margin", sign(mg(sa)), sign(mg(sb)), mg(sa), mg(sb), 1],
+    ["Wins over the Top 25", sa.top, sb.top, sa.top, sb.top, 1],
+    [`${esc(DATA.poll.poll || "Poll")} rank`, A.rank || "–", B.rank || "–", A.rank || 99, B.rank || 99, -1],
+    ["Strength of record", A.sor ? "No. " + A.sor : "–", B.sor ? "No. " + B.sor : "–", A.sor || 999, B.sor || 999, -1],
+    ["ESPN FPI", f1(A.fpi), f1(B.fpi), A.fpi, B.fpi, 1],
+  ];
+  const head = `<span class="a hd">${logo(a, "sm")}${esc(abbrOf(a))}</span><span class="k"></span><span class="b hd">${esc(abbrOf(b))}${logo(b, "sm")}</span>`;
+  const tape = `<div class="tape" role="table" aria-label="Tale of the tape">${head}${rows.map(([k, x, y, vx, vy, dir]) => {
+    const better = vx == null || vy == null || vx === vy ? 0 : (vx - vy) * dir > 0 ? -1 : 1;
+    return `<span class="a${better < 0 ? " up" : ""}" role="cell" style="--team:${ca}">${esc(x)}</span><span class="k" role="rowheader">${k}</span><span class="b${better > 0 ? " up" : ""}" role="cell" style="--team:${cb}">${esc(y)}</span>`;
+  }).join("")}</div>`;
+  const line = (r) => `${r.win ? "W" : "L"} ${r.us ?? ""}-${r.them ?? ""} ${r.home || r.neutral ? "vs" : "at"} ${short(r.opp)}`;
+  const five = (s, id, cls) => `<div class="f ${cls}" aria-label="${esc(abbrOf(id))}'s last five: ${esc(s.results.slice(-5).map(line).join("; "))}">${
+    s.results.slice(-5).map((r) => `<span class="r ${r.win ? "W" : "L"}" title="${esc(line(r))}" aria-hidden="true">${r.win ? "W" : "L"}</span>`).join("")}</div>`;
+  // Title games are often rematches.
+  const met = sa.results.filter((r) => r.opp === b);
+  const meet = !met.length ? "They didn't meet in the regular season."
+    : met.map((r) => { const [w, l] = r.win ? [a, b] : [b, a]; return `${esc(new Date(r.g.date).toLocaleDateString(undefined, { month: "short", day: "numeric" }))}: <b>${esc(short(w))} ${Math.max(r.us, r.them)}, ${esc(short(l))} ${Math.min(r.us, r.them)}</b>${r.neutral ? "" : ` at ${esc(short(r.g.home))}`}. A rematch.`; }).join(" ");
+  const by = (s) => { const m = new Map(); for (const r of s.results) if (r.opp !== a && r.opp !== b) (m.get(r.opp) || m.set(r.opp, []).get(r.opp)).push(r); return m; };
+  const ma = by(sa), mb = by(sb), both = [...ma.keys()].filter((k) => mb.has(k));
+  const cell = (rs, cls) => `<span class="${cls}">${rs.map((r) => `<span class="${r.win ? "W" : "L"}">${r.win ? "W" : "L"} ${r.us}-${r.them}</span>`).join(", ")}</span>`;
+  const wins = (m) => both.reduce((n, k) => n + m.get(k).filter((r) => r.win).length, 0), cnt = (m) => both.reduce((n, k) => n + m.get(k).length, 0);
+  const common = both.length ? `<h4>Common opponents</h4><div class="common">${both.map((k) => `${cell(ma.get(k), "a")}<span class="o">${esc(abbrOf(k))}</span>${cell(mb.get(k), "b")}`).join("")}</div>
+    <p class="note">${esc(abbrOf(a))} ${wins(ma)}-${cnt(ma) - wins(ma)}, ${esc(abbrOf(b))} ${wins(mb)}-${cnt(mb) - wins(mb)} against them.</p>` : "";
+  return `<div class="tape-cols"><div class="blk"><h4>Tale of the tape</h4>${tape}</div>
+    <div class="blk"><h4>Last five</h4><div class="form">${five(sa, a, "a")}${five(sb, b, "b")}</div><h4>Head to head</h4><p class="meet">${meet}</p>${common}</div></div>`;
+}
+
+function leadersHTML(t, a, b, ca, cb) {
+  const L = t.leaders || {};
+  const list = (id, c) => (L[id] || []).map((x) => `<li style="--team:${c}"><span class="c">${esc(x.cat)}</span><b>${esc(x.name || "")}${x.pos ? ` <span>${esc(x.pos)}</span>` : ""}</b><span>${esc(x.line || "")}</span></li>`).join("");
+  const la = list(a, ca), lb = list(b, cb);
+  return la || lb ? `<div class="blk"><h4>Players to watch</h4><div class="lead2"><ul aria-label="${esc(abbrOf(a))}">${la}</ul><ul aria-label="${esc(abbrOf(b))}">${lb}</ul></div><p class="note">ESPN's season leaders.</p></div>` : "";
+}
+
+const crownSVG = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 12H5z"/></svg>`;
+const leagueOf = (t) => confName(t.conf);
+const titleName = (t) => t.name || `${leagueOf(t)} Championship`;
+const slug = (t) => "tw-" + confSlug(t.conf);
+
+// What the game means for the picked team: its playoff odds either way, else the side the
+// team's own signals take (rivals, teams it played), else nothing.
+function forYou(entry, fb) {
+  const { g } = entry, team = state.team;
+  if (!team || !g) return null;
+  const x = fb && fb.games.find((y) => y.g.id === g.id);
+  const fin = finalOf(g);
+  if (x && x.mine) {
+    const won = fin ? g.winner === team : null;
+    const text = fin ? `${won ? "Won" : "Lost"}: your playoff odds are ${FanScore.pct(fb.pIn)}`
+      : `Your game: ${FanScore.pct(x.ifPick)} to make the playoff with a win, ${FanScore.pct(x.ifOther)} with a loss`;
+    return { pick: team, text, res: fin ? (won ? "won" : "lost") : null };
+  }
+  if (x && (Math.abs(x.ifPick - x.ifOther) >= 0.01 || Math.abs(x.byePick - x.byeOther) >= 0.02)) {
+    const field = Math.abs(x.ifPick - x.ifOther) >= 0.01;
+    const [p, o] = field ? [x.ifPick, x.ifOther] : [x.byePick, x.byeOther];
+    const other = x.pick === g.home ? g.away : g.home;
+    const what = field ? "your playoff odds" : "your odds of a bye";
+    const text = fin ? `${g.winner === x.pick ? "Went your way" : "Didn't go your way"}: ${what} ${FanScore.pct(g.winner === x.pick ? p : o)}, ${FanScore.pct(g.winner === x.pick ? o : p)} the other way`
+      : `Root for ${short(x.pick)}: ${what} ${FanScore.pct(p)} if ${short(x.pick)} wins, ${FanScore.pct(o)} if ${short(other)} does`;
+    return { pick: x.pick, text, res: fin ? (g.winner === x.pick ? "won" : "lost") : null, bracket: true };
+  }
+  const r = FanScore.scoreGame(IX, fan(), g);
+  if (!r.pick || !r.reason) return null;
+  const text = r.rival && r.rival.playing ? `Root against ${short(r.rival.id)}: ${r.reason}` : `Root for ${short(r.pick)}: ${r.reason}`;
+  return { pick: r.pick, text, res: r.result, rival: r.rival };
+}
+
+function posterHTML(entry, nat, model, fb) {
+  const { t, g } = entry;
+  const mark = `<span class="lchip">${confLogo(t.conf)}</span>`;
+  const where = [t.venue, t.city].filter(Boolean).map(esc).join(", ");
+  const when = `${esc(new Date(t.date).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", ...(t.timeValid === false ? { timeZone: "UTC" } : {}) }))} · ${esc(ttime(t))}${t.tv ? " · " + esc(t.tv) : ""}`;
+  const head = (right) => `<div class="bhead"><div class="lgm">${mark}<h2 id="${slug(t)}-h">${esc(titleName(t))}</h2></div><div class="bwhen">${right}</div></div>`;
+  if (!g) {
+    // Not set yet: the side that is known, and who's still in the running for the other.
+    const race = DATA.confOdds[t.conf];
+    const known = [t.away, t.home].filter((id) => id && IX.teams.has(id));
+    const run = race ? Object.entries(race.teams).filter(([id, x]) => x.p > 0 && !known.includes(id) && IX.teams.has(id)).sort((a, b) => b[1].p - a[1].p) : [];
+    const side = (id, cls) => id && IX.teams.has(id) ? `<div class="tw-side ${cls}"><span class="disk">${diskLogo(id)}</span><span class="nm">${teamLink(id, `${T(id).rank ? `<span class="rk">${esc(T(id).rank)}</span>` : ""}${esc(short(id))}`)}</span><span class="sub">${esc(rec(id))}</span></div>`
+      : `<div class="tw-side ${cls}"><span class="disk q">?</span><span class="nm">TBD</span><span class="sub">To be set</span></div>`;
+    return `<article class="tg" id="${slug(t)}" aria-labelledby="${slug(t)}-h"><div class="band tbd">${head(when)}
+      ${known.length ? `<div class="match">${side(t.away, "a")}<div class="mid"><span class="vs">VS</span></div>${side(t.home, "b")}</div>` : `<div class="tbdq">Matchup to be set</div>`}</div>
+      <div class="tw-body">${where ? `<div class="tw-facts"><span>${where}</span></div>` : ""}
+      ${run.length ? `<div class="blk"><h4>Still in the running</h4><div class="run">${run.map(([id, x]) => `<a href="${esc(race.url)}" target="_blank" rel="noopener">${logo(id, "sm")}<b>${esc(abbrOf(id))}</b>${FanScore.pct(x.p)}</a>`).join("")}</div><p class="note">Odds of reaching the title game, from <a href="${esc(race.url)}" target="_blank" rel="noopener">Title Paths</a>.</p></div>`
+        : `<p class="note">ESPN fills in the matchup once the last regular-season games are final. Until then this game isn't in the playoff odds.</p>`}</div></article>`;
+  }
+  const a = g.away, b = g.home, [ca, cb] = bandColors(a, b);
+  const live = g.state === "in", fin = finalOf(g), w = fin ? g.winner : null;
+  const right = fin ? "Final" : live ? `<span class="lv"><span class="dot" aria-hidden="true"></span>${esc(g.status || "Under way")}</span>` : when;
+  const sub = (id) => [rec(id), T(id).record && T(id).record[2] + T(id).record[3] ? `${T(id).record[2]}-${T(id).record[3]} ${esc(leagueOf(t))}` : ""].filter(Boolean).join(" · ");
+  const side = (id, cls) => `<div class="tw-side ${cls}${w && w !== id ? " lost" : ""}"><span class="disk">${diskLogo(id)}</span>
+    <span class="nm">${teamLink(id, `${T(id).rank ? `<span class="rk">${esc(T(id).rank)}</span>` : ""}${esc(short(id))}`)}</span><span class="sub">${sub(id)}</span></div>`;
+  const scored = (fin || live) && g.homeScore != null && g.awayScore != null;
+  const mid = scored ? `<span class="sc"><span class="${w && w !== a ? "lo" : ""}">${esc(g.awayScore)}</span>&ndash;<span class="${w && w !== b ? "lo" : ""}">${esc(g.homeScore)}</span></span>` : `<span class="vs">VS</span>`;
+  const crown = w ? `<div class="crown">${crownSVG}${esc(short(w))}, ${esc(leagueOf(t))} champions</div>` : "";
+  const stars = nat ? starsHTML(nat.stars, "how much this game decides for the playoff") : "";
+  const band = `<div class="band" style="--ca:${ca};--cb:${cb}">${head(`${right}${stars}`)}
+    <div class="match">${side(a, "a")}<div class="mid">${mid}</div>${side(b, "b")}</div>${crown}</div>`;
+  // What rides on it: the field first (the biggest stake), then the title-race or rival line for you.
+  const lead = nat && nat.reason ? esc(nat.reason) + "." : nat && nat.upset ? upsetLine(nat.upset) + "." : "Little riding on it for the playoff field.";
+  const second = nat && nat.field ? nat.field.swings.filter((x) => x.team !== a && x.team !== b && Math.abs(x.d) >= 0.05).slice(0, 2)
+    .map((x) => `${esc(short(x.team))} ${FanScore.pct(x.ifA)} if ${esc(short(a))} wins, ${FanScore.pct(x.ifH)} if ${esc(short(b))} does`) : [];
+  const leadIsThird = nat && nat.reason && /^Bubble/.test(nat.reason);
+  const alsoLine = second.length && !(leadIsThird && second.length === 1) ? `<div class="also">Bubble watch: ${second.join(" · ")}.</div>` : "";
+  const me = forYou(entry, fb);
+  const you = me ? `<div class="verdict" style="--pick:${esc(safeColor(T(me.pick).color))}"><div class="root">${me.rival && me.rival.playing ? nope(me.rival.id) + " " : ""}${esc(me.text)}${me.text.endsWith(".") ? "" : "."}</div>${me.res ? `<span class="pill ${me.res === "won" ? "yes" : "no"}" style="margin-top:4px">${me.res === "won" ? "Went your way" : "Didn't go your way"}</span>` : ""}</div>` : "";
+  const facts = [g.spread && !scored ? `<span>Line <b>${esc(g.spread)}</b></span>` : "", where ? `<span>${where}</span>` : "", (fin || live) && t.tv ? `<span>${esc(t.tv)}</span>` : ""].filter(Boolean).join("");
+  const p = FanScore.pHome(IX, g);
+  const odds = scored ? "" : `<div class="oddsbar" aria-label="ESPN's odds of winning: ${esc(abbrOf(a))} ${FanScore.pct(1 - p)}, ${esc(abbrOf(b))} ${FanScore.pct(p)}">
+    <div class="lab"><span>${esc(abbrOf(a))} <b>${FanScore.pct(1 - p)}</b></span><span>ESPN's win odds</span><span><b>${FanScore.pct(p)}</b> ${esc(abbrOf(b))}</span></div>
+    <div class="pbar" aria-hidden="true"><i style="width:${((1 - p) * 100).toFixed(1)}%;background:${ca}"></i><i style="width:${(p * 100).toFixed(1)}%;background:${cb}"></i></div></div>`;
+  const key = "tape:" + g.id;
+  const [why, whyBody] = nat ? whyParts(nat) : ["<span></span>", ""];
+  return `<article class="tg${me && state.team && (a === state.team || b === state.team) ? " mine" : ""}${nat && nat.upset ? " upset" : ""}" id="${slug(t)}" aria-labelledby="${slug(t)}-h">${band}<div class="tw-body">
+    <div class="ride"><div class="lead">${lead}</div>${alsoLine}</div>
+    ${you}
+    ${scored && g.wp ? wpChart(g) : odds}
+    ${facts ? `<div class="tw-facts">${facts}</div>` : ""}
+    <details class="tape-d" data-id="${esc(key)}"${state.open.has(key) ? " open" : ""}><summary>Tale of the tape</summary>${tapeHTML(a, b, ca, cb, g.id)}${leadersHTML(t, a, b, ca, cb)}</details>
+    <div class="cfoot">${why}${linksHTML(g)}</div>${whyBody}</div></article>`;
+}
+
+// The field if every favorite wins: byes, then the first round (the higher seed at home).
+function fieldHTML(model, fb) {
+  if (!model) return "";
+  const me = state.team;
+  const seed = (x) => `<div class="sd${x.id === me ? " me" : ""}"><span class="n">${x.seed}</span>${logo(x.id, "sm")}<span class="nm">${teamLink(x.id, esc(short(x.id)))}</span><span class="tag">${x.champ ? "Champ" : ""}</span></div>`;
+  const c = model.chalk, at = (s) => c.find((x) => x.seed === s);
+  const byes = c.filter((x) => x.seed <= FanScore.FIELD.byes).map(seed).join("");
+  const firstRound = [[5, 12], [6, 11], [7, 10], [8, 9]].filter(([h, v]) => at(h) && at(v)).map(([h, v]) => `<div class="pair">${seed(at(v))}${seed(at(h))}</div>`).join("");
+  // The bubble: every team neither in nor out, and the title game its spot hangs on most.
+  const swingFor = (id) => {
+    let best = null;
+    for (const g of model.list) {
+      const m = model.games.get(g.id), h = m.ifHome.get(id), a = m.ifAway.get(id);
+      if (!h || !a || finalOf(g)) continue;
+      const d = h.pIn - a.pIn;
+      if (!best || Math.abs(d) > Math.abs(best.d)) best = { g, d, want: d > 0 ? g.home : g.away, hi: Math.max(h.pIn, a.pIn), lo: Math.min(h.pIn, a.pIn) };
+    }
+    return best && Math.abs(best.d) >= 0.03 ? best : null;
+  };
+  const bubble = [...model.teams].filter(([, x]) => x.pIn >= 0.02 && x.pIn <= 0.98).sort((a, b) => b[1].pIn - a[1].pIn).slice(0, 10).map(([id, x]) => {
+    const s = swingFor(id), playing = s && (s.g.home === id || s.g.away === id);
+    const on = !s ? "" : playing ? `${FanScore.pct(s.hi)} with a win in the ${esc(leagueOf(DATA.titles.find((t) => t.id === s.g.id) || {}))} title game, ${FanScore.pct(s.lo)} with a loss`
+      : `Needs ${esc(short(s.want))} over ${esc(short(s.want === s.g.home ? s.g.away : s.g.home))}: ${FanScore.pct(s.hi)}, else ${FanScore.pct(s.lo)}`;
+    return `<div class="bub${id === me ? " me" : ""}">${logo(id, "sm")}<span class="nm">${teamLink(id, `${T(id).rank ? `<span class="rk">${esc(T(id).rank)}</span> ` : ""}${esc(short(id))}`)}</span><span class="pbar" aria-hidden="true"><i style="width:${(x.pIn * 100).toFixed(1)}%;background:${esc(safeColor(T(id).color))}"></i></span><span class="p">${FanScore.pct(x.pIn)}</span>${on ? `<span class="on">${on}</span>` : ""}</div>`;
+  }).join("");
+  const out = model.out.length ? `<p class="note">First out if the favorites win: ${model.out.map((id) => esc(short(id))).join(", ")}.</p>` : "";
+  const pending = model.pending ? ` ${model.pending} title game${model.pending > 1 ? "s aren't" : " isn't"} set yet; ${model.pending > 1 ? "their champions aren't" : "its champion isn't"} counted until ${model.pending > 1 ? "they are" : "it is"}.` : "";
+  return `<h2>The playoff field</h2><section class="field" aria-label="The playoff field">
+    <div class="cols"><div><h3>If every favorite wins</h3><div class="seeds">${byes}</div><p class="note" style="margin-top:6px">Seeds 1 to 4 get first-round byes.</p></div>
+      <div><h3>First round</h3><div>${firstRound}</div>${out}</div>
+      ${bubble ? `<div><h3>On the bubble</h3><div class="seeds">${bubble}</div></div>` : ""}</div>
+    <p class="note">Odds to make the 12-team field: the five highest-ranked conference champions get in, then the highest-ranked others, seeded by ranking. An estimate from the current ${esc(DATA.poll.poll || "rankings")}, how a win or a loss usually moves a team, and some room for the committee's judgment, over every combination of title-game results.${pending}</p></section>`;
+}
+
+function yoursHTML(model, fb) {
+  const team = state.team;
+  if (!team || !IX.teams.has(team)) return `<div class="yours"><p>Pick your team to see which title games to root for, and what each does to its playoff odds. <button class="linkbtn" data-pick>Pick a team</button></p></div>`;
+  const color = esc(safeColor(T(team).color));
+  const n = short(team);
+  const list = titleList();
+  const own = list.find((x) => x.g && (x.g.home === team || x.g.away === team));
+  let big, items = [];
+  if (fb && (fb.pIn >= 0.005)) {
+    const bye = fb.pBye >= 0.02 ? `, ${FanScore.pct(fb.pBye)} for a first-round bye` : "";
+    big = fb.pIn >= 0.995 ? `${esc(n)} is in the playoff${bye ? ` (${FanScore.pct(fb.pBye)} for a first-round bye)` : ""}.` : `${esc(n)}: ${FanScore.pct(fb.pIn)} to make the playoff${bye}.`;
+    items = fb.games.filter((x) => !finalOf(x.g) && (x.mine || Math.abs(x.v) >= 0.01)).slice(0, 4).map((x) => {
+      const other = x.pick === x.g.home ? x.g.away : x.g.home;
+      if (x.mine) return `<li>Your game: <b>beat ${esc(short(other))}</b> · ${FanScore.pct(x.ifPick)} with a win, ${FanScore.pct(x.ifOther)} with a loss</li>`;
+      const field = Math.abs(x.ifPick - x.ifOther) >= 0.01;
+      return `<li>Root for <b>${esc(short(x.pick))}</b> over ${esc(short(other))} · ${field ? `${FanScore.pct(x.ifPick)} vs ${FanScore.pct(x.ifOther)}` : `bye ${FanScore.pct(x.byePick)} vs ${FanScore.pct(x.byeOther)}`}</li>`;
+    });
+  } else {
+    big = own ? `${esc(n)} plays for the ${esc(leagueOf(own.t))} title.` : `${esc(n)} isn't in the playoff picture this weekend.`;
+    items = list.filter((x) => x.g && !finalOf(x.g)).map((x) => ({ x, me: forYou(x, fb) })).filter((y) => y.me && y.me.pick !== team).slice(0, 3).map((y) => `<li>${esc(y.me.text)}</li>`);
+  }
+  return `<div class="yours" style="--you:${color}"><div class="top">${logo(team)}<div><p class="big">${big}</p></div></div>${items.length ? `<ul>${items.join("")}</ul>` : ""}
+    <p class="note">For ${esc(n)} fans. <button class="linkbtn" data-pick>Change team</button> · <a href="#${esc(encodeURIComponent(T(team).abbr || ""))}">${esc(n)}'s week</a></p></div>`;
+}
+
+function renderTitles() {
+  const list = titleList(), week = titleWeek();
+  const model = week != null ? FanScore.bracket(IX, week) : null;
+  const nat = new Map((week != null ? FanScore.scoreNationalWeek(IX, week) : []).filter((r) => r.game.title).map((r) => [r.game.id, r]));
+  const fb = state.team && model ? FanScore.fanBracket(IX, model, state.team) : null;
+  // Your game first; then the set games by what they decide; the unset ones last, by kickoff.
+  const mineOf = (x) => x.g && (x.g.home === state.team || x.g.away === state.team);
+  const posters = [...list].sort((x, y) => (mineOf(y) - mineOf(x)) || (!!y.g - !!x.g) || ((nat.get(y.t.id) || {}).prePriority || 0) - ((nat.get(x.t.id) || {}).prePriority || 0) || x.t.date.localeCompare(y.t.date));
+  feed.rank = posters.map((x) => x.t.id);
+
+  const days = [...new Set([...list].sort((x, y) => x.t.date.localeCompare(y.t.date)).map((x) => tday(x.t)))];
+  const left = list.filter((x) => !finalOf(x.g)).length;
+  const count = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven"][list.length] || list.length;
+  const lede = !list.length ? "The title games aren't on ESPN's schedule yet."
+    : `${count} conference championships${days.length ? `, ${days.map((d) => d.split(",")[0]).join(" and ")}` : ""}. `
+      + (left === 0 ? "Every champion is crowned." : left < list.length ? `${list.length - left} champion${list.length - left === 1 ? "" : "s"} crowned, ${left} to go.`
+        : "Ranked by what each decides: the playoff field's auto bids, the last at-large spots and the byes.");
+  const crowned = list.filter((x) => finalOf(x.g));
+  const champs = crowned.length ? `<div class="champs" aria-label="Champions"><h3>${esc(DATA.season)} champions</h3><div class="row">${[...list].sort((x, y) => x.t.date.localeCompare(y.t.date)).map((x) => finalOf(x.g)
+    ? `<a class="champ" href="#${slug(x.t)}">${logo(x.g.winner)}<b>${esc(short(x.g.winner))}</b><span>${esc(leagueOf(x.t))}</span></a>`
+    : `<a class="champ tbd" href="#${slug(x.t)}"><span class="logo" style="grid-row:span 2;display:grid;place-items:center">${confLogo(x.t.conf, "logo sm")}</span><b>To be decided</b><span>${esc(leagueOf(x.t))}</span></a>`).join("")}</div></div>` : "";
+  $("#hero").innerHTML = `<div class="twh"><span class="eyebrow">${esc(DATA.season)} season · Conference championships</span>
+    <div class="row"><h1>Title Weekend</h1><div class="marks" aria-hidden="true">${[...list].sort((x, y) => x.t.date.localeCompare(y.t.date)).map((x) => confLogo(x.t.conf)).join("")}</div></div>
+    <p class="lede">${lede}</p>${list.length ? yoursHTML(model, fb) : ""}${champs}</div>`;
+
+  // The weekend at a glance, by day.
+  const sched = days.map((d) => `<div class="day"><h3>${esc(d.replace(/,.*$/, ""))}<br><span style="font-weight:500">${esc(d.split(", ")[1] || "")}</span></h3><div class="slots">${
+    list.filter((x) => tday(x.t) === d).sort((x, y) => x.t.date.localeCompare(y.t.date)).map((x) => {
+      const { t, g } = x, r = g && nat.get(g.id), live = g && g.state === "in", fin = finalOf(g);
+      const tm = (id, sc) => id && IX.teams.has(id) ? `<span class="${fin && g.winner !== id ? "lost" : ""}">${logo(id, "sm")}${esc(abbrOf(id))}${(fin || live) && sc != null ? " " + esc(sc) : ""}</span>` : `<span class="lost">TBD</span>`;
+      const status = fin ? "Final" : live ? `${esc(g.status || "Live")}` : `${esc(ttime(t))}${t.tv ? " · " + esc(t.tv) : ""}`;
+      return `<a class="slot" href="#${slug(t)}">${confLogo(t.conf)}<span class="m">${tm(t.away, g && g.awayScore)}<span class="v">vs</span>${tm(t.home, g && g.homeScore)}</span><span class="w${live ? " live" : ""}"><span>${live ? '<span class="dot" aria-hidden="true"></span> ' : ""}${status}</span>${r ? starsHTML(r.stars, "how much this game decides for the playoff") : ""}</span></a>`;
+    }).join("")}</div></div>`).join("");
+  $("#live").innerHTML = fieldHTML(model, fb);
+  $("#must").innerHTML = list.length ? `<h2>The weekend</h2><nav class="sched" aria-label="The weekend's kickoffs">${sched}</nav>
+    <h2>The title games</h2><div class="posters">${posters.map((x) => posterHTML(x, x.g && nat.get(x.g.id), model, fb)).join("")}</div>` : "";
+  $("#groups").innerHTML = "";
+  $("#final").innerHTML = "";
+  $("#final").style.order = "";
+}
+
 function renderPicker() {
-  const team = state.view === "team" ? state.team : null, t = T(team);
+  const team = state.view === "team" || state.view === "titles" ? state.team : null, t = T(team);
   $("#pickLogo").innerHTML = team ? logo(team, "sm") : "";
   $("#pickName").textContent = (team && (t.short || t.name)) || "Pick your team";
 }
@@ -956,12 +1439,20 @@ function renderPicker() {
  * { view: "team", team } from #<abbreviation>, else null. */
 function routeOf(ix, d) {
   const h = decodeURIComponent(location.hash.slice(1));
+  if (h === "title-weekend" || h.startsWith("tw-")) return { view: "titles" };
   if (h === "around" || h.startsWith("around/")) {
     const slug = h.slice(7);
     return { view: "around", filter: !slug ? "all" : slug === "top25" ? "top25" : Object.keys(d.confs).find((c) => confSlug(c) === slug) || "all" };
   }
   const id = ix.byAbbr.get(h);
   return id ? { view: "team", team: id } : null;
+}
+
+// A poster's own link (#tw-sec): the posters didn't exist when the browser looked for it.
+function revealHash() {
+  const h = location.hash.slice(1);
+  if (/^tw-[a-z0-9-]+$/.test(h)) { const el = document.getElementById(h); if (el) el.scrollIntoView(); }
+  else scrollTo(0, 0);
 }
 
 function showAround(filter) {
@@ -1051,7 +1542,17 @@ function closePicker(focusButton) {
 }
 function choose(id) {
   closePicker(true);
+  if (id && state.view === "titles") return pickForTitles(id);
   if (id && (id !== state.team || state.view !== "team")) pickTeam(id);
+}
+// On title weekend, picking a team keeps the page and says what each game means for it.
+function pickForTitles(id) {
+  state.team = id;
+  store.set("team", id);
+  store.set("recent", [id, ...store.get("recent", []).filter((x) => x !== id)].slice(0, RECENT_MAX));
+  renderPicker();
+  renderTune();
+  render();
 }
 
 function renderTune() {
@@ -1180,6 +1681,7 @@ async function boot(opts = {}) {
     ${demoAllowed ? `<div style="margin-top:8px"><button class="btn" id="demoToggle">${demo ? "Back to the real schedule" : "Preview game day (fake scores)"}</button></div>` : ""}`;
   if (opts.refresh) { redraw(); return; }
   if (state.view === "team" && team) return setTeam(team);
+  if (state.view === "titles") { state.team = team; if (team) renderTune(); renderPicker(); render(); return revealHash(); }
   state.view = "around";
   state.team = team;
   if (team) renderTune();
@@ -1283,11 +1785,13 @@ $("#foot").addEventListener("click", (e) => {
 window.addEventListener("hashchange", () => {
   if (!IX) return;
   const r = routeOf(IX, DATA);
+  if (r && r.view === "titles") { if (state.view !== "titles") { state.view = "titles"; state.open.clear(); renderPicker(); render(); } return revealHash(); }
   if (r && r.view === "around") { state.open.clear(); showAround(r.filter); scrollTo(0, 0); }
   else if (r && (r.team !== state.team || state.view !== "team")) { pickTeam(r.team); scrollTo(0, 0); }
 });
 $("#hero").addEventListener("click", (e) => {
   if (e.target.closest && e.target.closest("[data-tune]")) return $("#tune").showModal();
+  if (e.target.closest && e.target.closest("[data-pick]")) { e.stopPropagation(); return openPicker(); }
   const w = e.target.closest && e.target.closest(".wk");
   if (w) { state.week = +w.dataset.week; state.showAll = false; render(); }
 });
@@ -1307,7 +1811,7 @@ document.addEventListener("click", (e) => {
   const id = b.dataset.why, open = b.getAttribute("aria-expanded") !== "true";
   open ? state.open.add(id) : state.open.delete(id);
   b.setAttribute("aria-expanded", open);
-  const body = b.closest(".card, .rowg").querySelector(".whybody");
+  const body = b.closest(".card, .rowg, .tg").querySelector(".whybody");
   if (body) body.hidden = !open;
 });
 $("#gear").addEventListener("click", () => $("#tune").showModal());

@@ -758,10 +758,13 @@
   }
 
   /** One game, scored for the whole country. */
-  function scoreNational(ix, g) {
+  function scoreNational(ix, g, model) {
     const p = pHome(ix, g), pNow = liveP(ix, g);
-    const title = titleImpact(ix, g), playoff = playoffImpact(ix, g, p);
-    const tS = title ? toStars(title.raw, NAT_STEPS.title) : 0, pS = playoff ? toStars(playoff.raw, NAT_STEPS.playoff) : 0;
+    // A title game's playoff stakes come from the field model (auto bids and all), not the line.
+    const field = g.title ? bracketImpact(ix, g, model) : null;
+    const title = titleImpact(ix, g), playoff = field ? null : playoffImpact(ix, g, p);
+    const tS = title ? toStars(title.raw, NAT_STEPS.title) : 0;
+    const pS = field ? toStars(field.raw, NAT_STEPS.playoff) : playoff ? toStars(playoff.raw, NAT_STEPS.playoff) : 0;
     const fbs = isFBS(ix, g.home) && isFBS(ix, g.away);
     const stakes = Math.max(tS, pS) + 0.5 * Math.min(tS, pS) + (fbs ? NAT_FLOOR : 0);
     const dr = drama(g, p, pNow);
@@ -770,12 +773,12 @@
     const priority = stakes * dr + 0.25 * spec;
     const pre = { ...g, state: "pre", done: false, winner: null };
     const prePriority = stakes * drama(pre, p, p) + 0.25 * spec;
-    const tR = title && titleReason(ix, g, title), pR = playoff && playoffReason(ix, g, playoff);
+    const tR = title && titleReason(ix, g, title), pR = field ? bracketReason(ix, g, field) : playoff && playoffReason(ix, g, playoff);
     // The bigger stake leads; a finished game whose playoff crossing didn't happen falls back.
     const lead = tS >= pS ? (tR ? "title" : pR ? "playoff" : null) : pR ? "playoff" : tR ? "title" : null;
     return {
       game: g, p, pNow, pick: null, mine: false, signals: [],
-      title, playoff, stakes: { title: tS, playoff: pS }, drama: dr, priority, prePriority,
+      title, playoff, field, stakes: { title: tS, playoff: pS }, drama: dr, priority, prePriority,
       stars: Math.round(toStars(priority, OVERALL_STEPS) * 2) / 2,
       preStars: Math.round(toStars(prePriority, OVERALL_STEPS) * 2) / 2,
       lead, reason: lead === "title" ? tR : lead === "playoff" ? pR : null,
@@ -783,9 +786,193 @@
     };
   }
 
+  // ---- title weekend: the playoff field ---------------------------------------------------
+  // On title weekend the playoff line isn't just a ranking: the five highest-ranked conference
+  // champions get in whatever their rank, so a Group of Five title game can decide a bid, and a
+  // win in one league can push a bubble team in another out. The model plays every combination
+  // of the title games (2^10 at most, each weighted by its odds), moves each title game's two
+  // teams as the rankings model does for a win or a loss, adds noise for the committee's own
+  // judgment, and builds the field each time: the five highest-ranked champions, then the
+  // highest-ranked others to twelve, seeded straight by ranking, the top four with byes (the
+  // 2025 format). An estimate, like every ranking effect here.
+  const FIELD = { size: 12, champs: 5, byes: 4 };
+  const FIELD_DRAWS = 48; // committee-noise draws per combination of results
+  const FIELD_SD = 1.5; // the committee's own judgment, in ranking spots (as LINE_SD)
+
+  /** `week`'s conference championships that are set (in the games list, flagged `title`). */
+  const titleGames = (ix, week) => ix.data.games.filter((g) => g.title && g.week === week && !g.canceled && g.home && g.away);
+
+  /** The home team's chance to win as the model plays it: the result once final, the live odds
+   * under way, else the pre-game odds. */
+  const fieldP = (ix, g) => (g.done && !g.canceled && g.winner ? (g.winner === g.home ? 1 : 0) : g.state === "in" ? liveP(ix, g) : pHome(ix, g));
+
+  // A small seeded generator, so the same data always gives the same odds.
+  function rng(seed) {
+    let a = seed >>> 0;
+    return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+
+  /** The playoff field after `week`'s title games: null outside title weekend or under another
+   * format. Otherwise {
+   *   teams:  Map id -> { pIn, pBye }          each candidate's odds of a spot and of a bye
+   *   games:  Map game id -> { p, ifHome, ifAway }   the same odds given each result, as Maps
+   *   chalk:  [{ id, seed, champ }]             the field if every favorite wins, seeded
+   *   out:    [ids]                             the first four left out of that field
+   *   pending: number of title games not set yet (their champions aren't counted) }. */
+  function bracket(ix, week) {
+    if (ix.data.season >= 2027) return null; // a new format; not modeled yet
+    const games = titleGames(ix, week);
+    if (!games.length) return null;
+    const key = week + ":" + games.map((g) => g.id + fieldP(ix, g).toFixed(4)).join(",");
+    if (ix.bracketCache && ix.bracketCache.key === key) return ix.bracketCache.value;
+    const inGame = new Set(games.flatMap((g) => [g.home, g.away]));
+    const cand = [...new Set([...ix.data.teams.filter((t) => t.rank && isFBS(ix, t.id)).map((t) => t.id), ...inGame])].filter((t) => isFBS(ix, t));
+    const at = new Map(cand.map((t, i) => [t, i]));
+    // Where each team stands now: its rank, or past 25 in the order of its résumé.
+    const base = cand.map((t) => { const T = ix.teams.get(t); return T.rank || UNRANKED + Math.min(resumeRank(ix, t) || 130, 130) / 130 * 4; });
+    // Each game's two results: who wins, and how far each team moves.
+    const res = games.map((g) => {
+      const p = pHome(ix, g);
+      const one = (w, l, pw) => ({ w, l, dw: movement(ix, w, l, true, pw), dl: movement(ix, l, w, false, 1 - pw) });
+      return { g, p: fieldP(ix, g), pre: Math.min(0.99, Math.max(0.01, p)), home: one(g.home, g.away, p), away: one(g.away, g.home, 1 - p) };
+    });
+    const r = rng(ix.data.season * 7919 + week);
+    const noise = Array.from({ length: FIELD_DRAWS }, () => cand.map(() => {
+      const u = Math.max(r(), 1e-12), v = r();
+      return FIELD_SD * Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+    }));
+    const n = cand.length;
+    const pIn = new Float64Array(n), pBye = new Float64Array(n);
+    let wNow = 0;
+    const cond = res.map(() => [{ w: 0, in: new Float64Array(n), bye: new Float64Array(n) }, { w: 0, in: new Float64Array(n), bye: new Float64Array(n) }]);
+    const spot = new Float64Array(n), champ = new Uint8Array(n), order = cand.map((_, i) => i);
+    // Plays one combination of results with one draw of noise: the field, and its byes.
+    function field(sides, nz) {
+      champ.fill(0);
+      for (let i = 0; i < n; i++) spot[i] = base[i] + nz[i];
+      res.forEach((x, k) => { const o = sides[k] ? x.away : x.home, w = at.get(o.w), l = at.get(o.l); spot[w] -= o.dw; spot[l] -= o.dl; champ[w] = 1; });
+      order.sort((a, b) => spot[a] - spot[b]);
+      const inField = new Uint8Array(n), bye = new Uint8Array(n);
+      let champs = 0, size = 0, byes = 0;
+      for (const i of order) if (champ[i] && champs < FIELD.champs) { inField[i] = 1; champs++; size++; }
+      for (const i of order) { if (size >= FIELD.size) break; if (!inField[i]) { inField[i] = 1; size++; } }
+      for (const i of order) if (inField[i] && byes < FIELD.byes) { bye[i] = 1; byes++; }
+      return [inField, bye];
+    }
+    // Every combination, finished games included at their pre-game odds, so a finished game
+    // still has an "if the other side had won" to compare with. A combination counts toward the
+    // odds now only if it matches every result in; toward a game's "if" odds, if it matches every
+    // result in but that game's.
+    const actual = res.map((x) => (x.p >= 1 ? 0 : x.p <= 0 ? 1 : -1));
+    const q = res.map((x, k) => (actual[k] >= 0 ? x.pre : x.p));
+    const sides = res.map(() => 0);
+    for (let m = 0; m < 1 << res.length; m++) {
+      let w = 1, miss = 0, missAt = -1;
+      for (let k = 0; k < res.length; k++) {
+        sides[k] = (m >> k) & 1;
+        w *= sides[k] ? 1 - q[k] : q[k];
+        if (actual[k] >= 0 && sides[k] !== actual[k]) { miss++; missAt = k; }
+      }
+      if (w <= 0 || miss > 1) continue;
+      const ks = miss ? [missAt] : res.map((_, k) => k);
+      const wk = w / FIELD_DRAWS;
+      for (const nz of noise) {
+        const [inF, bye] = field(sides, nz);
+        for (let i = 0; i < n; i++) {
+          if (!inF[i]) continue;
+          if (!miss) { pIn[i] += wk; if (bye[i]) pBye[i] += wk; }
+          for (const k of ks) { const c = cond[k][sides[k]]; c.in[i] += wk; if (bye[i]) c.bye[i] += wk; }
+        }
+      }
+      if (!miss) wNow += w;
+      for (const k of ks) cond[k][sides[k]].w += w;
+    }
+    const asMap = (c) => new Map(cand.map((t, i) => [t, c.w > 0 ? { pIn: c.in[i] / c.w, pBye: c.bye[i] / c.w } : null]));
+    const teams = new Map(cand.map((t, i) => [t, { pIn: pIn[i] / wNow, pBye: pBye[i] / wNow }]));
+    const out = new Map(res.map((x, k) => [x.g.id, { p: x.p, ifHome: asMap(cond[k][0]), ifAway: asMap(cond[k][1]) }]));
+    // The field if every favorite wins, without noise: who's seeded where, and who's left out.
+    const [inF] = field(res.map((x) => (x.p >= 0.5 ? 0 : 1)), new Float64Array(n));
+    const ids = order.map((i) => cand[i]);
+    const chalk = ids.filter((t) => inF[at.get(t)]).map((t, s) => ({ id: t, seed: s + 1, champ: !!champ[at.get(t)] }));
+    const value = { teams, games: out, list: games, chalk, out: ids.filter((t) => !inF[at.get(t)]).slice(0, 4), pending: (ix.data.titles || []).filter((t) => t.week === week && t.tbd).length };
+    ix.bracketCache = { key, value };
+    return value;
+  }
+
+  /** What one title game does to the field: { raw, swings: [{ team, ifH, ifA, byeH, byeA, d }] },
+   * biggest first. raw is the playoff spots that change hands, plus half the byes. */
+  function bracketImpact(ix, g, model) {
+    const m = model && model.games.get(g.id);
+    if (!m) return null;
+    const swings = [];
+    for (const [t, now] of model.teams) {
+      const h = m.ifHome.get(t), a = m.ifAway.get(t);
+      if (!h || !a) continue;
+      const d = h.pIn - a.pIn, db = h.pBye - a.pBye;
+      if (Math.abs(d) >= 0.01 || Math.abs(db) >= 0.02) swings.push({ team: t, ifH: h.pIn, ifA: a.pIn, byeH: h.pBye, byeA: a.pBye, d, db, now });
+    }
+    const size = (x) => Math.abs(x.d) + 0.5 * Math.abs(x.db);
+    swings.sort((a, b) => size(b) - size(a));
+    const raw = swings.reduce((s, x) => s + size(x), 0) / 2;
+    return swings.length ? { raw, swings } : null;
+  }
+
+  /** One sentence on what a title game means for the field, for someone who follows neither
+   * team. A finished game says what the result did, against the other result. */
+  function bracketReason(ix, g, b) {
+    const top = b.swings[0];
+    if (!top) return null;
+    const T = (t) => name(ix, t), playing = (t) => t === g.home || t === g.away;
+    const fin = g.done && !g.canceled && g.winner;
+    const lead = b.swings.find((x) => playing(x.team) && Math.abs(x.d) >= 0.7 * Math.abs(top.d)) || top;
+    const winIn = (x) => (x.team === g.home ? x.ifH : x.ifA), loseIn = (x) => (x.team === g.home ? x.ifA : x.ifH);
+    // Given the result in, and given the other one.
+    const got = (h, a) => (g.winner === g.home ? [h, a] : [a, h]);
+    if (Math.abs(lead.d) < 0.05) {
+      // Only byes ride on it.
+      const x = b.swings.slice().sort((p, q) => Math.abs(q.db) - Math.abs(p.db))[0];
+      if (fin) { const [now, other] = got(x.byeH, x.byeA); return `${poss(T(x.team))} odds of a first-round bye: ${pct(now)} after the result, ${pct(other)} had it gone the other way`; }
+      const [w, l] = x.team === g.home ? [x.byeH, x.byeA] : [x.byeA, x.byeH];
+      return playing(x.team) ? `A first-round bye for ${T(x.team)}: ${pct(w)} with a win, ${pct(l)} with a loss`
+        : `${poss(T(x.team))} odds of a first-round bye: ${pct(x.byeH)} if ${T(g.home)} wins, ${pct(x.byeA)} if ${T(g.away)} wins`;
+    }
+    if (fin) {
+      const [now, other] = got(lead.ifH, lead.ifA);
+      return playing(lead.team) ? `${poss(T(lead.team))} playoff odds: ${pct(now)} after the ${lead.team === g.winner ? "win" : "loss"}, ${pct(other)} had it gone the other way`
+        : `Bubble: the result left ${T(lead.team)} ${pct(now)} to make the playoff (${pct(other)} the other way)`;
+    }
+    const both = [g.home, g.away].map((t) => b.swings.find((x) => x.team === t));
+    if (both.every((x) => x && winIn(x) >= 0.9 && loseIn(x) <= 0.1)) return "Winner's in the playoff, loser's out";
+    if (!playing(lead.team)) return `Bubble: ${T(lead.team)} is ${pct(lead.ifH)} to make the playoff if ${T(g.home)} wins, ${pct(lead.ifA)} if ${T(g.away)} wins`;
+    const w = winIn(lead), l = loseIn(lead);
+    if (w >= 0.97 && l < 0.9) return `Win and ${T(lead.team)} is in the playoff; a loss leaves it ${pct(l)}`;
+    return `${poss(T(lead.team))} playoff odds: ${pct(w)} with a win, ${pct(l)} with a loss`;
+  }
+
+  /** Your team's weekend: its playoff odds now, and for each title game the side that helps it
+   * (a spot, plus half a bye) and by how much. { pIn, pBye, best, worst, games: [{ g, pick, ifPick,
+   * ifOther, byePick, byeOther, v, mine }] }, biggest first, or null when it isn't a candidate. */
+  function fanBracket(ix, model, tid) {
+    const now = model && model.teams.get(tid);
+    if (!now) return null;
+    const val = (x) => (x ? x.pIn + 0.5 * x.pBye : 0);
+    const games = [];
+    for (const g of model.list) {
+      const m = model.games.get(g.id), h = m.ifHome.get(tid), a = m.ifAway.get(tid);
+      const mine = g.home === tid || g.away === tid;
+      if (!h || !a) continue;
+      const pick = mine ? tid : val(h) >= val(a) ? g.home : g.away;
+      const [P, O] = pick === g.home ? [h, a] : [a, h];
+      games.push({ g, mine, pick, ifPick: P.pIn, ifOther: O.pIn, byePick: P.pBye, byeOther: O.pBye, v: val(P) - val(O) });
+    }
+    games.sort((x, y) => (y.mine - x.mine) || (y.v || 0) - (x.v || 0));
+    return { pIn: now.pIn, pBye: now.pBye, games };
+  }
+
   /** Every game of `week`, scored for the whole country, most interesting first. */
   function scoreNationalWeek(ix, week) {
-    const rows = ix.data.games.filter((g) => g.week === week && !g.canceled && (isFBS(ix, g.home) || isFBS(ix, g.away))).map((g) => scoreNational(ix, g));
+    const model = bracket(ix, week);
+    const rows = ix.data.games.filter((g) => g.week === week && !g.canceled && (isFBS(ix, g.home) || isFBS(ix, g.away))).map((g) => scoreNational(ix, g, model));
     rows.sort((a, b) => b.priority - a.priority || a.game.date.localeCompare(b.game.date));
     let fives = 0;
     for (const r of rows) if (r.stars === 5 && ++fives > MAX_FIVES) r.stars = 4.5;
@@ -999,7 +1186,7 @@
     return ((t && rivalsJson[t.abbr]) || []).map((a) => ix.byAbbr.get(a)).filter(Boolean);
   }
 
-  const api = { SIGNALS, DEFAULT_WEIGHTS, STAR_STEPS, lines, toStars, index, pHome, liveP, name, scoreGame, scoreWeek, headline, liveInterest, defaultRivals, pct, aftermath, NAT_STEPS, scoreNational, scoreNationalWeek, inFilter, about };
+  const api = { SIGNALS, DEFAULT_WEIGHTS, STAR_STEPS, lines, toStars, index, pHome, liveP, name, scoreGame, scoreWeek, headline, liveInterest, defaultRivals, pct, aftermath, NAT_STEPS, scoreNational, scoreNationalWeek, inFilter, about, FIELD, bracket, bracketImpact, bracketReason, fanBracket, titleGames };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.FanScore = api;
 })(typeof self !== "undefined" ? self : this);
