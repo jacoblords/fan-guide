@@ -155,6 +155,9 @@
   .trow.ahead .sc, .trow.won .sc { color: var(--ink); font-weight: 700; }
   .trow.lost { color: var(--muted); }
   .trow.lost img.logo { opacity: 0.6; }
+  .ball { display: inline-block; width: 1.15em; height: 0.75em; margin-left: 0.4em; vertical-align: -0.05em; flex: none; }
+  .tw-side .nm .ball { width: 0.62em; height: 0.4em; vertical-align: 0.15em; margin-left: 0.25em; }
+  .slot .m .ball, .rowg .t .ball { margin-left: 0.25em; }
   .trow .you { font-size: 11px; font-weight: 700; color: var(--good); margin-left: 6px; text-transform: uppercase; letter-spacing: 0.04em; }
   .root { font-size: 15.5px; margin-top: 4px; }
   .root b { font-weight: 750; }
@@ -601,7 +604,7 @@ function teamsHTML(r, links = false) {
     const pSide = side === "home" ? r.p : 1 - r.p;
     const right = scored ? esc(sc) : pSide >= 0.5 ? `<span class="odds" title="ESPN's odds of winning">${FanScore.pct(pSide)}</span>` : "";
     const label = esc(nm(id));
-    return `<div class="trow ${cls}">${logo(id)}<span class="nm">${t.rank ? `<span class="rk">${esc(t.rank)}</span>` : ""}${links ? teamLink(id, label) : label}<span class="rec">${esc(rec(id))}</span>${you}</span><span class="sc">${right}</span></div>`;
+    return `<div class="trow ${cls}">${logo(id)}<span class="nm">${t.rank ? `<span class="rk">${esc(t.rank)}</span>` : ""}${links ? teamLink(id, label) : label}${ball(g, id)}<span class="rec">${esc(rec(id))}</span>${you}</span><span class="sc">${right}</span></div>`;
   };
   return `<div class="teams">${row("away")}${row("home")}</div>`;
 }
@@ -695,6 +698,11 @@ function linksHTML(g) {
     <a href="https://x.com/search?q=${encodeURIComponent(q)}&amp;f=live" target="_blank" rel="noopener" title="Live posts on X">X</a></div>`;
 }
 
+// The team with the ball in a game under way: a small football by its name (from the scoreboard,
+// then the live-scores worker every 30 seconds). Outlined in white so it reads on a team color.
+const BALL = `<svg class="ball" viewBox="0 0 22 14" role="img" aria-label="Has the ball"><title>Has the ball</title><ellipse cx="11" cy="7" rx="10" ry="6" fill="#8a4b22" stroke="#fff" stroke-width="1.2"/><path d="M7 7h8M9 5.4v3.2M11 5.4v3.2M13 5.4v3.2" stroke="#fff" stroke-width="1.1" stroke-linecap="round"/></svg>`;
+const ball = (g, id) => (g && g.state === "in" && !g.done && g.possession && g.possession === id ? BALL : "");
+
 // A rival's logo with a red slash through it: says "rival" and which one, without words.
 const nope = (id) => `<span class="nope" title="Rival: ${esc(nm(id))}">${logo(id, "sm")}</span>`;
 
@@ -781,7 +789,7 @@ function compactHTML(r) {
     : r.rival && r.rival.playing ? `Root against <b>${rkName(r.rival.id)}</b> <span class="muted">vs ${rkName(r.pick)}</span>`
     : named ? `Root for <b>${rkName(r.pick)}</b> over ${rkName(other)}` : `Root against <b>${rkName(other)}</b>`;
   const fin = g.done && !g.canceled && g.winner;
-  const score = `${esc(T(g.away).abbr || "")} ${esc(g.awayScore)}-${esc(g.homeScore)} ${esc(T(g.home).abbr || "")}`;
+  const score = `${esc(T(g.away).abbr || "")}${ball(g, g.away)} ${esc(g.awayScore)}-${esc(g.homeScore)} ${esc(T(g.home).abbr || "")}${ball(g, g.home)}`;
   const when = g.state === "in" ? `<b style="color:var(--live)">${score}</b>`
     : fin ? `<b class="${r.result || ""}">${r.result === "won" ? "✓" : r.result === "lost" ? "✗" : ""} ${score}</b>` : esc(kickoff(g));
   // A game that came out of the chalk fold shows how it got there.
@@ -1055,7 +1063,7 @@ function natRowHTML(r) {
     l1 = `<span class="t">Final</span>${logo(w, "sm")}<span><b>${rkLinked(w)}</b> beat ${rkLinked(l)}${ws != null ? ` ${esc(ws)}-${esc(ls)}` : ""}</span>`;
   } else if (g.state === "in") {
     // Under way: the score in red where the kickoff time would be.
-    l1 = `<span class="t"><b style="color:var(--live)">${esc(T(g.away).abbr || "")} ${esc(g.awayScore)}-${esc(g.homeScore)} ${esc(T(g.home).abbr || "")}</b></span><span>${matchup(g, true)}</span>`;
+    l1 = `<span class="t"><b style="color:var(--live)">${esc(T(g.away).abbr || "")}${ball(g, g.away)} ${esc(g.awayScore)}-${esc(g.homeScore)} ${esc(T(g.home).abbr || "")}${ball(g, g.home)}</b></span><span>${matchup(g, true)}</span>`;
   } else l1 = `<span class="t">${esc(kickoff(g))}</span><span>${matchup(g, true)}</span>`;
   const upset = r.upset ? `<b class="upset-tag">Upset:</b> ${upsetLine(r.upset)}. ` : "";
   const odds = fin ? movedHTML(g) : null;
@@ -1298,7 +1306,7 @@ function posterHTML(entry, nat, model, fb) {
   const right = fin ? "Final" : live ? `<span class="lv"><span class="dot" aria-hidden="true"></span>${esc(g.status || "Under way")}</span>` : when;
   const sub = (id) => [rec(id), T(id).record && T(id).record[2] + T(id).record[3] ? `${T(id).record[2]}-${T(id).record[3]} ${esc(leagueOf(t))}` : ""].filter(Boolean).join(" · ");
   const side = (id, cls) => `<div class="tw-side ${cls}${w && w !== id ? " lost" : ""}"><span class="disk">${diskLogo(id)}</span>
-    <span class="nm">${teamLink(id, `${T(id).rank ? `<span class="rk">${esc(T(id).rank)}</span>` : ""}${esc(short(id))}`)}</span><span class="sub">${sub(id)}</span></div>`;
+    <span class="nm">${teamLink(id, `${T(id).rank ? `<span class="rk">${esc(T(id).rank)}</span>` : ""}${esc(short(id))}`)}${ball(g, id)}</span><span class="sub">${sub(id)}</span></div>`;
   const scored = (fin || live) && g.homeScore != null && g.awayScore != null;
   const mid = scored ? `<span class="sc"><span class="${w && w !== a ? "lo" : ""}">${esc(g.awayScore)}</span>&ndash;<span class="${w && w !== b ? "lo" : ""}">${esc(g.homeScore)}</span></span>` : `<span class="vs">VS</span>`;
   const crown = w ? `<div class="crown">${crownSVG}${esc(short(w))}, ${esc(leagueOf(t))} champions</div>` : "";
@@ -1417,7 +1425,7 @@ function renderTitles() {
   const sched = days.map((d) => `<div class="day"><h3>${esc(d.replace(/,.*$/, ""))}<br><span style="font-weight:500">${esc(d.split(", ")[1] || "")}</span></h3><div class="slots">${
     list.filter((x) => tday(x.t) === d).sort((x, y) => x.t.date.localeCompare(y.t.date)).map((x) => {
       const { t, g } = x, r = g && nat.get(g.id), live = g && g.state === "in", fin = finalOf(g);
-      const tm = (id, sc) => id && IX.teams.has(id) ? `<span class="${fin && g.winner !== id ? "lost" : ""}">${logo(id, "sm")}${esc(abbrOf(id))}${(fin || live) && sc != null ? " " + esc(sc) : ""}</span>` : `<span class="lost">TBD</span>`;
+      const tm = (id, sc) => id && IX.teams.has(id) ? `<span class="${fin && g.winner !== id ? "lost" : ""}">${logo(id, "sm")}${esc(abbrOf(id))}${ball(g, id)}${(fin || live) && sc != null ? " " + esc(sc) : ""}</span>` : `<span class="lost">TBD</span>`;
       const status = fin ? "Final" : live ? `${esc(g.status || "Live")}` : `${esc(ttime(t))}${t.tv ? " · " + esc(t.tv) : ""}`;
       return `<a class="slot" href="#${slug(t)}">${confLogo(t.conf)}<span class="m">${tm(t.away, g && g.awayScore)}<span class="v">vs</span>${tm(t.home, g && g.homeScore)}</span><span class="w${live ? " live" : ""}"><span>${live ? '<span class="dot" aria-hidden="true"></span> ' : ""}${status}</span>${r ? starsHTML(r.stars, "how much this game decides for the playoff") : ""}</span></a>`;
     }).join("")}</div></div>`).join("");
@@ -1595,7 +1603,7 @@ function demoLive(d, rv, team) {
     const h = hash(g.id), fav = favOf(g), clock = `${1 + (h % 14)}:${String(h % 60).padStart(2, "0")}`;
     const base = 6 * period + (h % 7);
     const favScore = base + Math.max(lead, 0), dogScore = base + Math.max(-lead, 0);
-    Object.assign(g, { state: "in", period, clock, status: `${clock} - ${["1st", "2nd", "3rd", "4th"][period - 1]}`,
+    Object.assign(g, { state: "in", period, clock, status: `${clock} - ${["1st", "2nd", "3rd", "4th"][period - 1]}`, possession: h % 2 ? g.home : g.away,
       homeScore: fav === "home" ? favScore : dogScore, awayScore: fav === "home" ? dogScore : favScore });
     // A win-probability chart that wanders toward the estimate for the current score.
     const elapsed = (period - 1) * 900 + 900 - ((1 + (h % 14)) * 60 + (h % 60));
@@ -1700,7 +1708,8 @@ const isLiveReply = (w) => !!w && typeof w === "object" && Array.isArray(w.pts) 
   && w.pts.every((p) => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite))
   && ["homeScore", "awayScore"].every((k) => w[k] === null || Number.isInteger(w[k]))
   && (w.detail === null || typeof w.detail === "string") && typeof w.final === "boolean"
-  && (w.state == null || ["pre", "in", "post"].includes(w.state));
+  && (w.state == null || ["pre", "in", "post"].includes(w.state))
+  && (w.possession == null || (typeof w.possession === "string" && /^\d{1,12}$/.test(w.possession)));
 
 // This week's games that have kicked off (or are about to) and aren't final yet, the ones you
 // care about most first; the worker takes 24 at a time.
@@ -1723,6 +1732,7 @@ function applyLive(byId, rerender = true) {
     if (w.homeScore != null) g.homeScore = w.homeScore;
     if (w.awayScore != null) g.awayScore = w.awayScore;
     g.status = w.detail;
+    g.possession = w.possession || null; // the data file's can be half an hour old: none beats a wrong one
     if (w.final || w.state === "post") {
       g.state = "post"; g.done = true;
       if (g.homeScore !== g.awayScore) g.winner = g.homeScore > g.awayScore ? g.home : g.away;

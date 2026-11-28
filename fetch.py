@@ -154,10 +154,18 @@ def fetch_week(season, week, teams):
             "status": stype.get("shortDetail") if state == "in" else None,
             "state": state, "period": c["status"].get("period") if state == "in" else None,
             "clock": c["status"].get("displayClock") if state == "in" else None,
+            # the team with the ball while it's on (ESPN names none between a score and the kickoff)
+            "possession": possession(c) if state == "in" else None,
             "note": notes or None,
             **({"title": title} if title else {}),
         })
     return out, titles
+
+
+def possession(c):
+    """The id of the team with the ball in a game under way, from the scoreboard's situation."""
+    v = str((c.get("situation") or {}).get("possession") or "")
+    return v if re.fullmatch(r"\d{1,12}", v) else None
 
 
 def title_conf(c, notes, h, a):
