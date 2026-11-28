@@ -46,6 +46,40 @@ says who the two teams are (record, title-race odds, last result), then each sta
 Group of Five races don't have Title Paths odds yet, so their games rank on the playoff line and
 drama alone.
 
+## Title weekend
+
+Every conference championship on one page, at `#title-weekend` (linked from the header from the
+week before title weekend until a few days after it). It borrows Title Paths' title weekend page:
+each game a poster in its two teams' colors (the first team takes its alternate color when the two
+are too alike), kickoff, TV, the line, ESPN's win odds, live score and win-probability chart once
+it starts, a crown and a champions row as games go final, and behind **Tale of the tape** the two
+seasons side by side (records, scoring, wins over the Top 25, poll rank, SOR, FPI), the last five,
+their regular-season meeting, common opponents and ESPN's season leaders. A matchup not set yet
+shows the side that is known and, for Title Paths' leagues, who's still in the running.
+
+What's this site's own is the question each game answers: **what it decides for the playoff
+field.** `FanScore.bracket()` plays every combination of the title games (at most 2^10, each
+weighted by its odds; live games at their live odds, finished ones as they ended), moves each
+game's two teams the way the rankings model moves a winner and a loser, adds noise for the
+committee's judgment, and builds the 12-team field each time: the five highest-ranked conference
+champions, then the highest-ranked others, seeded by ranking, the top four with byes. From that:
+
+- **The playoff field:** the bracket if every favorite wins (byes, then the first-round games), the
+  first four out, and the bubble: each team neither in nor out, its odds, and the title game its
+  spot hangs on most.
+- **Posters ranked by what they decide** (spots that change hands, plus half the byes), with one
+  sentence on it ("Winner's in the playoff, loser's out", "Win and Texas Tech is in; a loss leaves
+  it 15%", "Bubble: BYU is 57% if Texas Tech wins, 80% if Utah does") and the bubble teams it moves.
+  The same stakes rank title games on Around the country, whose **Why** shows each team's odds
+  either way.
+- **For your team:** its playoff and bye odds, and in each title game the side to root for and by
+  how much; a team out of the picture gets its usual reasons instead (rivals, teams it played).
+  Picking a team here stays on the page.
+
+It's an estimate, like every ranking effect here: it knows the current poll, how a win or a loss
+usually moves a team, and nothing about how the committee will weigh a title-game loss. A title
+game whose teams aren't set yet doesn't count (its champion isn't known), and the page says so.
+
 ## The page
 
 One page, with detail on demand, for both the casual fan and the die-hard. It's laid out like
@@ -105,6 +139,10 @@ season so the page can look ahead (ESPN scoreboard, one call a week), ESPN's mat
 odds for this week's and next week's games (later weeks use FPI), the CFP Top 25 (or the AP poll before it starts), FPI, Title Paths' conference odds, and every weekly AP, CFP
 and SOR release so far (`history`; past weeks are carried over from the published file, so a
 run only asks ESPN about the last two).
+Conference championships are kept too (ESPN doesn't type them; the league is read from the game's
+note): every one in `titles`, set or not, with its venue and ESPN's season leaders, and a set one
+also in `games`, flagged `title` with its conference, so it counts in records and shows on every
+page that week.
 Visitors only read the static file. The fetcher identifies itself as `fan-guide (github actions; hourly-ish)`, the format ESPN accepts from Title Paths. [`.github/workflows/update.yml`](.github/workflows/update.yml)
 runs the tests, fetches and deploys to GitHub Pages.
 
@@ -123,5 +161,6 @@ python3 -m http.server 8765
 
 - A committee model to replace the ranking and résumé heuristics, backtested against the CFP's weekly rankings.
 - Lead-change counts for the live amplifier.
-- Postseason and bowl weeks.
+- Bowl weeks and the playoff itself.
+- The 2027 playoff format in the field model (it skips 2027 on until then).
 - A real name and domain.

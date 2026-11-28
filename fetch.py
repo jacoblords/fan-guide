@@ -106,15 +106,20 @@ def fetch_week(season, week, teams):
     """Every game with an FBS team that week. Fills `teams` with what the scoreboard says about
     each team (name, colors, logo, conference, poll rank)."""
     d = get(f"{SITE}/scoreboard?groups=80&seasontype=2&week={week}&dates={season}&limit=300")
-    out = []
+    out, titles = [], []
     for e in d.get("events", []):
         c = e["competitions"][0]
         notes = " ".join(n.get("headline", "") for n in c.get("notes") or [])
-        if (c.get("type") or {}).get("type") == "conference-championship" or "Championship" in notes:
-            continue
         comp = {x["homeAway"]: x for x in c["competitors"]}
         h, a = comp.get("home"), comp.get("away")
-        if not h or not a or not h["team"].get("conferenceId") and not a["team"].get("conferenceId"):
+        if not h or not a:
+            continue
+        title = title_conf(c, notes, h, a)
+        if title:
+            titles.append(read_title(e, c, week, title, notes, h, a))
+            if titles[-1]["tbd"]:
+                continue  # its teams aren't known yet: on the title weekend page only
+        if not h["team"].get("conferenceId") and not a["team"].get("conferenceId"):
             continue  # TBD placeholders (e.g. Pac-12 flex games not yet paired)
         if h["team"].get("abbreviation") == "TBD" or a["team"].get("abbreviation") == "TBD":
             continue
@@ -150,8 +155,56 @@ def fetch_week(season, week, teams):
             "state": state, "period": c["status"].get("period") if state == "in" else None,
             "clock": c["status"].get("displayClock") if state == "in" else None,
             "note": notes or None,
+            **({"title": title} if title else {}),
         })
-    return out
+    return out, titles
+
+
+def title_conf(c, notes, h, a):
+    """The ESPN conference id of the league whose championship this is, or None. ESPN doesn't
+    type these games, so it's the league name in the note ("Edward Jones Big 12 Championship"),
+    longest names first, else the two teams' shared conference."""
+    if (c.get("type") or {}).get("type") != "conference-championship" and "Championship" not in notes:
+        return None
+    for cid, (nm, _) in sorted(CONFS.items(), key=lambda kv: -len(kv[1][0])):
+        if cid != "18" and re.search(rf"(^|\W){re.escape(nm)}(\W|$)", notes):
+            return cid
+    confs = {x["team"].get("conferenceId") for x in (h, a)} - {None}
+    return confs.pop() if len(confs) == 1 and confs <= set(CONFS) - {"18"} else None
+
+
+# ESPN's season leaders on a title game's scoreboard entry, per team: shown as players to watch.
+LEADERS = {"passingLeader": "Passing", "rushingLeader": "Rushing", "receivingLeader": "Receiving"}
+
+
+def read_title(e, c, week, conf, notes, h, a):
+    """A conference championship game as the title weekend page shows it, set or not. ESPN's
+    placeholder for a team not yet known has a negative id ("TBD", or the slot's description)."""
+    known = lambda x: bool(re.fullmatch(r"\d{1,12}", str(x["team"].get("id") or "")))
+    venue = c.get("venue") or {}
+    addr = venue.get("address") or {}
+    leaders = {}
+    for x in (h, a):
+        rows = []
+        for cat in x.get("leaders") or [] if known(x) else []:
+            if cat.get("name") not in LEADERS or not cat.get("leaders"):
+                continue
+            top = cat["leaders"][0]
+            ath = top.get("athlete") or {}
+            rows.append({"cat": LEADERS[cat["name"]], "name": ath.get("displayName") or ath.get("fullName"),
+                         "pos": (ath.get("position") or {}).get("abbreviation"), "line": top.get("displayValue")})
+        if rows:
+            leaders[x["team"]["id"]] = rows
+    tv = c.get("broadcast") or ", ".join(dict.fromkeys(n for b in c.get("broadcasts") or [] for n in b.get("names") or []))
+    return {
+        "id": e["id"], "week": week, "date": e["date"], "conf": conf,
+        "name": next((n["headline"] for n in c.get("notes") or [] if n.get("headline")), None) or notes or None,
+        "home": h["team"]["id"] if known(h) else None, "away": a["team"]["id"] if known(a) else None,
+        "tbd": not (known(h) and known(a)),
+        "timeValid": c.get("timeValid", True) is not False, "tv": tv or None,
+        "venue": venue.get("fullName"), "city": ", ".join(x for x in (addr.get("city"), addr.get("state")) if x) or None,
+        "leaders": leaders,
+    }
 
 
 def fetch_prediction(gid):
@@ -396,7 +449,11 @@ def main():
     last = max(c["week"] for c in calendar)
     teams = {}
     weeks = list(range(1, last + 1))  # the whole regular season, so the page can look ahead
-    games = [g for gs in pmap(lambda w: fetch_week(season, w, teams), weeks) for g in gs]
+    read = pmap(lambda w: fetch_week(season, w, teams), weeks)
+    games = [g for gs, _ in read for g in gs]
+    # Conference championships, set or not, for the title weekend page; a set one is in `games`
+    # too (flagged "title"), so it counts in records and shows on every page that week.
+    titles = sorted((t for _, ts in read for t in ts), key=lambda t: (t["date"], t["id"]))
 
     prev_games, prev_hist = {}, {}
     if args.prev:
@@ -456,6 +513,7 @@ def main():
         "teams": sorted(teams.values(), key=lambda t: t["name"] or ""),
         "games": sorted(games, key=lambda g: (g["date"], g["id"])),
         "confOdds": conf_odds,
+        "titles": titles,
         "history": history,
         "liveUrl": live_url(),
     }

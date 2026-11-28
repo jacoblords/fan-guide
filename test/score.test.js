@@ -526,3 +526,80 @@ test("national: about() says who a team is", () => {
   const lines = S.about(ix, "X", ix.data.games.find((g) => g.id === "g3"));
   assert.deepStrictEqual(lines, ["6-4 (4-3 Big 12)", "40% to reach the Big 12 title game", "last beat B 30-20"]);
 });
+
+// ---- title weekend: the playoff field ---------------------------------------------------------
+
+// Fourteen ranked teams and two title games: a Power 4 one between No. 3 and No. 12, and a Group
+// of Five one between two unranked teams, whose winner is the fifth-best champion.
+function titleFixture(over = {}) {
+  const team = (id, conf, rank, extra = {}) => ({ id, abbr: id, name: id, short: id, conf, record: [10, 2, 7, 1], fpi: 10, rank, sor: rank || 60, pickable: true, ...extra });
+  const teams = [];
+  for (let r = 1; r <= 14; r++) teams.push(team("R" + r, "8", r));
+  teams[2] = team("P", "4", 3); teams[11] = team("Q", "4", 12);
+  teams.push(team("G", "37", null, { sor: 40 }), team("H", "37", null, { sor: 50 }));
+  const data = {
+    season: 2026, week: 14,
+    confs: { 4: { name: "Big 12", p4: true }, 8: { name: "SEC", p4: true }, 37: { name: "Sun Belt", p4: false } },
+    teams,
+    games: [
+      { id: "t1", week: 14, date: "2026-12-05T01:00Z", home: "P", away: "Q", conf: false, done: false, pHome: 0.7, title: "4" },
+      { id: "t2", week: 14, date: "2026-12-05T17:00Z", home: "G", away: "H", conf: false, done: false, pHome: 0.6, title: "37" },
+    ],
+    titles: [], confOdds: {},
+    ...over,
+  };
+  return S.index(data);
+}
+
+test("field: the Group of Five title game's winner takes the fifth champion's spot", () => {
+  const ix = titleFixture();
+  const m = S.bracket(ix, 14);
+  const g = m.games.get("t2");
+  assert.ok(g.ifHome.get("G").pIn > 0.95, "G is in when it wins");
+  assert.ok(g.ifAway.get("G").pIn < 0.05, "and out when it loses");
+  assert.ok(g.ifAway.get("H").pIn > 0.95);
+  // Its auto bid pushes out an at-large team: No. 12 Q is a long shot without its own title.
+  assert.ok(m.teams.get("Q").pIn < 0.6);
+  assert.strictEqual(m.chalk.length, 12);
+  assert.ok(m.chalk.find((x) => x.id === "G").champ);
+  assert.strictEqual(S.bracketReason(ix, ix.data.games[1], S.bracketImpact(ix, ix.data.games[1], m)), "Winner's in the playoff, loser's out");
+});
+
+test("field: a bubble team's title game decides its spot, and the odds are the same every time", () => {
+  const ix = titleFixture();
+  const g = S.bracket(ix, 14).games.get("t1");
+  assert.ok(g.ifAway.get("Q").pIn > 0.9, "Q (No. 12) wins its title and is in");
+  assert.ok(g.ifHome.get("Q").pIn < 0.4);
+  const again = S.bracket(titleFixture(), 14).teams.get("Q").pIn;
+  assert.strictEqual(again, S.bracket(ix, 14).teams.get("Q").pIn);
+});
+
+test("field: a finished title game is settled, and still knows what the other result would have done", () => {
+  const ix = titleFixture();
+  Object.assign(ix.data.games[1], { done: true, winner: "H", homeScore: 10, awayScore: 24 });
+  const m = S.bracket(ix, 14);
+  assert.ok(m.teams.get("H").pIn > 0.95 && m.teams.get("G").pIn < 0.05);
+  const b = S.bracketImpact(ix, ix.data.games[1], m);
+  assert.ok(b && b.raw > 0.5, "the stakes it had stay");
+  assert.match(S.bracketReason(ix, ix.data.games[1], b), /after the (win|loss).*had it gone the other way/);
+});
+
+test("field: a fan's weekend roots for the result that helps its spot", () => {
+  const ix = titleFixture();
+  const fb = S.fanBracket(ix, S.bracket(ix, 14), "R11");
+  const t1 = fb.games.find((x) => x.g.id === "t1");
+  assert.strictEqual(t1.pick, "P", "No. 11 wants the No. 12 team to lose its title game");
+  assert.ok(t1.ifPick > t1.ifOther);
+});
+
+test("field: title games rank by the field model on the national page", () => {
+  const ix = titleFixture();
+  const rows = S.scoreNationalWeek(ix, 14);
+  assert.ok(rows.every((r) => r.field), "both title games carry field stakes");
+  assert.ok(rows.every((r) => r.stars >= 3));
+});
+
+test("field: no model outside title weekend or under another format", () => {
+  assert.strictEqual(S.bracket(fixture(), 12), null);
+  assert.strictEqual(S.bracket(titleFixture({ season: 2027 }), 14), null);
+});
