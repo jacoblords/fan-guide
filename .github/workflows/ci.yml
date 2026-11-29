@@ -8,6 +8,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with: { submodules: true }
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
       - run: node --test test/
@@ -15,6 +16,11 @@ jobs:
         with: { python-version: "3.12" }
       - name: Fetcher compiles
         run: python3 -m py_compile fetch.py tools/fixture_from_titlepaths.py tools/backtest.py
+      - name: The page loads its scripts and stylesheet, and the shared ones exist
+        run: |
+          for f in vendor/cfb-kit/ui/cfb-ui.css vendor/cfb-kit/ui/cfb-ui.js score.js cards.js; do
+            grep -q "\"$f\"" index.html && test -s "$f" || { echo "::error::$f missing or not loaded"; exit 1; }
+          done
       - name: Data file is valid
         run: python3 -c "import json; d = json.load(open('data.json')); assert d['games'] and d['teams']"
       - name: live-ids.json builds
