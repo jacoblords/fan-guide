@@ -260,9 +260,24 @@ def in_order(pts):
     return [pts[i] for i in reversed(keep)]
 
 
+def score_track(scoring_plays):
+    """The score after each scoring play: [seconds from kickoff, away, home], starting at 0-0, one
+    entry per change, in game order (a play ESPN files out of place keeps the time before it)."""
+    sc = [[0, 0, 0]]
+    for pl in scoring_plays or []:
+        try:
+            a, h = int(pl["awayScore"]), int(pl["homeScore"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if [a, h] != sc[-1][1:]:
+            sc.append([max(play_seconds(pl), sc[-1][0]), a, h])
+    return sc
+
+
 def fetch_winprob(gid):
     """ESPN's in-game win probability for one game: up to WP_POINTS [seconds from kickoff, home
-    win odds in thousandths] points, plus whether ESPN calls the game over."""
+    win odds in thousandths] points, the score as it changed (`sc`, see score_track), and whether
+    ESPN calls the game over."""
     try:
         d = get(f"{SITE}/summary?event={gid}")
     except Exception as e:  # noqa: BLE001 - one game's chart shouldn't stop the run
@@ -285,7 +300,7 @@ def fetch_winprob(gid):
         pts = [pts[k] for k in keep]
     comp = ((d.get("header") or {}).get("competitions") or [{}])[0]
     stype = (comp.get("status") or {}).get("type") or {}
-    return gid, {"pts": pts, "final": bool(stype.get("completed"))}
+    return gid, {"pts": pts, "sc": score_track(d.get("scoringPlays")), "final": bool(stype.get("completed"))}
 
 
 def fetch_fpi(season):
@@ -485,8 +500,9 @@ def main():
             g["spread"] = prev["spread"]  # ESPN drops the line at kickoff
 
     # Win-probability charts for this week's games under way or over. A finished game's chart is
-    # taken from the previous run when it has one, so each is fetched once after the final.
-    prev_wp = {gid: g["wp"] for gid, g in prev_games.items() if (g.get("wp") or {}).get("final")}
+    # taken from the previous run when it has one (with its score track), so each is fetched once
+    # after the final.
+    prev_wp = {gid: g["wp"] for gid, g in prev_games.items() if (g.get("wp") or {}).get("final") and "sc" in g["wp"]}
     started = [g for g in games if g["week"] == week and (g["state"] == "in" or g["done"]) and not g["canceled"]]
     need = [g["id"] for g in started if g["id"] not in prev_wp]
     wps = dict(pmap(fetch_winprob, need))
