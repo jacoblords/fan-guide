@@ -250,6 +250,13 @@
   details.rowx[open] > summary .l1::after { content: "▴"; }
   details.rowx[open] > summary > :not(.l1) { display: none; } /* the card says it all */
   details.rowx > .rowcard > .card { margin: 8px 0 4px; }
+  .cards details.alsoon { margin: 0; align-self: start; }
+  .cards details.alsoon > summary { flex-wrap: wrap; position: relative; padding-right: 30px; }
+  .cards details.alsoon > summary .tagline { flex-basis: 100%; font-size: 13px; }
+  .cards details.alsoon > summary::after { position: absolute; right: 14px; top: 11px; }
+  .alsoon .rowg .l1 .t { min-width: 0; color: inherit; font-size: 14px; }
+  .alsoon .rowg .l2 { padding-left: 0; }
+  .alsoon .rowg .rowcard > .card { padding: 12px; }
   .card.upset { border-color: color-mix(in srgb, var(--warn) 55%, var(--line)); }
   .upset-tag { color: var(--warn); font-weight: 650; }
   .pill.upset { color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, transparent); }
@@ -1106,13 +1113,18 @@ function natCardHTML(r, li) {
   </article>`;
 }
 
-function natRowHTML(r) {
+// compact (Also on now, a card's width): a game under way is its score alone, the teams' names
+// being in it already.
+function natRowHTML(r, opts = {}) {
   const g = r.game, fin = g.done && !g.canceled && g.winner;
   let l1;
   if (fin) {
     const w = g.winner, l = w === g.home ? g.away : g.home;
     const ws = w === g.home ? g.homeScore : g.awayScore, ls = w === g.home ? g.awayScore : g.homeScore;
     l1 = `<span class="t">Final</span>${logo(w, "sm")}<span><b>${rkLinked(w)}</b> beat ${rkLinked(l)}${ws != null ? ` ${esc(ws)}-${esc(ls)}` : ""}</span>`;
+  } else if (g.state === "in" && opts.compact) {
+    const tm = (id) => `${T(id).rank ? `<span class="rk">${esc(T(id).rank)}</span> ` : ""}${esc(T(id).abbr || nm(id))}${ball(g, id)}`;
+    l1 = `<span class="t"><b style="color:var(--live)">${tm(g.away)} ${esc(g.awayScore)}-${esc(g.homeScore)} ${tm(g.home)}</b></span>`;
   } else if (g.state === "in") {
     // Under way: the score in red where the kickoff time would be.
     l1 = `<span class="t"><b style="color:var(--live)">${esc(T(g.away).abbr || "")}${ball(g, g.away)} ${esc(g.awayScore)}-${esc(g.homeScore)} ${esc(T(g.home).abbr || "")}${ball(g, g.home)}</b></span><span>${matchup(g, true)}</span>`;
@@ -1177,8 +1189,9 @@ function renderAround() {
   // always gets a card.
   const featured = (r) => { const li = liveOf.get(r.game.id) || {}; return r.stars >= 2 || li.upset || !!li.why; };
   const liveCards = live.filter(featured), liveRows = live.filter((r) => !featured(r));
-  const alsoOn = liveRows.length ? `<div class="groupgrid" style="margin-top:var(--gap)"><details class="group" data-g="alsoon"${state.open.has("closed:alsoon") ? "" : " open"}><summary><span class="gname">Also on now</span><span class="tagline">Little riding on these · ${liveRows.length} game${liveRows.length > 1 ? "s" : ""}</span></summary>${liveRows.map(natRowHTML).join("")}</details></div>` : "";
-  $("#live").innerHTML = live.length ? `<h2><span class="dot"></span>Live now</h2>${liveCards.length ? `<div class="cards">${liveCards.map((r) => natCardHTML(r, liveOf.get(r.game.id))).join("")}</div>` : ""}${alsoOn}` : "";
+  // The quiet list is a card's width, the last in the row of live cards.
+  const alsoOn = liveRows.length ? `<details class="group alsoon" data-g="alsoon"${state.open.has("closed:alsoon") ? "" : " open"}><summary><span class="gname">Also on now</span><span class="tagline">Little riding on these · ${liveRows.length} game${liveRows.length > 1 ? "s" : ""}</span></summary>${liveRows.map((r) => natRowHTML(r, { compact: true })).join("")}</details>` : "";
+  $("#live").innerHTML = live.length ? `<h2><span class="dot"></span>Live now</h2><div class="cards">${liveCards.map((r) => natCardHTML(r, liveOf.get(r.game.id))).join("")}${alsoOn}</div>` : "";
   const mustSorted = [...must].sort((a, b) => a.game.date.localeCompare(b.game.date));
   $("#must").innerHTML = mustSorted.length ? `<h2>Must-watch</h2><div class="cards">${mustSorted.map((r) => natCardHTML(r)).join("")}</div>` : "";
   $("#groups").innerHTML = rest.length ? `<h2>More games</h2><div class="groupgrid">${rowsGroup("ahead", "Still to play", "The rest, most interesting first", rest)}</div>` : "";
