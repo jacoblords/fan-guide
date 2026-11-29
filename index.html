@@ -244,6 +244,12 @@
   .rowg .wp { padding: 6px 0 0 90px; max-width: 420px; }
   /* A big upset: an amber edge and tag, so the unusual result reads as one at a glance. */
   .rowg.upset { box-shadow: inset 3px 0 0 var(--warn); }
+  details.rowx > summary { list-style: none; cursor: pointer; display: grid; gap: 2px; }
+  details.rowx > summary::-webkit-details-marker { display: none; }
+  details.rowx > summary .l1::after { content: "▾"; color: var(--faint); font-size: 11px; }
+  details.rowx[open] > summary .l1::after { content: "▴"; }
+  details.rowx[open] > summary > :not(.l1) { display: none; } /* the card says it all */
+  details.rowx > .rowcard > .card { margin: 8px 0 4px; }
   .card.upset { border-color: color-mix(in srgb, var(--warn) 55%, var(--line)); }
   .upset-tag { color: var(--warn); font-weight: 650; }
   .pill.upset { color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, transparent); }
@@ -632,6 +638,7 @@ function teamsHTML(r, links = false) {
 // whoever leads in that team's color, with quarter lines.
 // Each chart's points, by game id, for the hover readout.
 const wpPoints = new Map();
+let wpCharts = 0;
 
 // Hover (or drag a finger) along a chart: a line at that moment, the game clock above it, and the
 // two teams' odds at that moment in place of the current ones, with the score then beside each name.
@@ -693,7 +700,7 @@ function wpChart(g) {
   const line = pts.map(([t, v]) => `${X(t)},${Y(v)}`).join(" ");
   const area = `0,${mid} ${line} ${X(pts[pts.length - 1][0])},${mid}`;
   const color = (id) => esc(T(id).color || "#888");
-  const id = "wp" + String(g.id).replace(/[^0-9A-Za-z]/g, "");
+  const id = "wp" + String(g.id).replace(/[^0-9A-Za-z]/g, "") + "_" + ++wpCharts; // a game's chart can be drawn twice (a row and its card)
   const quarters = [900, 1800, 2700].map((t) => `<line x1="${X(t)}" x2="${X(t)}" y1="0" y2="${H}" class="q"/>`).join("");
   const labels = ["1st", "2nd", "3rd", "4th"].map((q, n) => `<span style="left:${((n * 900 + 450) / tMax * 100).toFixed(1)}%">${q}</span>`).join("")
     + (tMax > 3600 ? `<span style="left:${((3600 + tMax) / 2 / tMax * 100).toFixed(1)}%">OT</span>` : "");
@@ -827,10 +834,23 @@ function compactHTML(r) {
   const when = g.state === "in" ? `<b style="color:var(--live)">${score}</b>`
     : fin ? `<b class="${r.result || ""}">${r.result === "won" ? "✓" : r.result === "lost" ? "✗" : ""} ${score}</b>` : esc(kickoff(g));
   // A game that came out of the chalk fold shows how it got there.
-  const chart = r.unfolded && g.wp && (g.state === "in" || fin) ? wpChart(g) : "";
+  // (Not while the row is open: its card has the chart.)
+  const chart = r.unfolded && g.wp && (g.state === "in" || fin) && !rowOpen(g) ? wpChart(g) : "";
   const upset = r.upset ? `<b class="upset-tag">Upset:</b> ${upsetLine(r.upset)}. ` : "";
-  return `<div class="rowg${fin ? " final" : ""}${r.upset ? " upset" : ""}"><div class="l1"><span class="t">${when}</span>${r.rival ? nope(r.rival.id) : r.pick ? logo(r.pick, "sm") : ""}<span>${line}</span>${r.conflict ? '<span class="pill split" title="' + esc(r.split || "") + '">⇄</span>' : ""}<span class="s">${starsHTML(r.stars)}</span></div>
-    <div class="l2">${upset}${fin ? (r.result === "won" ? "Went your way. " : r.result === "lost" ? "Didn't go your way. " : "") : ""}${esc(r.reason || "")}</div>${chart}${fin ? afterHTML(r) : ""}</div>`;
+  return rowx(g, `${fin ? " final" : ""}${r.upset ? " upset" : ""}`, `<div class="l1"><span class="t">${when}</span>${r.rival ? nope(r.rival.id) : r.pick ? logo(r.pick, "sm") : ""}<span>${line}</span>${r.conflict ? '<span class="pill split" title="' + esc(r.split || "") + '">⇄</span>' : ""}<span class="s">${starsHTML(r.stars)}</span></div>
+    <div class="l2">${upset}${fin ? (r.result === "won" ? "Went your way. " : r.result === "lost" ? "Didn't go your way. " : "") : ""}${esc(r.reason || "")}</div>${chart}${fin ? afterHTML(r) : ""}`, () => cardHTML(r));
+}
+
+// A game's one-line row opens to its full card: tap the row (its links still go where they
+// point), tap it again to fold it. Which rows are open survives the live redraws. The card is
+// only drawn once the row is open (see the toggle listener).
+const rowKey = (g) => "row:" + g.id;
+const rowOpen = (g) => state.open.has(rowKey(g));
+const rowCards = new Map(); // row key → its card's HTML, for a row opened before a redraw
+function rowx(g, cls, inner, card) {
+  const key = rowKey(g), open = rowOpen(g);
+  rowCards.set(key, card);
+  return `<details class="rowg rowx${cls}" data-id="${esc(key)}"${open ? " open" : ""}><summary title="Show the whole card">${inner}</summary><div class="rowcard">${open ? card() : ""}</div></details>`;
 }
 
 // What a finished game did to the title race, as Title Paths recorded it when the game went
@@ -1099,10 +1119,10 @@ function natRowHTML(r) {
   } else l1 = `<span class="t">${esc(kickoff(g))}</span><span>${matchup(g, true)}</span>`;
   const upset = r.upset ? `<b class="upset-tag">Upset:</b> ${upsetLine(r.upset)}. ` : "";
   const odds = fin ? movedHTML(g) : null;
-  const [why, body] = whyParts(r);
-  return `<div class="rowg${fin ? " final" : ""}${r.upset ? " upset" : ""}"><div class="l1">${l1}<span class="s">${starsHTML(r.stars, NAT_TIP)}</span></div>
-    <div class="l2">${upset}${r.reason ? esc(r.reason) + "." : r.upset ? "" : favLine(g, r.p) + "."}${why}</div>
-    ${odds ? `<div class="moved"><span class="lbl">Title odds</span><div class="mv-track"><div class="mv-belt"><span class="mv-run">${odds}</span></div></div></div>` : ""}${body}</div>`;
+  // No Why button on the row: the card it opens to has one.
+  return rowx(g, `${fin ? " final" : ""}${r.upset ? " upset" : ""}`, `<div class="l1">${l1}<span class="s">${starsHTML(r.stars, NAT_TIP)}</span></div>
+    <div class="l2">${upset}${r.reason ? esc(r.reason) + "." : r.upset ? "" : favLine(g, r.p) + "."}</div>
+    ${odds ? `<div class="moved"><span class="lbl">Title odds</span><div class="mv-track"><div class="mv-belt"><span class="mv-run">${odds}</span></div></div></div>` : ""}`, () => natCardHTML(r));
 }
 
 // A list of rows with the quiet ones folded away under "Show N more"; an upset always shows.
@@ -1164,7 +1184,13 @@ function renderAround() {
   $("#groups").innerHTML = rest.length ? `<h2>More games</h2><div class="groupgrid">${rowsGroup("ahead", "Still to play", "The rest, most interesting first", rest)}</div>` : "";
   // Finals: the most surprising and consequential first. Once most of the week is played they
   // come up above the games still to come.
-  $("#final").innerHTML = done.length ? `<h2>Final</h2><div class="groupgrid">${rowsGroup("done", "Results", "Surprises and big swings first", done)}</div>` : "";
+  // The day's key results (three stars or more, or failing that the best two of two or more) stay
+  // full cards, like Must-watch; the rest are rows that open to theirs.
+  let keyDone = done.filter((r) => r.stars >= 3).slice(0, 6);
+  if (!keyDone.length) keyDone = done.filter((r) => r.stars >= 2).slice(0, 2);
+  const otherDone = done.filter((r) => !keyDone.includes(r));
+  $("#final").innerHTML = done.length ? `<h2>Final</h2>${keyDone.length ? `<div class="cards">${keyDone.map((r) => natCardHTML(r)).join("")}</div>` : ""}
+    ${otherDone.length ? `<div class="groupgrid"${keyDone.length ? ' style="margin-top:var(--gap)"' : ""}>${rowsGroup("done", keyDone.length ? "More results" : "Results", "Surprises and big swings first", otherDone)}</div>` : ""}` : "";
   $("#final").style.order = done.length > ahead.length ? "3" : "";
   tickers();
 }
@@ -1876,6 +1902,10 @@ document.addEventListener("toggle", (e) => {
   const el = e.target;
   const key = el.dataset && (el.dataset.id || (el.dataset.g && "g:" + el.dataset.g));
   if (!key) return;
+  if (el.open && el.classList.contains("rowx")) {
+    const slot = el.querySelector(":scope > .rowcard"), card = rowCards.get(key);
+    if (slot && !slot.firstElementChild && card) slot.innerHTML = card();
+  }
   if (el.open) requestAnimationFrame(tickers); // lines in a group just opened can be measured now
   if (el.dataset.g && el.dataset.g.startsWith("routine-")) el.open ? state.open.add(key) : state.open.delete(key); // starts closed
   else if (el.dataset.g) el.open ? state.open.delete("closed:" + el.dataset.g) : state.open.add("closed:" + el.dataset.g);

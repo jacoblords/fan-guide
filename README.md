@@ -41,7 +41,8 @@ underdog winning big outranks a coin flip landing.
 
 The page shows live games first, then up to six must-watch games still to come, the rest ranked
 (the quiet ones folded), and finals ranked by surprise and stakes (above the games still to come
-once most of the week is played). Each card leads with its biggest stake in one sentence; **Why**
+once most of the week is played): the key results (three stars or more, up to six) as cards, the
+rest as rows. Any one-line row, here or on a team's page, opens to its full card when tapped. Each card leads with its biggest stake in one sentence; **Why**
 says who the two teams are (record, title-race odds, last result), then each stake's numbers.
 Group of Five races don't have Title Paths odds yet, so their games rank on the playoff line and
 drama alone.
@@ -104,6 +105,7 @@ groups, and finals; one column on phones.
   ranked favorite against an unranked team) folds under "Show N chalk games"; an upset under way
   or finished brings it out, with its win-probability chart under the row. A big upset (the
   winner under 25% before kickoff) gets an amber edge and an "Upset" tag, on a row or a card.
+  Tap a row to open its full card under it; tap again to fold it.
 - **Final:** finished games and whether they went your way, with Title Paths' "Title odds" line
   (each team the result moved by a point or more, scrolling as a ticker when it's long), then
   "Vs other leagues" (your conference's record against other leagues) and "Est. rank" (your
