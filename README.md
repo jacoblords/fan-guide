@@ -135,7 +135,11 @@ odds. It redraws in place, keeping the team, week, open cards and scroll positio
 list this site's origin in its `ORIGINS` and this site's `live-ids.json` in its `EXTRA_LIVE_IDS`
 (Title Paths' `trigger/wrangler.toml`): the deploy publishes that list, every FBS game this week and
 next that isn't over, and the worker only asks ESPN about listed games. Charts show the
-game clock and both teams' odds at any moment you hover (or drag a finger) over them.
+game clock, both teams' odds and the score at any moment you hover (or drag a finger) over them.
+The score comes from ESPN's scoring plays (`sc` in each chart, `[seconds, away, home]` at every
+change), which `fetch.py` collects; the worker's replies may carry `sc` too. When a reply has none,
+the page keeps the data file's track and shows no score past its last play once the score has
+moved on.
 
 ## Data
 

@@ -195,6 +195,7 @@
   .wp { display: grid; gap: 2px; }
   .wp-lab { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
   .wp-lab b { color: var(--ink); font-weight: 600; }
+  .wp-s { font-style: normal; color: var(--ink); font-weight: 700; margin-left: 6px; }
   .wp svg { display: block; width: 100%; height: 64px; border-block: 1px dotted var(--line); }
   .wp-plot { position: relative; cursor: crosshair; touch-action: pan-y; }
   .wp-hl { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1.5px solid var(--ink); pointer-events: none; }
@@ -633,7 +634,7 @@ function teamsHTML(r, links = false) {
 const wpPoints = new Map();
 
 // Hover (or drag a finger) along a chart: a line at that moment, the game clock above it, and the
-// two teams' odds at that moment in place of the current ones.
+// two teams' odds at that moment in place of the current ones, with the score then beside each name.
 function clockAt(t) {
   if (t >= 3600) return "OT";
   const q = Math.floor(t / 900) + 1, left = 900 - (t % 900);
@@ -657,12 +658,24 @@ function wpHover(e) {
   hl.querySelector(".wp-t").textContent = clockAt(pts[lo][0]);
   const [top, bottom] = plot.closest(".wp").querySelectorAll(".wp-lab b");
   top.textContent = FanScore.pct(1 - p); bottom.textContent = FanScore.pct(p);
+  const s = scoreAt(data, pts[lo][0]);
+  const [sTop, sBottom] = plot.closest(".wp").querySelectorAll(".wp-s");
+  sTop.textContent = s ? s[1] : ""; sBottom.textContent = s ? s[2] : "";
+}
+// The score at a moment, from the chart's score track ([seconds, away, home] at each change): the
+// last change at or before it, or none past the moment the track is known to cover.
+function scoreAt({ sc, scTo }, t) {
+  if (!sc || !sc.length || t > scTo) return null;
+  let s = null;
+  for (const e of sc) { if (e[0] > t) break; s = e; }
+  return s;
 }
 function wpLeave(e) {
   const plot = e.target.closest && e.target.closest(".wp-plot");
   if (!plot) return;
   plot.querySelector(".wp-hl").hidden = true;
   for (const b of plot.closest(".wp").querySelectorAll(".wp-lab b")) b.textContent = b.dataset.now;
+  for (const s of plot.closest(".wp").querySelectorAll(".wp-s")) s.textContent = "";
 }
 document.addEventListener("pointermove", wpHover);
 document.addEventListener("pointerdown", wpHover);
@@ -685,8 +698,12 @@ function wpChart(g) {
   const labels = ["1st", "2nd", "3rd", "4th"].map((q, n) => `<span style="left:${((n * 900 + 450) / tMax * 100).toFixed(1)}%">${q}</span>`).join("")
     + (tMax > 3600 ? `<span style="left:${((3600 + tMax) / 2 / tMax * 100).toFixed(1)}%">OT</span>` : "");
   const now = pts[pts.length - 1][1] / 1000;
-  const lab = (tid, p) => `<div class="wp-lab"><span>${esc(T(tid).abbr || nm(tid))}</span><b data-now="${FanScore.pct(p)}">${FanScore.pct(p)}</b></div>`;
-  wpPoints.set(String(g.id), { pts, tMax });
+  const lab = (tid, p) => `<div class="wp-lab"><span>${esc(T(tid).abbr || nm(tid))}<i class="wp-s"></i></span><b data-now="${FanScore.pct(p)}">${FanScore.pct(p)}</b></div>`;
+  // The score track covers the whole chart unless the live feed has drawn past it (scTo) and the
+  // score has changed since: then the moments after it have no score to show.
+  const sc = g.wp.sc, last = sc && sc[sc.length - 1];
+  const settled = last && last[1] === g.awayScore && last[2] === g.homeScore;
+  wpPoints.set(String(g.id), { pts, tMax, sc, scTo: g.wp.scTo == null || settled ? Infinity : g.wp.scTo });
   return `<div class="wp" role="img" aria-label="ESPN win probability: ${esc(nm(g.away))} ${FanScore.pct(1 - now)}, ${esc(nm(g.home))} ${FanScore.pct(now)}">
     ${lab(g.away, 1 - now)}
     <div class="wp-plot" data-gid="${esc(g.id)}"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
@@ -1637,17 +1654,22 @@ function demoLive(d, rv, team) {
     const favScore = base + Math.max(lead, 0), dogScore = base + Math.max(-lead, 0);
     Object.assign(g, { state: "in", period, clock, status: `${clock} - ${["1st", "2nd", "3rd", "4th"][period - 1]}`, possession: h % 2 ? g.home : g.away,
       homeScore: fav === "home" ? favScore : dogScore, awayScore: fav === "home" ? dogScore : favScore });
-    // A win-probability chart that wanders toward the estimate for the current score.
+    // Scores spread over the time so far (touchdowns, then field goals, then a safety or a
+    // two-point try for what's left), and a win-probability chart from the score at each moment.
     const elapsed = (period - 1) * 900 + 900 - ((1 + (h % 14)) * 60 + (h % 60));
+    const chunks = (n) => { const c = []; while (n >= 7) { c.push(7); n -= 7; } while (n >= 3) { c.push(3); n -= 3; } if (n) c.push(n); return c; };
+    const plays = [...chunks(g.awayScore).map((v) => [v, 0]), ...chunks(g.homeScore).map((v) => [0, v])];
+    const sc = [[0, 0, 0]];
+    plays.map((p, i) => [Math.round((((Math.imul(h + i * 7919, 2654435761) >>> 0) % 1000) / 1000) * elapsed), ...p]).sort((a, b) => a[0] - b[0])
+      .forEach(([t, a, b]) => { const e = sc[sc.length - 1]; sc.push([Math.max(t, e[0]), e[1] + a, e[2] + b]); });
     const pts = [];
-    for (let t = 0, k = 0; t <= elapsed; t += 90, k++) {
-      const frac = t / Math.max(elapsed, 1);
-      const m = Math.round((g.homeScore - g.awayScore) * frac + Math.sin(k * 1.7 + (h % 9)) * 4 * (1 - frac));
+    for (let t = 0; t <= elapsed; t += 90) {
+      const [, a, b] = scoreAt({ sc, scTo: Infinity }, t);
       const q = Math.min(4, 1 + Math.floor(t / 900)), left = 900 - (t % 900);
-      const at = { ...g, period: q, clock: `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`, homeScore: Math.max(0, m), awayScore: Math.max(0, -m), wp: null };
+      const at = { ...g, period: q, clock: `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`, homeScore: b, awayScore: a, wp: null };
       pts.push([t, Math.round(FanScore.liveP(ix, at) * 1000)]);
     }
-    if (pts.length >= 2) g.wp = { pts, final: false };
+    if (pts.length >= 2) g.wp = { pts, sc, final: false };
   };
   const final = (g, winner) => {
     const h = hash(g.id), w = winner === g.home ? "home" : "away";
@@ -1741,7 +1763,9 @@ const isLiveReply = (w) => !!w && typeof w === "object" && Array.isArray(w.pts) 
   && ["homeScore", "awayScore"].every((k) => w[k] === null || Number.isInteger(w[k]))
   && (w.detail === null || typeof w.detail === "string") && typeof w.final === "boolean"
   && (w.state == null || ["pre", "in", "post"].includes(w.state))
-  && (w.possession == null || (typeof w.possession === "string" && /^\d{1,12}$/.test(w.possession)));
+  && (w.possession == null || (typeof w.possession === "string" && /^\d{1,12}$/.test(w.possession)))
+  && (w.sc == null || (Array.isArray(w.sc) && w.sc.length <= 100
+    && w.sc.every((e) => Array.isArray(e) && e.length === 3 && e.every(Number.isInteger))));
 
 // This week's games that have kicked off (or are about to) and aren't final yet, the ones you
 // care about most first; the worker takes 24 at a time.
@@ -1760,7 +1784,11 @@ function applyLive(byId, rerender = true) {
     const w = byId[g.id];
     if (!isLiveReply(w) || (g.done && g.state !== "in")) continue;
     if (g.wp && g.wp.pts && g.wp.pts.length > w.pts.length) continue; // never replace a longer chart
-    g.wp = { pts: w.pts, final: w.final };
+    // A reply without a score track keeps the data file's, which covers the game only up to the
+    // last play that file's chart had.
+    const old = g.wp || {};
+    g.wp = w.sc ? { pts: w.pts, final: w.final, sc: w.sc }
+      : { pts: w.pts, final: w.final, sc: old.sc, scTo: old.scTo ?? (old.pts && old.pts.length ? old.pts[old.pts.length - 1][0] : 0) };
     if (w.homeScore != null) g.homeScore = w.homeScore;
     if (w.awayScore != null) g.awayScore = w.awayScore;
     g.status = w.detail;
