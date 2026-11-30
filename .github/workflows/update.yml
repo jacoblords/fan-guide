@@ -42,6 +42,10 @@ jobs:
             echo "::warning::Live fetch failed; deploying the committed test data"
           fi
       - run: mkdir -p site/vendor/cfb-kit/ui && cp index.html score.js cards.js rivals.json data.json favicon.svg site/ && cp vendor/cfb-kit/ui/cfb-ui.js vendor/cfb-kit/ui/cfb-ui.css site/vendor/cfb-kit/ui/
+      # Past weeks' win-probability charts, one file a week, loaded when a reader opens that week:
+      # the published ones carried over, plus the week that just ended. Its own step, so a failure
+      # stops the deploy instead of publishing the site with a week's charts gone.
+      - run: python3 fetch.py --charts-from data.json --prev prev.json --published "${{ steps.pages.outputs.base_url }}" --out site/charts
       # The games the live-scores worker may ask ESPN about for this page, from the data deployed.
       - run: python3 fetch.py --live-ids-from data.json --out site/live-ids.json
       # Pages lets browsers cache files for ten minutes; tie the scripts and the shared stylesheet
