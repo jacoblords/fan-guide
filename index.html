@@ -235,31 +235,20 @@
   .final .l1 .res { font-weight: 650; }
   .final .won { color: var(--good); } .final .lost { color: var(--bad); }
   /* Title odds moved by a finished game, as on Title Paths' gameday */
-  .moved { display: flex; gap: 8px; align-items: baseline; font-size: 12.5px; font-variant-numeric: tabular-nums; min-width: 0; padding: 4px 0 0 90px; }
-  .card > .moved { padding: 0; border-top: 1px dotted var(--line); padding-top: 8px; }
-  .moved .lbl { color: var(--muted); white-space: nowrap; font-family: var(--display); font-weight: 600; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
-  .mv-track { overflow: hidden; min-width: 0; flex: 1; }
-  .mv-belt { display: inline-flex; white-space: nowrap; }
-  .mv-run { display: inline-flex; gap: 12px; padding-right: 12px; }
-  .mv b { font-family: var(--display); font-weight: 700; letter-spacing: 0.04em; margin-right: 3px; color: var(--ink); }
-  .mv .est { font-style: normal; font-weight: 500; font-size: 0.85em; letter-spacing: 0; color: var(--muted); }
-  .mv.me b { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; }
-  .delta { font-weight: 600; } .delta.up { color: var(--good); } .delta.down { color: var(--bad); }
-  .mv .ar { color: var(--muted); margin: 0 3px; }
-  .moved.fresh .nw { display: inline-block; animation: mv-in 0.7s cubic-bezier(.2,.8,.2,1) 0.5s both; }
-  .moved.fresh .ar { animation: mv-fade 0.4s ease-out 0.3s both; }
+  /* A finished game's lines ("Title odds", "Vs other leagues", "Est. rank"): cfb-kit's shared line
+     (CfbUI.titleMoves, line, tickers), in this site's type; indented under a row, ruled in a card */
+  .cfb-line { --cfb-me: var(--accent); padding: 4px 0 0 90px; }
+  .card > .cfb-line { padding: 0; border-top: 1px dotted var(--line); padding-top: 8px; }
+  .cfb-lbl { font-family: var(--display); font-size: 12px; letter-spacing: 0.06em; }
+  .cfb-mv b { font-family: var(--display); }
+  .cfb-mv .est { font-style: normal; font-weight: 500; font-size: 0.85em; letter-spacing: 0; color: var(--muted); }
+  .cfb-mv .ar { color: var(--muted); margin: 0 3px; }
+  .cfb-line.fresh .nw { display: inline-block; animation: mv-in 0.7s cubic-bezier(.2,.8,.2,1) 0.5s both; }
+  .cfb-line.fresh .ar { animation: mv-fade 0.4s ease-out 0.3s both; }
   @keyframes mv-in { from { opacity: 0; transform: translateY(0.7em); } 60% { opacity: 1; transform: translateY(-0.12em); } to { transform: none; } }
   @keyframes mv-fade { from { opacity: 0; } }
   .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .mv-track.tick { mask-image: linear-gradient(90deg, transparent, #000 12px, #000 calc(100% - 12px), transparent); }
-  .mv-track.tick .mv-belt { animation: mv-tick var(--dur, 12s) linear infinite; }
-  .mv-track.tick:hover .mv-belt, .mv-track.tick:focus-within .mv-belt { animation-play-state: paused; }
-  @keyframes mv-tick { to { transform: translateX(-50%); } }
-  @media (prefers-reduced-motion: reduce) {
-    .mv-track.tick { overflow-x: auto; scrollbar-width: none; }
-    .mv-track.tick .mv-belt, .moved.fresh .nw, .moved.fresh .ar { animation: none; }
-    .mv-track.tick .mv-run[aria-hidden] { display: none; }
-  }
+  @media (prefers-reduced-motion: reduce) { .cfb-line.fresh .nw, .cfb-line.fresh .ar { animation: none; } }
 
   dialog { border: 1px solid var(--line); border-radius: 16px; background: var(--card); color: var(--ink); max-width: 520px; width: calc(100% - 32px); padding: 16px; }
   dialog::backdrop { background: rgba(0,0,0,0.35); }
@@ -494,7 +483,7 @@
     .brand span { display: none; }
     .stake { font-size: 17px; }
     .cfb-rec { display: none; }
-    .rowg .l2, .moved, .rowg .cfb-wp:not(.card *) { padding-left: 0; }
+    .rowg .l2, .cfb-line, .rowg .cfb-wp:not(.card *) { padding-left: 0; }
   }
 </style>
 </head>
@@ -720,19 +709,14 @@ function rowx(g, cls, inner, card) {
   return `<details class="rowg rowx${cls}" data-id="${esc(key)}"${open ? " open" : ""}><summary title="Show the whole card">${inner}</summary><div class="rowcard">${open ? card() : ""}</div></details>`;
 }
 
-// What a finished game did to the title race, as Title Paths recorded it when the game went
-// final: "BYU ▲11 · HOU ▼20", each team moved by a point or more, biggest first, your team
-// underlined; null when nothing moved. afterHTML() puts it on its "Title odds" line, and a
-// line too long for its row scrolls as a ticker (see tickers()).
+// What a finished game did to the title races, as Title Paths recorded it when the game went
+// final: cfb-kit's shared "Title odds" run (CfbUI.titleMoves): each team moved a point or more,
+// and any it clinched or knocked out by any amount ("clinched", "out"), biggest first, your team
+// underlined; null when nothing moved. afterHTML() puts it on its line.
 function movedHTML(g) {
   const all = {};
   for (const c of Object.values(DATA.confOdds || {})) if (c.moved && c.moved[g.id]) Object.assign(all, c.moved[g.id]);
-  const rows = Object.entries(all)
-    .map(([id, v]) => ({ id, d: Math.round((v[1] - v[0]) * 100) }))
-    .filter((x) => x.d !== 0 && IX.teams.has(x.id))
-    .sort((a, b) => Math.abs(b.d) - Math.abs(a.d) || b.d - a.d);
-  if (!rows.length) return null;
-  return rows.map(({ id, d }) => `<span class="mv${id === state.team ? " me" : ""}"><b>${esc(T(id).abbr || nm(id))}</b><span class="delta ${d > 0 ? "up" : "down"}"><span aria-hidden="true">${d > 0 ? "▲" : "▼"}${Math.abs(d)}</span><span class="vh"> ${d > 0 ? "up" : "down"} ${Math.abs(d)} point${Math.abs(d) === 1 ? "" : "s"}</span></span></span>`).join("");
+  return CfbUI.titleMoves(all, { team: (id) => (IX.teams.has(id) ? { abbr: T(id).abbr || nm(id) } : null), me: state.team }) || null;
 }
 
 // What a finished game did beyond the title race: "Vs other leagues Big 12 21-14 → 22-14",
@@ -756,25 +740,14 @@ function afterHTML(r) {
     .filter((a) => a.key !== "rank" || r.mine || rank("rank") < 99 || a.items.some((it) => it.tag !== "SOR"))
     .sort((a, b) => rank(a.key) - rank(b.key));
   for (const a of recs.slice(0, 2 - lines.length)) {
-    lines.push([a.label, a.items.map((it) => `<span class="mv"><b>${esc(it.tag)}${it.est && a.label === "Rank" ? ' <i class="est">est.</i>' : ""}</b>${show(it.was)}<span class="ar" aria-hidden="true">→</span><span class="vh"> to </span><span class="nw delta ${it.good ? "up" : "down"}">${show(it.now)}</span></span>`).join("")]);
+    lines.push([a.label, a.items.map((it) => `<span class="cfb-mv"><b>${esc(it.tag)}${it.est && a.label === "Rank" ? ' <i class="est">est.</i>' : ""}</b>${show(it.was)}<span class="ar" aria-hidden="true">→</span><span class="cfb-vh"> to </span><span class="nw cfb-delta ${it.good ? "cfb-up" : "cfb-down"}">${show(it.now)}</span></span>`).join("")]);
   }
   const fresh = FRESH.has(g.id) ? " fresh" : "";
-  return lines.map(([lbl, run]) => `<div class="moved${fresh}"><span class="lbl">${esc(lbl)}</span><div class="mv-track"><div class="mv-belt"><span class="mv-run">${run}</span></div></div></div>`).join("");
+  return lines.map(([lbl, run]) => CfbUI.line(lbl, run, { className: fresh.trim() })).join("");
 }
 
-// A moved line too long for its row scrolls: the run twice over, sliding by one copy.
-function tickers() {
-  for (const t of document.querySelectorAll(".mv-track")) {
-    const belt = t.firstElementChild, run = belt && belt.firstElementChild;
-    // Scrolls only when it doesn't fit; a hidden line (in a closed group) is measured when shown.
-    if (!run || t.classList.contains("tick") || !t.clientWidth || run.scrollWidth <= t.clientWidth + 1) continue;
-    const copy = run.cloneNode(true);
-    copy.setAttribute("aria-hidden", "true");
-    belt.appendChild(copy);
-    t.classList.add("tick");
-    t.style.setProperty("--dur", `${Math.max(8, run.scrollWidth / 30).toFixed(1)}s`); // about 30px a second
-  }
-}
+// A line too long for its row scrolls as a ticker (cfb-kit's).
+const tickers = () => CfbUI.tickers(document);
 
 function finalHTML(r) {
   const g = r.game;
@@ -994,7 +967,7 @@ function natCardHTML(r, li) {
     meta: starsHTML(r.stars, NAT_TIP),
     body: `${hot}<div class="verdict nat${natQuiet(r) ? " quiet" : ""}"><div class="lead">${natLead(r)}</div></div>`,
     chart: !!(scored && g.wp),
-    afterChart: (live && !g.wp ? factsHTML(r) : "") + (odds ? `<div class="moved"><span class="lbl">Title odds</span><div class="mv-track"><div class="mv-belt"><span class="mv-run">${odds}</span></div></div></div>` : ""),
+    afterChart: (live && !g.wp ? factsHTML(r) : "") + CfbUI.line("Title odds", odds || ""),
     foot: why,
     below: body,
   });
@@ -1021,7 +994,7 @@ function natRowHTML(r, opts = {}) {
   // No Why button on the row: the card it opens to has one.
   return rowx(g, `${fin ? " final" : ""}${r.upset ? " upset" : ""}`, `<div class="l1">${l1}<span class="s">${starsHTML(r.stars, NAT_TIP)}</span></div>
     <div class="l2">${upset}${r.reason ? esc(r.reason) + "." : r.upset ? "" : favLine(g, r.p) + "."}</div>
-    ${odds ? `<div class="moved"><span class="lbl">Title odds</span><div class="mv-track"><div class="mv-belt"><span class="mv-run">${odds}</span></div></div></div>` : ""}`, () => natCardHTML(r));
+    ${CfbUI.line("Title odds", odds || "")}`, () => natCardHTML(r));
 }
 
 // A list of rows with the quiet ones folded away under "Show N more"; an upset always shows.
