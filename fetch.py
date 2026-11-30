@@ -46,15 +46,16 @@ TP_LEAGUES = {"big12": ("", "4"), "sec": ("sec/", "8"), "acc": ("acc/", "1"),
 calls = 0
 
 
-def get(url):
-    """Polite GET: identifies itself, retries 429/5xx with backoff."""
+def get(url, raw=False):
+    """Polite GET: identifies itself, retries 429/5xx with backoff. JSON, or raw bytes."""
     global calls
     for attempt in range(4):
         calls += 1
         req = urllib.request.Request(url, headers={"User-Agent": UA})
         try:
             with urllib.request.urlopen(req, timeout=30) as r:
-                return json.loads(r.read())
+                body = r.read()
+                return body if raw else json.loads(body)
         except urllib.error.HTTPError as e:
             if e.code not in (429, 500, 502, 503, 504) or attempt == 3:
                 raise
@@ -513,6 +514,46 @@ def write_charts(args):
     print(f"charts for {sum(len(c) for c in charts.values())} games in weeks {sorted(charts)} -> {args.out}")
 
 
+# Logos are served from the site, not loaded from ESPN by visitors' browsers: cfb-kit's
+# py/cfb_logos.py fetches each once at build time and carries them between deploys.
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "vendor", "cfb-kit", "py"))
+LOGO_PX = 120  # the largest shown is the title weekend posters' 80px disk; 120 covers sharp screens
+LOGO_FAIL_MAX = 0.05  # more logos than this failing to load stops the deploy
+
+
+def write_logos(args):
+    """The site's logos: every team's and conference's, light and dark, written to the site's
+    logos/ by cfb_logos (asked of ESPN once each, then carried over in the published bundle),
+    and the site's data.json pointed at them. Too many failures stop the deploy instead."""
+    import cfb_logos as L
+    with open(args.logos_for) as f:
+        data = json.load(f)
+    want = {}
+    for t in data["teams"]:
+        for dark in (False, True):
+            want[L.team_key(t["id"], dark)] = L.espn_url(t["id"], dark=dark, size=LOGO_PX)
+    confs = [c for c in data.get("confs") or {} if re.fullmatch(r"\d{1,4}", c)]
+    for c in confs:
+        for dark in (False, True):
+            want[L.conf_key(c, dark)] = L.espn_url(c, dark=dark, kind="ncaa_conf", size=LOGO_PX)
+    getb = lambda url: get(url, raw=True)
+    bundle = L.load_bundle(f"{args.published.rstrip('/')}/{L.BUNDLE}", getb) if args.published else {}
+    bundle, report = L.ensure(bundle, want, getb)
+    print(f"logos: {len(report['fetched'])} fetched, {len(report['none'])} none on ESPN, {len(report['failed'])} failed, {len(want)} wanted")
+    if len(report["failed"]) > LOGO_FAIL_MAX * len(want):
+        sys.exit(f"{len(report['failed'])} of {len(want)} logos failed to load: not deploying without them")
+    paths = L.write(bundle, args.out)
+    site_data = os.path.join(args.out, "data.json")
+    with open(site_data) as f:
+        site = json.load(f)
+    for t in site["teams"]:
+        light, dark = paths.get(L.team_key(t["id"])), paths.get(L.team_key(t["id"], True))
+        t["logo"], t["logoDark"] = light, dark or light
+    site["confLogos"] = {c: {"logo": paths.get(L.conf_key(c)), "logoDark": paths.get(L.conf_key(c, True)) or paths.get(L.conf_key(c))} for c in confs}
+    with open(site_data, "w") as f:
+        json.dump(site, f, separators=(",", ":"))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="data.json")
@@ -521,10 +562,13 @@ def main():
     ap.add_argument("--prev", help="the previously published data.json, to reuse finished games' charts")
     ap.add_argument("--live-ids-from", metavar="DATA", help="only write live-ids.json (to --out) from this data.json")
     ap.add_argument("--charts-from", metavar="DATA", help="only write past weeks' charts/<week>.json (to the --out folder) for this data.json")
-    ap.add_argument("--published", metavar="URL", help="with --charts-from: the site, whose published charts/ carry over")
+    ap.add_argument("--published", metavar="URL", help="with --charts-from or --logos-for: the site, whose published charts/ or logos carry over")
+    ap.add_argument("--logos-for", metavar="DATA", help="only write the site's logos/ (to the --out folder) for this data.json, and point --out/data.json at them")
     args = ap.parse_args()
     if args.charts_from:
         return write_charts(args)
+    if args.logos_for:
+        return write_logos(args)
     if args.live_ids_from:
         with open(args.live_ids_from) as f:
             ids = live_ids(json.load(f))

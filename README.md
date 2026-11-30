@@ -197,6 +197,10 @@ The deploy copies `vendor/cfb-kit/ui/cfb-ui.{js,css}` into the site.
 
 Team names, logos and colors belong to their schools and conferences. They're shown here only to
 say which team is which, and they aren't covered by anything in this repository. The site
-isn't affiliated with or endorsed by the NCAA, ESPN, the CFP or any school or conference. Logos
-load from ESPN's servers at view time; none are stored in this repository or the site's files.
+isn't affiliated with or endorsed by the NCAA, ESPN, the CFP or any school or conference. The site
+serves logos itself, so visitors' browsers never contact ESPN: the deploy fetches each team's and
+conference's logo from ESPN once, at 120px (`fetch.py --logos-for`, using cfb-kit's
+`py/cfb_logos.py`), writes it to `logos/<hash>.png`, and carries them all to the next deploy in
+the published `logos/all.json`. None are stored in this repository. (Run locally without that
+step, the page loads them from ESPN, as the committed test data names them.)
 Schedules, scores, odds and rankings come from ESPN's public API.
