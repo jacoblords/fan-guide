@@ -1101,7 +1101,14 @@ function renderAround() {
 // field from FanScore.bracket() (auto bids, the bubble, the byes), and with a team picked, the
 // side to root for in each. Live scores come from the same feed as every other page.
 
-const confLogo = (c, cls = "") => (/^\d{1,4}$/.test(c) ? `<img class="logo-light ${cls}" alt="" src="https://a.espncdn.com/i/teamlogos/ncaa_conf/500/${c}.png"><img class="logo-dark ${cls}" alt="" src="https://a.espncdn.com/i/teamlogos/ncaa_conf/500-dark/${c}.png" onerror="this.onerror=null;this.src=this.previousElementSibling.src">` : "");
+// A conference's logo, light and dark, from the site's own logos/ (fetch.py --logos-for).
+const confLogo = (c, cls = "") => {
+  const l = (DATA.confLogos || {})[c];
+  if (!l || !l.logo) return "";
+  return l.logoDark && l.logoDark !== l.logo
+    ? `<img class="logo-light ${cls}" alt="" src="${esc(l.logo)}"><img class="logo-dark ${cls}" alt="" src="${esc(l.logoDark)}">`
+    : `<img class="${cls}" alt="" src="${esc(l.logo)}">`;
+};
 const safeColor = (c) => (/^#[0-9a-fA-F]{6}$/.test(c || "") ? c : /^#[0-9a-fA-F]{3}$/.test(c || "") ? "#" + c.slice(1).replace(/./g, "$&$&") : "#666666");
 // Two team colors too alike read as one band: the first team takes its alternate then, unless
 // that's white or close too; a very light color is darkened so white type reads (as Title Paths).
