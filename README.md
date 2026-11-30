@@ -123,8 +123,13 @@ favorite trailing late to show a game climbing into Live now.
 
 The look follows [Title Paths](https://titlepaths.com) so the two read as siblings: its fonts
 (Barlow Condensed for headings, Inter for text), its colors, its stacked away-over-home team rows,
-its ESPN / r/CFB / X links, and its in-game win-probability chart (`wpChart`, drawn from ESPN's
-play-by-play odds that `fetch.py` collects for games under way, as Title Paths' fetcher does). A
+its ESPN / r/CFB / X links, and its in-game win-probability chart (drawn from ESPN's
+play-by-play odds that `fetch.py` collects for games under way, as Title Paths' fetcher does).
+The game cards' status line, team rows, chart and links are
+[cfb-kit's shared UI](https://github.com/jacoblords/cfb-kit/tree/main/ui), which Title Paths
+draws too: a git submodule at `vendor/cfb-kit`, pinned to a release tag. [`cards.js`](cards.js)
+turns this site's games into its game model, and the page fills the card's slots (stars, the
+verdict, Why). A
 live game's re-scoring uses the chart's latest point; without one it estimates from the score.
 
 ## Live updates
@@ -164,9 +169,14 @@ fixture (week 12 of 2026, marked as test data on the page).
 ## Develop
 
 ```bash
+git submodule update --init   # vendor/cfb-kit: the shared card and chart
 node --test test/
 python3 -m http.server 8765
 ```
+
+To take a newer cfb-kit, check out its release tag in `vendor/cfb-kit` and commit the new pin in
+its own PR, after reading its [changelog](https://github.com/jacoblords/cfb-kit/blob/main/CHANGELOG.md).
+The deploy copies `vendor/cfb-kit/ui/cfb-ui.{js,css}` into the site.
 
 ## Not done yet
 

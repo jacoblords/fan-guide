@@ -18,6 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with: { submodules: true }
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
       - run: node --test test/
@@ -40,12 +41,16 @@ jobs:
           else
             echo "::warning::Live fetch failed; deploying the committed test data"
           fi
-      - run: mkdir -p site && cp index.html score.js rivals.json data.json favicon.svg site/
+      - run: mkdir -p site/vendor/cfb-kit/ui && cp index.html score.js cards.js rivals.json data.json favicon.svg site/ && cp vendor/cfb-kit/ui/cfb-ui.js vendor/cfb-kit/ui/cfb-ui.css site/vendor/cfb-kit/ui/
       # The games the live-scores worker may ask ESPN about for this page, from the data deployed.
       - run: python3 fetch.py --live-ids-from data.json --out site/live-ids.json
-      # Pages lets browsers cache files for ten minutes; tie the script to this build so a fresh
-      # page never runs with an old score.js.
-      - run: sed -i "s|src=\"score.js\"|src=\"score.js?v=${GITHUB_SHA::12}\"|" site/index.html && grep -q "score.js?v=" site/index.html
+      # Pages lets browsers cache files for ten minutes; tie the scripts and the shared stylesheet
+      # to this build so a fresh page never runs with an old one.
+      - run: |
+          for f in score.js cards.js vendor/cfb-kit/ui/cfb-ui.js vendor/cfb-kit/ui/cfb-ui.css; do
+            sed -i "s|\"$f\"|\"$f?v=${GITHUB_SHA::12}\"|" site/index.html
+            grep -q "$f?v=" site/index.html
+          done
       - uses: actions/upload-pages-artifact@v3
         with: { path: site }
   deploy:
