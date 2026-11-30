@@ -449,6 +449,70 @@ def records(games):
     return rec
 
 
+def past_charts(data, prev, published):
+    """Every finished game's win-probability chart from before this week, by week: what the site
+    already publishes in charts/<week>.json (published: {week: {game id: chart}}), plus the
+    previous data.json's (prev), whose week may have just ended. data.json only carries this
+    week's, since the page re-reads it every minute; past weeks' load when a reader opens one."""
+    week = data["week"]
+    out = {w: dict(c) for w, c in published.items() if w < week}
+    for g in (prev or {}).get("games") or []:
+        wp = g.get("wp")
+        if g.get("week", week) < week and isinstance(wp, dict) and wp.get("final") and len(wp.get("pts") or []) >= 2:
+            out.setdefault(g["week"], {})[g["id"]] = wp
+    return out
+
+
+def fetch_published_charts(base, weeks):
+    """The site's published charts/<week>.json for each week: a week with none is a 404. Any
+    other failure raises, so a deploy never goes out with a week's charts missing."""
+    out = {}
+    for w in weeks:
+        try:
+            out[w] = get(f"{base.rstrip('/')}/charts/{w}.json")
+        except urllib.error.HTTPError as e:
+            if e.code != 404:
+                raise
+    return out
+
+
+def write_charts(args):
+    with open(args.charts_from) as f:
+        data = json.load(f)
+    prev = None
+    if args.prev and os.path.exists(args.prev) and os.path.getsize(args.prev):
+        with open(args.prev) as f:
+            prev = json.load(f)
+    past = range(1, data["week"])
+    published = fetch_published_charts(args.published, past) if args.published else {}
+    # A past week the site has no file for yet (the first run after past weeks were kept, or a
+    # week whose file went missing) is filled in from ESPN once; its file, even an empty one,
+    # then carries over, so ESPN isn't asked again.
+    missing = [w for w in past if w not in published] if args.published else []
+    if missing:
+        gids = [g["id"] for g in data["games"] if g["week"] in missing and g["done"] and not g["canceled"]]
+        got = dict(pmap(fetch_winprob, gids))
+        by_week = {g["id"]: g["week"] for g in data["games"]}
+        for w in missing:
+            published[w] = {}
+        for gid, wp in got.items():
+            if wp and wp.get("final") and len(wp["pts"]) >= 2:
+                published[by_week[gid]][gid] = wp
+        # a week with finished games and no chart back at all is ESPN failing, not a week without
+        # charts: leave it unwritten, so the next run asks again
+        played = {w for w in missing if any(by_week[gid] == w for gid in gids)}
+        for w in played:
+            if not published[w]:
+                del published[w]
+        print(f"filled in {sum(1 for w in got.values() if w)} charts from ESPN for weeks {missing}")
+    charts = past_charts(data, prev, published)
+    os.makedirs(args.out, exist_ok=True)
+    for w, c in sorted(charts.items()):
+        with open(os.path.join(args.out, f"{w}.json"), "w") as f:
+            json.dump(c, f, separators=(",", ":"))
+    print(f"charts for {sum(len(c) for c in charts.values())} games in weeks {sorted(charts)} -> {args.out}")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="data.json")
@@ -456,7 +520,11 @@ def main():
     ap.add_argument("--now", help="pretend it is this UTC time (testing)")
     ap.add_argument("--prev", help="the previously published data.json, to reuse finished games' charts")
     ap.add_argument("--live-ids-from", metavar="DATA", help="only write live-ids.json (to --out) from this data.json")
+    ap.add_argument("--charts-from", metavar="DATA", help="only write past weeks' charts/<week>.json (to the --out folder) for this data.json")
+    ap.add_argument("--published", metavar="URL", help="with --charts-from: the site, whose published charts/ carry over")
     args = ap.parse_args()
+    if args.charts_from:
+        return write_charts(args)
     if args.live_ids_from:
         with open(args.live_ids_from) as f:
             ids = live_ids(json.load(f))

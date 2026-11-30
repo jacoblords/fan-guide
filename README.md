@@ -159,6 +159,13 @@ Conference championships are kept too (ESPN doesn't type them; the league is rea
 note): every one in `titles`, set or not, with its venue and ESPN's season leaders, and a set one
 also in `games`, flagged `title` with its conference, so it counts in records and shows on every
 page that week.
+A game's win-probability chart is in `data.json` while its week is the current one. Past weeks'
+charts are in `charts/<week>.json` (one file a week, `fetch.py --charts-from`, a separate deploy
+step), so the file the page re-reads every minute stays small; the page fetches a week's file
+when a reader opens that week. Each deploy carries the published files over and adds the week
+that just ended from the previous `data.json`. A past week with no file yet is filled in from
+ESPN once. If the published charts can't be read, the deploy stops rather than publish without them.
+
 Visitors only read the static file. The fetcher identifies itself as `fan-guide (github actions; hourly-ish)`, the format ESPN accepts from Title Paths. [`.github/workflows/update.yml`](.github/workflows/update.yml)
 runs the tests, fetches and deploys to GitHub Pages.
 
@@ -185,3 +192,11 @@ The deploy copies `vendor/cfb-kit/ui/cfb-ui.{js,css}` into the site.
 - Bowl weeks and the playoff itself.
 - The 2027 playoff format in the field model (it skips 2027 on until then).
 - A real name and domain.
+
+## Names, logos and data
+
+Team names, logos and colors belong to their schools and conferences. They're shown here only to
+say which team is which, and they aren't covered by anything in this repository. The site
+isn't affiliated with or endorsed by the NCAA, ESPN, the CFP or any school or conference. Logos
+load from ESPN's servers at view time; none are stored in this repository or the site's files.
+Schedules, scores, odds and rankings come from ESPN's public API.

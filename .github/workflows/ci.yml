@@ -14,6 +14,8 @@ jobs:
       - run: node --test test/
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
+      - name: Fetcher tests (past weeks' charts; no network)
+        run: python3 -m unittest discover -s test
       - name: Fetcher compiles
         run: python3 -m py_compile fetch.py tools/fixture_from_titlepaths.py tools/backtest.py
       - name: The page loads its scripts and stylesheet, and the shared ones exist

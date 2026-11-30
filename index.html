@@ -796,7 +796,36 @@ const GROUP_TAGLINES = {
   rep: "Your conference against other leagues",
 };
 
+// Past weeks' win-probability charts live in charts/<week>.json (fetch.py), out of data.json,
+// which the page re-reads every minute: a week's file is fetched when that week is first shown,
+// and its charts are put back on the games after each re-read.
+const pastCharts = new Map(); // week -> {game id: chart}, or "loading"
+function withCharts(d) {
+  for (const [w, byId] of pastCharts) {
+    if (byId === "loading") continue;
+    for (const g of d.games) if (g.week === w && !g.wp && byId[g.id]) g.wp = byId[g.id];
+  }
+}
+const isChart = (w) => !!w && typeof w === "object" && Array.isArray(w.pts) && w.pts.length >= 2 && w.pts.length <= 500
+  && w.pts.every((p) => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite))
+  && (w.sc == null || (Array.isArray(w.sc) && w.sc.length <= 100 && w.sc.every((e) => Array.isArray(e) && e.length === 3 && e.every(Number.isInteger))));
+function loadCharts(week) {
+  if (!DATA || demo || week == null || week >= DATA.week || pastCharts.has(week)) return;
+  pastCharts.set(week, "loading");
+  fetch(`charts/${encodeURIComponent(week)}.json`, { cache: "no-cache" })
+    .then((r) => (r.ok ? r.json() : {}))
+    .catch(() => ({}))
+    .then((byId) => {
+      const ok = {};
+      for (const [id, w] of Object.entries(byId && typeof byId === "object" ? byId : {})) if (/^\d{1,12}$/.test(id) && isChart(w)) ok[id] = w;
+      pastCharts.set(week, ok);
+      withCharts(DATA);
+      if (state.week === week && Object.keys(ok).length) redraw();
+    });
+}
+
 function render() {
+  loadCharts(state.week);
   const titles = state.week != null && state.week === titleWeek();
   document.title = titles ? "Title Weekend · Gameday Stakes" : state.view === "around" ? "Around the country · Gameday Stakes" : "Gameday Stakes";
   $("#natLink").setAttribute("aria-current", state.view === "around" ? "page" : "false");
@@ -1629,6 +1658,7 @@ async function boot(opts = {}) {
   if (d.preview) demoAllowed = true; // a preview copy of the data (never the deployed one) allows the demo too
   // The demo builds its Saturday around a team: the picked one, else the top-ranked.
   if (demo) demoLive(d, rv, team || [...d.teams].filter((t) => t.rank).sort((a, b) => a.rank - b.rank).concat(d.teams.filter((t) => t.pickable))[0].id);
+  withCharts(d);
   DATA = d; RIVALS = rv;
   if (opts.refresh && feed.last) applyLive(feed.last, false); // keep scores newer than the data file
   IX = FanScore.index(d);
@@ -1638,6 +1668,7 @@ async function boot(opts = {}) {
   $("#foot").innerHTML = `${d.fixture ? '<span class="badge">test data</span>' : ""}${demo ? '<span class="badge">demo scores</span>' : ""}
     Updated ${esc(updated)}. Win odds from ESPN, conference odds from <a href="https://titlepaths.com/">Title Paths</a>, rankings from the ${esc(d.poll.poll || "polls")}.
     Ranking effects are estimates until the next poll and ESPN's SOR update.
+    Team names and logos belong to their schools and conferences. Not affiliated with the NCAA, ESPN or any conference.
     ${demoAllowed ? `<div style="margin-top:8px"><button class="btn" id="demoToggle">${demo ? "Back to the real schedule" : "Preview game day (fake scores)"}</button></div>` : ""}`;
   if (opts.refresh) { redraw(); return; }
   if (state.view === "team" && team) return setTeam(team);
