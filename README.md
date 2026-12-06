@@ -98,8 +98,7 @@ and title, who the winner plays next, and the tale of the tape.
 **Your team is a lens, not a destination.** Picking a team on the playoff page keeps you on the
 bracket and re-centers it; the team's own page is a click on its name. With no team picked the
 bracket is just the bracket. A team in the field gets its seed and next game, its games outlined
-in the bracket, and with **Project winners** on it wins every game it plays, so you see its chance
-at each step and of winning them all. A team that's out gets its bowl game, and tags in the
+in the bracket. A team that's out gets its bowl game, and tags in the
 bracket mark its rivals (root against them), the teams it played and its conference's teams. On
 a team's page the week selector's last stop reads "Bowl" or "Playoff".
 
@@ -110,10 +109,15 @@ both teams are placed), and its placed games go to
 the live worker, so a game on now shows its chart and the ball in the matchup. The page also reads
 the seedings and the scoreboard from ESPN itself every 30 seconds while it's open, so seeds appear
 as ESPN posts them during the selection show rather than at the next half-hourly fetch. A seed not out yet is filled from the
-title-weekend projection and marked. **Project winners** (off by default) fills out the rest of the
-bracket with ESPN's pre-game favorite once a game is set, else the FPI favorite (the higher seed at
-home in the first round); finished games always
-use the real result.
+title-weekend projection and marked.
+
+**Filling in the bracket** is a three-way switch over it: **As it stands** (the default: only
+what's happened), **Favorites win** (every game left to the favorite, the same for everyone) and,
+with a team still alive picked, **<Team> wins it all** (it wins every game it plays and the rest go
+to the favorite, so you see its chance at each step and of winning them all). The two are kept
+apart on purpose: "the favorites" is a projection, "your team wins it all" is a what-if, and the
+page says which one you're looking at. Odds are ESPN's pre-game ones once a game is set, else from
+FPI with home field for the higher seed in the first round; finished games keep the real result.
 
 ## The page
 
