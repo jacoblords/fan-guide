@@ -668,6 +668,21 @@
   .common .b { text-align: right; }
   .common .W { color: var(--good); font-weight: 600; } .common .L { color: var(--bad); }
   .note { font-size: 12px; color: var(--muted); margin: 0; }
+  /* The homer's case (vendor/cfb-kit/ui/homer.js): real results, quoted one-sidedly for one team */
+  .homer { display: grid; gap: 8px; margin-top: 10px; }
+  .homer .hm-h { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding-bottom: 4px; border-bottom: 2px solid var(--ink); }
+  .homer .hm-h h4 { border: 0; padding: 0; }
+  .homer .seg button { padding: 3px 10px 3px 6px; font-size: 12.5px; }
+  .homer .seg img.logo { width: 18px; height: 18px; }
+  .hm-chain { display: grid; grid-template-columns: auto auto auto 1fr; gap: 0 10px; margin: 0; padding: 0; list-style: none; font-variant-numeric: tabular-nums; font-size: 13.5px; }
+  .hm-chain li { display: contents; }
+  .hm-chain li > span { display: flex; align-items: center; gap: 6px; padding: 4px 0; border-bottom: 1px solid var(--line); }
+  .hm-chain .w, .hm-chain .l { font-weight: 600; }
+  .hm-chain .v { color: var(--muted); font-size: 12px; }
+  .hm-chain .sc { justify-content: flex-end; color: var(--muted); }
+  .hm-chain img.logo { width: 20px; height: 20px; }
+  .hm-pts { margin: 0; padding-left: 18px; display: grid; gap: 3px; font-size: 13.5px; }
+  .hm-pts li::marker { color: var(--team); }
   .lead2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
   .lead2 ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
   .lead2 li { display: grid; font-size: 13px; padding-left: 8px; border-left: 3px solid var(--team); }
@@ -774,6 +789,7 @@
   </details>
 </dialog>
 <script src="vendor/cfb-kit/ui/cfb-ui.js"></script>
+<script src="vendor/cfb-kit/ui/homer.js"></script>
 <script src="score.js"></script>
 <script src="cards.js"></script>
 <script>
@@ -1379,7 +1395,7 @@ function seasonOf(id, before) {
   return { results, ppg: n ? pf / n : null, papg: n ? pa / n : null, top };
 }
 
-function tapeHTML(a, b, ca, cb, gid) {
+function tapeHTML(a, b, ca, cb, gid, more = "") {
   const A = T(a), B = T(b), sa = seasonOf(a, gid), sb = seasonOf(b, gid);
   const win = (r) => (r && r[0] + r[1] ? r[0] / (r[0] + r[1]) : null), cwin = (r) => (r && r[2] + r[3] ? r[2] / (r[2] + r[3]) : null);
   const recOf = (r, k) => (r ? `${r[k]}-${r[k + 1]}` : "–");
@@ -1419,7 +1435,7 @@ function tapeHTML(a, b, ca, cb, gid) {
   const common = both.length ? `<h4>Common opponents</h4><div class="common">${both.map((k) => `${cell(ma.get(k), "a")}<span class="o">${esc(abbrOf(k))}</span>${cell(mb.get(k), "b")}`).join("")}</div>
     <p class="note">${esc(abbrOf(a))} ${wins(ma)}-${cnt(ma) - wins(ma)}, ${esc(abbrOf(b))} ${wins(mb)}-${cnt(mb) - wins(mb)} against them.</p>` : "";
   return `<div class="tape-cols"><div class="blk"><h4>Tale of the tape</h4>${tape}</div>
-    <div class="blk"><h4>Last five</h4><div class="form">${five(sa, a, "a")}${five(sb, b, "b")}</div>${meet}${common}</div></div>`;
+    <div class="blk"><h4>Last five</h4><div class="form">${five(sa, a, "a")}${five(sb, b, "b")}</div>${meet}${common}${more}</div></div>`;
 }
 
 function leadersHTML(t, a, b, ca, cb) {
@@ -2122,6 +2138,48 @@ function poDefault(B, me) {
   return next || B.all.find((m) => open(m) && m.game && m.game.date) || B.all[B.all.length - 1];
 }
 
+// The homer's case: why one side of this game wins, from cfb-kit's homer (real results, quoted
+// one-sidedly). Made for your team when it's playing, else your pick, else the underdog; the switch
+// changes sides.
+let HOMER = null;
+function homerSide(m) {
+  const ids = [m.top.id, m.bot.id];
+  if (HOMER && HOMER.key === m.key && ids.includes(HOMER.id)) return HOMER.id;
+  const me = poMe(), pick = poMode() === "picks" && poPicks()[m.key];
+  if (ids.includes(me)) return me;
+  if (ids.includes(pick)) return pick;
+  const g = m.game;
+  if (g && g.pHome != null && g.home.id && ids.includes(g.home.id) && ids.includes(g.away.id)) return g.pHome >= 0.5 ? g.away.id : g.home.id;
+  return m.top.id;
+}
+function homerHTML(m) {
+  if (!window.CfbHomer) return "";
+  const us = homerSide(m), them = us === m.top.id ? m.bot.id : m.top.id;
+  let h;
+  try { h = CfbHomer.homerCase(DATA, us, them); } catch (e) { return ""; }
+  const pts = [];
+  if (h.headToHead) pts.push(`Head to head: ${esc(h.headToHead.join(", "))}.`);
+  for (const c of h.commonOpponents.quoted.slice(0, 2)) pts.push(esc(c.claim));
+  for (const x of h.splits.quoted.slice(0, 3)) pts.push(esc(x.claim));
+  for (const x of h.models.quoted.slice(0, 2)) pts.push(esc(x.claim));
+  for (const x of h.excuses.slice(0, 2)) pts.push(esc(x));
+  pts.splice(6);
+  const best = !h.transitive.none && h.transitive.best[0];
+  // The chain as a ladder, one win a line: each loser is the next line's winner, so it reads down.
+  const chain = best ? `<ol class="hm-chain" aria-label="${esc(best.claim)}">${best.chain.map((l) => `<li aria-hidden="true"><span class="w">${poLogo(l.winnerId)}${esc(abbrOf(l.winnerId))}</span><span class="v">beat</span><span class="l">${poLogo(l.loserId)}${esc(abbrOf(l.loserId))}</span><span class="sc">${esc(l.score)}</span></li>`).join("")}</ol>` : "";
+  const side = (id) => `<button data-homer="${esc(id)}" aria-pressed="${id === us}">${poLogo(id)}${esc(abbrOf(id))}</button>`;
+  return `<div class="homer" style="--team:${esc(safeColor(T(us).color))}">
+    <div class="hm-h"><h4>Why ${esc(short(us))} wins</h4><span class="seg" role="group" aria-label="Make the case for">${side(m.top.id)}${side(m.bot.id)}</span></div>
+    ${chain}${pts.length ? `<ul class="hm-pts">${pts.map((p) => `<li>${p}</li>`).join("")}</ul>` : ""}</div>`;
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest && e.target.closest("[data-homer]");
+  if (!b || !PO_SEL) return;
+  HOMER = { key: PO_SEL.key, id: b.dataset.homer };
+  const el = b.closest(".homer");
+  el.outerHTML = homerHTML(PO_SEL);
+});
+
 /** The matchup below the bracket: who, when and where, how they got here, the tale of the tape, what's next. */
 function matchupHTML(m) {
   const g = m.game, live = g && g.state === "in", fin = g && g.done;
@@ -2166,7 +2224,7 @@ function matchupHTML(m) {
     <div class="vs">${sideHTML(m.top, 0)}<div class="mid">${mid}</div>${sideHTML(m.bot, 1)}</div>
     <ul class="facts">${facts.map((f) => `<li>${f}</li>`).join("")}${g ? `<li><a href="${esc(g.link || `https://www.espn.com/college-football/game/_/gameId/${g.id}`)}" target="_blank" rel="noopener">ESPN game page ↗</a></li>` : ""}</ul>
     ${chart}
-    ${both ? `<div>${tapeHTML(m.top.id, m.bot.id, ca, cb, g ? g.id : null)}</div>` : ""}</div>`;
+    ${both ? `<div>${tapeHTML(m.top.id, m.bot.id, ca, cb, g ? g.id : null, homerHTML(m))}</div>` : ""}</div>`;
 }
 document.addEventListener("click", (e) => {
   const b = e.target.closest && e.target.closest("[data-mu]");
