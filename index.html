@@ -1792,8 +1792,10 @@ function muHTML(m) {
   const foot = live ? `<span class="mf live">● ${esc(g.detail || "Live")}</span>` : fin ? `<span class="mf">Final</span>` : `<span class="mf">${g ? esc(poWhen(g)) + (g.tv ? " · " + esc(g.tv) : "") : range ? `${esc(range)} · site and time to come` : "Date to come"}</span>`;
   const won = fin && [m.top, m.bot].find((x) => x.id && (sideOf(g, x.id) || {}).winner);
   const c1 = poColor(m.top.id), c2 = poColor(m.bot.id);
+  // A first-round game is at the higher seed's stadium: name it, since the column already says "First round".
+  const stad = m.round === 1 && g && g.venue ? g.venue : "";
   const crown = won ? `<span class="crown">${esc(poName(won.id))}${m.round === 4 ? ", national champions" : " advances"}</span>` : "";
-  return `<button class="mu${live ? " live" : ""}${mine ? " me" : ""}${m.round === 4 ? " final4" : ""}" style="--c1:${c1};--c2:${c2}" data-mu="${m.key}" aria-haspopup="dialog"><span class="mh">${m.round === 4 ? '<span aria-hidden="true">🏆</span> ' : ""}${esc(muName(m))}</span>${muRow(m, m.top, 0)}${muRow(m, m.bot, 1)}${crown}${foot}</button>`;
+  return `<button class="mu${live ? " live" : ""}${mine ? " me" : ""}${m.round === 4 ? " final4" : ""}" style="--c1:${c1};--c2:${c2}" data-mu="${m.key}" aria-haspopup="dialog"><span class="mh"${stad ? ` title="${esc([g.venue, g.city].filter(Boolean).join(", "))}"` : ""}>${m.round === 4 ? '<span aria-hidden="true">🏆</span> ' : ""}${esc(stad || muName(m))}</span>${muRow(m, m.top, 0)}${muRow(m, m.bot, 1)}${crown}${foot}</button>`;
 }
 
 function playoffStatus(B) {
