@@ -474,7 +474,9 @@
   .po-run .steps li + li::before { content: "→"; margin: 0 10px; color: var(--muted); }
   .po-run .steps .v { font-weight: 600; }
   .po-run .steps .p { color: var(--muted); font-variant-numeric: tabular-nums; }
-  .po-run .steps .sn { font-weight: 700; } .po-run .steps i .sn { font-weight: 600; }
+  /* The seed the way scoreboards show a ranking: small and grey against the name, so "Beat 7 Miami"
+     doesn't read as seven Miamis. */
+  .po-run .steps .sn { display: inline-block; font-style: normal; font-size: 11px; font-weight: 700; color: var(--muted); vertical-align: 1px; margin-right: -1px; font-variant-numeric: tabular-nums; }
   .po-run .hint { font-size: 14px; color: var(--muted); margin: 0; white-space: nowrap; }
   .po-run .hint b { color: var(--ink); font-size: 16px; }
   @media (max-width: 620px) { .po-run .steps { display: grid; gap: 3px; } .po-run .steps li + li::before { content: none; } }
@@ -486,8 +488,6 @@
   .yours .seedb { position: absolute; right: -7px; bottom: -5px; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px; display: grid; place-items: center;
     background: var(--you); color: #fff; font-family: var(--display); font-weight: 700; font-size: 14px; line-height: 1; border: 2px solid var(--card); }
   .yours .seedb.proj { background: var(--card); color: var(--you); border: 2px dashed var(--you); }
-  .yours .steps .sn { font-weight: 700; }
-  .yours .steps i .sn { font-weight: 600; }
   /* How to fill the bracket: what's happened, the favorites, or your team all the way */
   #live > h2:first-child { flex-wrap: wrap; }
   .seg { margin-left: auto; display: inline-flex; padding: 3px; gap: 2px; border-radius: 999px; background: var(--chip); border: 1px solid var(--line); }
@@ -1964,7 +1964,7 @@ function poRun(B, me) {
   if (!mineIn.some((m) => !(m.game && m.game.done))) return "";
   const mode = poMode();
   if (mode === "real") return "";
-  const vs = (m) => { const o = m.top.id === me ? m.bot : m.top; const t = `${o.seed ? `<span class="sn">${o.seed}</span> ` : ""}${esc(poName(o.id))}`; return o.picked ? `<i title="Where the favorites put them">${t}</i>` : t; };
+  const vs = (m) => { const o = m.top.id === me ? m.bot : m.top; const t = `${o.seed ? `<span class="sn" title="No. ${o.seed} seed">${o.seed}</span>&nbsp;` : ""}${esc(poName(o.id))}`; return o.picked ? `<i title="Where the favorites put them">${t}</i>` : t; };
   // Each step reads "Beat 7 Miami (37%)", the bowl in its tooltip; games already won carry no odds.
   const step = (m, verb, p) => `<li title="${esc(muProse(m))}"><span class="v">${verb}</span> ${vs(m)}${p == null ? "" : ` <span class="p">(${FanScore.pct(p)})</span>`}</li>`;
   const beat = mineIn.filter((m) => m.game && m.game.done).map((m) => step(m, "Beat")).join("");
