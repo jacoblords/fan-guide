@@ -104,9 +104,10 @@ game whose teams aren't set yet doesn't count (its champion isn't known), and th
 
 Once every title game is final (or the committee's seeds are out), the site lands on Playoffs: the
 12-team bracket at `#playoffs`. Every week of the season, title weekend included, stays under
-Regular Season. On screens 1440px and wider the bracket is mirrored the way the CFP draws it: the
-Orange Bowl half on the left, the Sugar Bowl half on the right, the title game and a trophy in the
-middle (it spreads past the page column, up to 1600px, to fit seven columns). Narrower screens draw
+Regular Season. On screens 1280px and wider the bracket is a bowtie: the
+Orange Bowl half on the left, the Sugar Bowl half on the right, and down the middle the Orange Bowl
+semifinal, the title game (the biggest card) and the Sugar Bowl semifinal, standing out above and
+below the halves. Narrower screens draw
 it round by round, left to right: each first-round game (seeds 5-8 host 12-9) runs to the
 bye seed it meets in the quarterfinals, and the halves (1/8/9 with 4/5/12, 2/7/10 with 3/6/11)
 meet in the semifinals. Which semifinal bowl hosts which half changes every year and ESPN lists
@@ -123,8 +124,7 @@ picking rewrites the address rather than adding to history, so Back leaves the p
 **Your team is a lens, not a destination.** Its path through the bracket, the lines into every game
 it plays or is projected to, is drawn in its color. Picking a team in Playoffs keeps you on the
 bracket and re-centers it (`#playoffs/UTAH`); the team's regular season is a click on Regular Season. With no team picked the
-bracket is just the bracket. A team in the field gets its seed and next game, its games outlined
-in the bracket. A team that's out gets its bowl game, and tags in the
+bracket is just the bracket. A team in the field gets its seed and next game. A team that's out gets its bowl game, and tags in the
 bracket mark its rivals (root against them) and its conference's teams.
 
 `data.json` carries the playoff from title weekend on (`playoff`: the committee's seeds from ESPN's
