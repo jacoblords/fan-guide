@@ -24,12 +24,26 @@ Weights default to `DEFAULT_WEIGHTS` and fans can adjust them on the page; rival
 [`rivals.json`](rivals.json) (by ESPN abbreviation) and fans can edit them. Both are kept in
 the browser.
 
+## Getting around
+
+The header asks two things: **when** and **who**. *When* is a Regular Season | Playoffs switch,
+shown once the season reaches title weekend. *Who* is the team picker, whose first option is
+**Everyone**. Every pair has an address, and Back walks through them:
+
+| | Everyone | A team |
+|---|---|---|
+| Regular Season | `#around` (Around the country) | `#UTAH` |
+| Playoffs | `#playoffs` | `#playoffs/UTAH` |
+
+Switching one keeps the other. A first visit lands on Everyone; a returning visitor gets the team
+they picked last. Once the playoff starts, the site opens on Playoffs. Old addresses (`#playoff`,
+`#title-weekend`, `#around/sec`) still work.
+
 ## Around the country
 
-Every game of the week for no team in particular (`scoreNationalWeek()` in `score.js`), at
-`#around`, with filters for the Top 25 and each conference (`#around/top25`, `#around/sec`).
-It's where a first visit lands; a returning visitor goes to the team they picked last. Team
-names link to that team's page, and Back returns.
+Every game of the week for no team in particular (`scoreNationalWeek()` in `score.js`): Everyone
+in the Regular Season, with filters for the Top 25 and each conference (`#around/top25`,
+`#around/sec`). Team names link to that team's page, and Back returns.
 
 A game's stakes are what it can change for the season: the title-game odds that change hands
 across the conference races (**exact**, from Title Paths) and the chance the result carries a
@@ -88,19 +102,18 @@ game whose teams aren't set yet doesn't count (its champion isn't known), and th
 
 ## The playoff
 
-Once every title game is final (or the committee's seeds are out), the site lands on the 12-team
-bracket at `#playoff`; the header and the week selector link to it, and every week stays a click
-away. The bracket is drawn round by round: each first-round game (seeds 5-8 host 12-9) runs to the
+Once every title game is final (or the committee's seeds are out), the site lands on Playoffs: the
+12-team bracket at `#playoffs`. Every week of the season, title weekend included, stays under
+Regular Season. The bracket is drawn round by round: each first-round game (seeds 5-8 host 12-9) runs to the
 bye seed it meets in the quarterfinals, and the halves (1/8/9 with 4/5/12, 2/7/10 with 3/6/11)
 meet in the semifinals. Tapping any matchup opens it: when and where, each team's seed, record
 and title, who the winner plays next, and the tale of the tape.
 
-**Your team is a lens, not a destination.** Picking a team on the playoff page keeps you on the
-bracket and re-centers it; the team's own page is a click on its name. With no team picked the
+**Your team is a lens, not a destination.** Picking a team in Playoffs keeps you on the
+bracket and re-centers it (`#playoffs/UTAH`); the team's regular season is a click on Regular Season. With no team picked the
 bracket is just the bracket. A team in the field gets its seed and next game, its games outlined
 in the bracket. A team that's out gets its bowl game, and tags in the
-bracket mark its rivals (root against them), the teams it played and its conference's teams. On
-a team's page the week selector's last stop reads "Bowl" or "Playoff".
+bracket mark its rivals (root against them), the teams it played and its conference's teams.
 
 `data.json` carries the playoff from title weekend on (`playoff`: the committee's seeds from ESPN's
 "College Football Playoff Seedings" ranking, and the games from the postseason scoreboard with
