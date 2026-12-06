@@ -121,6 +121,14 @@ scrolls down to it). The pick is in the address, `#playoffs/peach` or `#playoffs
 (a bowl, `at-<host>` for a first-round game, or `championship`), so a link opens straight to it;
 picking rewrites the address rather than adding to history, so Back leaves the page.
 
+Under the last five, **Why <team> wins** is the homer's case for one side: cfb-kit's
+[`ui/homer.js`](https://github.com/jacoblords/cfb-kit/blob/main/ui/homer.js) run on this page's
+`data.json`. It shows the shortest chain of wins from that team to the other (Indiana beat
+Northwestern, who beat …, who beat BYU), then up to six one-sided facts: common opponents, the
+splits and rankings where it looks better, and the excuses for its losses. Every result is real;
+which ones get quoted is not, and the section says so. It argues for your team when it's in the
+game, else your pick (in Picks), else the underdog; the two-logo switch argues the other side.
+
 **Your team is a lens, not a destination.** Its path through the bracket, the lines into every game
 it plays or is projected to, is drawn in its color. Picking a team in Playoffs keeps you on the
 bracket and re-centers it (`#playoffs/UTAH`); the team's regular season is a click on Regular Season. With no team picked the
@@ -246,7 +254,7 @@ python3 -m http.server 8765
 
 To take a newer cfb-kit, check out its release tag in `vendor/cfb-kit` and commit the new pin in
 its own PR, after reading its [changelog](https://github.com/jacoblords/cfb-kit/blob/main/CHANGELOG.md).
-The deploy copies `vendor/cfb-kit/ui/cfb-ui.{js,css}` into the site.
+The deploy copies `vendor/cfb-kit/ui/cfb-ui.{js,css}` and `homer.js` into the site.
 
 ## Not done yet
 

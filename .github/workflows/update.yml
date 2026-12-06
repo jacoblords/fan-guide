@@ -41,7 +41,7 @@ jobs:
           else
             echo "::warning::Live fetch failed; deploying the committed test data"
           fi
-      - run: mkdir -p site/vendor/cfb-kit/ui && cp index.html score.js cards.js rivals.json data.json favicon.svg site/ && cp vendor/cfb-kit/ui/cfb-ui.js vendor/cfb-kit/ui/cfb-ui.css site/vendor/cfb-kit/ui/
+      - run: mkdir -p site/vendor/cfb-kit/ui && cp index.html score.js cards.js rivals.json data.json favicon.svg site/ && cp vendor/cfb-kit/ui/cfb-ui.js vendor/cfb-kit/ui/cfb-ui.css vendor/cfb-kit/ui/homer.js site/vendor/cfb-kit/ui/
       # Team and conference logos, served from this site so visitors' browsers never load them from
       # ESPN: each asked of ESPN once, then carried over in the published logos/all.json. Points
       # site/data.json at them. Its own step: too many failures stop the deploy.
@@ -55,7 +55,7 @@ jobs:
       # Pages lets browsers cache files for ten minutes; tie the scripts and the shared stylesheet
       # to this build so a fresh page never runs with an old one.
       - run: |
-          for f in score.js cards.js vendor/cfb-kit/ui/cfb-ui.js vendor/cfb-kit/ui/cfb-ui.css; do
+          for f in score.js cards.js vendor/cfb-kit/ui/cfb-ui.js vendor/cfb-kit/ui/cfb-ui.css vendor/cfb-kit/ui/homer.js; do
             sed -i "s|\"$f\"|\"$f?v=${GITHUB_SHA::12}\"|" site/index.html
             grep -q "$f?v=" site/index.html
           done
