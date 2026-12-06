@@ -95,11 +95,15 @@ bye seed it meets in the quarterfinals, and the halves (1/8/9 with 4/5/12, 2/7/1
 meet in the semifinals. Tapping any matchup opens it: when and where, each team's seed, record
 and title, who the winner plays next, and the tale of the tape.
 
-Seeds and games come from ESPN directly, not from `data.json`: its "College Football Playoff
-Seedings" ranking and the postseason scoreboard, polled every 30 seconds while the page is open,
-so seeds appear as ESPN posts them during the selection show. A seed not out yet is filled from the
+`data.json` carries the playoff from title weekend on (`playoff`: the committee's seeds from ESPN's
+"College Football Playoff Seedings" ranking, and the games from the postseason scoreboard with
+ESPN's pre-game odds and, once under way, the win-probability chart), and its placed games go to
+the live worker, so a game on now shows its chart and the ball in the matchup. The page also reads
+the seedings and the scoreboard from ESPN itself every 30 seconds while it's open, so seeds appear
+as ESPN posts them during the selection show rather than at the next half-hourly fetch. A seed not out yet is filled from the
 title-weekend projection and marked. **Project winners** (off by default) fills out the rest of the
-bracket with ESPN FPI favorites, the higher seed at home in the first round; finished games always
+bracket with ESPN's pre-game favorite once a game is set, else the FPI favorite (the higher seed at
+home in the first round); finished games always
 use the real result.
 
 ## The page
