@@ -462,7 +462,9 @@
   .mt .sc { white-space: nowrap; }
   .mt .tg { display: inline-block; vertical-align: 3px; margin-right: 4px; font: 700 10px/14px var(--body); text-transform: uppercase; letter-spacing: 0.04em; text-shadow: none; color: #141820; background: rgb(255 255 255 / 0.9); border-radius: 4px; padding: 0 4px; }
   .mt .tg.rv { color: #b8322a; }
-  .mt .tg img { width: 14px; height: 14px; display: block; }
+  .mt .tg img { width: 14px; height: 14px; }
+  /* The chip is always white, so always the light logo (and never both). */
+  .pbk .mt .tg img.logo-light { display: block; } .pbk .mt .tg img.logo-dark { display: none; }
   .mt .tg.cf { padding: 1px; }
   /* One row across the page (wrapping only when it must), so picking a fill nudges the bracket down by a line, not a list. */
   .po-run { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 18px; margin: 0 0 14px; padding: 8px 14px; border-radius: 12px; background: color-mix(in srgb, var(--you) 8%, var(--card)); border-left: 3px solid var(--you); }
@@ -474,7 +476,8 @@
   .po-run .acts.end { margin-left: auto; }
   .po-run .acts button { font: inherit; font-weight: 600; padding: 4px 11px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; }
   .po-run .acts button:hover:not(:disabled) { border-color: var(--you); }
-  .po-run .acts button.you { background: var(--you); border-color: var(--you); color: #fff; }
+  .po-run .acts button { display: inline-flex; align-items: center; gap: 5px; }
+  .po-run .acts button .logo { width: 16px; height: 16px; }
   .po-run .acts button:disabled { opacity: 0.45; cursor: default; }
   .po-run .path { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 18px; }
   .pbk .mt.can { cursor: pointer; border-radius: 7px; margin: -2px -4px; padding: 2px 4px; }
@@ -2025,7 +2028,7 @@ function poRun(B, me) {
   const btn = (k, label, extra = "") => `<button data-picks="${k}"${extra}>${label}</button>`;
   const tools = state.shared
     ? `<span class="lbl">Shared picks</span><span class="acts">${btn("keep", "Make these mine")}${btn("close", "Back to mine")}</span>`
-    : `<span class="lbl">Picks</span><span class="acts"><span class="muted">Start from</span>${btn("fav", "Favorites")}${poAlive() ? btn("team", `${esc(short(me))} wins out`, ` class="you"`) : ""}${btn("clear", "Clear", picked ? "" : " disabled")}${PICKS_UNDO ? btn("undo", "Undo") : ""}</span><span class="acts end">${btn("share", "Copy link", picked ? "" : " disabled")}</span>`;
+    : `<span class="lbl">Picks</span><span class="acts"><span class="muted">Start from</span>${btn("fav", "Favorites")}${poAlive() ? btn("team", `${logo(me, "sm")}${esc(short(me))} wins out`) : ""}${btn("clear", "Clear", picked ? "" : " disabled")}${PICKS_UNDO ? btn("undo", "Undo") : ""}</span><span class="acts end">${btn("share", "Copy link", picked ? "" : " disabled")}</span>`;
   return `<div class="po-run picks" style="--you:${me ? esc(safeColor(T(me).color)) : "var(--accent)"}"><div class="tools">${tools}</div>${poPath(B, me) || (picked ? "" : `<p class="hint">Tap a team on the bracket to pick it, or start from a preset.</p>`)}</div>`;
 }
 // Your team through your picks: "Beat 7 Miami (37%) → Out to 3 Notre Dame (27%)", the bowl in each
