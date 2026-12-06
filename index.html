@@ -468,6 +468,19 @@
   .po-run { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 18px; margin: 0 0 14px; padding: 8px 14px; border-radius: 12px; background: color-mix(in srgb, var(--you) 8%, var(--card)); border-left: 3px solid var(--you); }
   .po-run .steps { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px 0; font-size: 14px; }
   .po-run .steps li { white-space: nowrap; }
+  .po-run.picks { display: grid; gap: 8px; justify-content: stretch; }
+  .po-run .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+  .po-run .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13.5px; }
+  .po-run .acts.end { margin-left: auto; }
+  .po-run .acts button { font: inherit; font-weight: 600; padding: 4px 11px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; }
+  .po-run .acts button:hover:not(:disabled) { border-color: var(--you); }
+  .po-run .acts button.you { background: var(--you); border-color: var(--you); color: #fff; }
+  .po-run .acts button:disabled { opacity: 0.45; cursor: default; }
+  .po-run .path { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 18px; }
+  .pbk .mt.can { cursor: pointer; border-radius: 7px; margin: -2px -4px; padding: 2px 4px; }
+  .pbk .mt.can:hover { background: rgb(255 255 255 / 0.16); box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.55); }
+  .pbk .mu.u1 .mt.can:hover, .pbk .mu.u2 .mt.can:hover { background: rgb(0 0 0 / 0.05); box-shadow: inset 0 0 0 1.5px var(--line); }
+  .mu .bust { font-size: 11.5px; font-weight: 700; color: #fff; background: rgb(196 40 40 / 0.9); border-radius: 6px; padding: 1px 6px; justify-self: start; }
   .po-run .lbl { font-family: var(--display); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); white-space: nowrap; }
   .po-run .steps { flex: 1; }
   .po-run .steps li + li::before { content: "→"; margin: 0 10px; color: var(--muted); }
@@ -1765,12 +1778,44 @@ const poWinP = (a, b, home = 0) => {
 // on the playoff page keeps you on it; the team's own page is a click on its name.
 const poMe = () => (state.team && IX && IX.teams.has(state.team) ? state.team : null);
 let PO_TAGS = new Map();
-// How the bracket's unplayed games are filled: "real" (only what's happened), "fav" (every game to
-// the favorite) or "team" (your team wins every game it plays; the rest go to the favorite). "team"
-// needs a team still alive in the field; without one it falls back to the favorites.
+// How the bracket's unplayed games are filled: "real" (only what's happened) or "picks" (yours).
+// "fav" (every game to the favorite) and "team" (your team wins every game it plays, favorites the
+// rest) are the presets a set of picks can start from; "team" needs a team still alive in the field
+// and without one falls back to the favorites.
 function poMode() {
   const m = state.project || "real";
   return m === "team" && !poAlive() ? "fav" : m;
+}
+// Your picks: matchup key (fr1 … final) → the team you have winning it, kept on this device per
+// season. A shared link (?picks=…) shows someone else's instead, read-only, until you close it or keep it.
+const picksKey = () => "picks." + DATA.season;
+const poPicks = () => state.shared || state.picks || (state.picks = store.get(picksKey(), {}));
+const savePicks = (p) => { state.picks = p; store.set(picksKey(), p); };
+let PICKS_UNDO = null;
+// A set of picks in one string, for a link: the picked team's seed (base 36) per matchup in bracket
+// order, "-" for none. Seeds, not ids, so a link outlives nothing but the bracket itself.
+const picksCode = (B, p) => { const seedOf = new Map([...B.bySeed].map(([sd, id]) => [id, sd])); return B.all.map((m) => (p[m.key] && seedOf.get(p[m.key]) ? seedOf.get(p[m.key]).toString(36) : "-")).join(""); };
+const picksFrom = (B, code) => { const p = {}; B.all.forEach((m, i) => { const sd = parseInt(code[i], 36); if (B.bySeed.get(sd)) p[m.key] = B.bySeed.get(sd); }); return p; };
+// The picks a preset would make: the bracket filled that way, every game not yet played. Games
+// already played keep whatever you had picked, so a busted pick stays busted.
+function presetPicks(kind) {
+  const prev = state.project, shared = state.shared;
+  state.project = kind; state.shared = null;
+  const B = playoffBracket();
+  state.project = prev; state.shared = shared;
+  const out = {};
+  for (const m of B.all) { const done = m.game && m.game.done; if (done && poPicks()[m.key]) out[m.key] = poPicks()[m.key]; else if (!done && m.pick) out[m.key] = m.pick.id; }
+  return out;
+}
+// Picks that no longer fit, because an earlier pick changed: a game's pick has to be one of the two
+// teams your earlier picks (or real results) put there.
+function prunePicks(p) {
+  const prev = state.picks; state.picks = p;
+  const B = playoffBracket();
+  state.picks = prev;
+  const out = { ...p };
+  for (const m of B.all) if (out[m.key] && !(m.game && m.game.done) && !(m.pick && m.pick.id === out[m.key])) delete out[m.key];
+  return out;
 }
 function poAlive() {
   const me = poMe();
@@ -1814,6 +1859,13 @@ function playoffBracket() {
     if (mode === "real" || !m.top.id || !m.bot.id) return null;
     const pg = g && g.pHome != null && g.home.id && g.away.id ? (g.home.id === m.top.id ? g.pHome : g.away.id === m.top.id ? 1 - g.pHome : null) : null;
     const p = pg != null ? pg : poWinP(m.top.id, m.bot.id, m.round === 1 ? -1 : 0);
+    // Yours: a game you've picked goes to your pick; one you haven't stays open.
+    if (mode === "picks") {
+      const id = poPicks()[m.key];
+      if (id !== m.top.id && id !== m.bot.id) return null;
+      m.pick = { id, p: id === m.top.id ? p : 1 - p };
+      return id;
+    }
     // Your team wins every game it plays, so you see its odds at each step of the run.
     const me = poMe();
     if (mode === "team" && me && (m.top.id === me || m.bot.id === me)) { m.pick = { id: me, p: m.top.id === me ? p : 1 - p, forced: true }; return me; }
@@ -1879,7 +1931,8 @@ function muRow(m, s, which) {
   const sc = g && (g.state === "in" || fin) && sd && sd.score != null ? sd.score : "";
   const pk = !fin && m.pick && m.pick.id === s.id ? `<span class="pk${m.pick.p < 0.5 ? " low" : ""}">${FanScore.pct(m.pick.p)}</span>` : "";
   const out = !fin && m.pick && m.pick.id !== s.id;
-  return `<span class="mt${lost || out ? " lost" : ""}${s.proj ? " proj" : ""}${s.picked ? " picked" : ""}${s.id === me ? " you" : ""}" ><span class="disc">${poLogo(s.id)}</span><span class="nm">${s.seed ? `<span class="n">${s.seed}</span>` : ""}${esc(poName(s.id))}${g ? ball(chartGame(g), s.id) : ""}</span><span class="sc">${PO_TAGS.get(s.id) || ""}${esc(sc)}${pk}</span></span>`;
+  const can = poMode() === "picks" && !state.shared && !fin && m.top.id && m.bot.id;
+  return `<span class="mt${lost || out ? " lost" : ""}${s.proj ? " proj" : ""}${s.picked ? " picked" : ""}${s.id === me ? " you" : ""}${can ? " can" : ""}"${can ? ` data-s="${which}" title="Pick ${esc(poName(s.id))}"` : ""}><span class="disc">${poLogo(s.id)}</span><span class="nm">${s.seed ? `<span class="n">${s.seed}</span>` : ""}${esc(poName(s.id))}${g ? ball(chartGame(g), s.id) : ""}</span><span class="sc">${PO_TAGS.get(s.id) || ""}${esc(sc)}${pk}</span></span>`;
 }
 function muHTML(m) {
   const g = m.game, me = poMe();
@@ -1894,7 +1947,10 @@ function muHTML(m) {
   // A first-round game is at the higher seed's stadium: name it, since the column already says "First round".
   const stad = m.round === 1 && g && g.venue ? g.venue : "";
   const crown = won ? `<span class="crown">${esc(poName(won.id))}${m.round === 4 ? ", national champions" : " advances"}</span>` : "";
-  return `<button class="mu${live ? " live" : ""}${mine ? " me" : ""}${m.round === 4 ? " final4" : ""}${m.top.id ? "" : " u1"}${m.bot.id ? "" : " u2"}${m === PO_SEL ? " sel" : ""}" style="--c1:${c1};--c2:${c2}" data-mu="${m.key}" aria-controls="muPanel"${m === PO_SEL ? ' aria-current="true"' : ""}><span class="mh"${stad ? ` title="${esc([g.venue, g.city].filter(Boolean).join(", "))}"` : ""}>${esc(stad || muName(m))}</span>${muRow(m, m.top, 0)}${muRow(m, m.bot, 1)}${crown}${foot}</button>`;
+  // A pick the result went against: the card says so.
+  const had = poMode() === "picks" && fin && won && poPicks()[m.key] && poPicks()[m.key] !== won.id ? poPicks()[m.key] : null;
+  const bust = had ? `<span class="bust">✗ ${state.shared ? "Picked" : "You picked"} ${esc(poName(had))}</span>` : "";
+  return `<button class="mu${live ? " live" : ""}${mine ? " me" : ""}${m.round === 4 ? " final4" : ""}${m.top.id ? "" : " u1"}${m.bot.id ? "" : " u2"}${m === PO_SEL ? " sel" : ""}" style="--c1:${c1};--c2:${c2}" data-mu="${m.key}" aria-controls="muPanel"${m === PO_SEL ? ' aria-current="true"' : ""}><span class="mh"${stad ? ` title="${esc([g.venue, g.city].filter(Boolean).join(", "))}"` : ""}>${esc(stad || muName(m))}</span>${muRow(m, m.top, 0)}${muRow(m, m.bot, 1)}${crown}${bust}${foot}</button>`;
 }
 
 function playoffStatus(B) {
@@ -1960,50 +2016,57 @@ function poYours(B, me) {
 
 // Under the switch: what the fill you picked means for your team, so changing it changes nothing
 // above. Empty for "as it stands", and for a team that's out or already champion.
+// Under the switch, in Picks: where your picks come from (a preset, or clear), a link to share them,
+// and your team's way through them, so changing the switch or a pick changes nothing above.
 function poRun(B, me) {
+  if (poMode() !== "picks") return "";
+  const p = poPicks(), open = B.all.filter((m) => !(m.game && m.game.done));
+  const picked = open.filter((m) => p[m.key]).length;
+  const btn = (k, label, extra = "") => `<button data-picks="${k}"${extra}>${label}</button>`;
+  const tools = state.shared
+    ? `<span class="lbl">Shared picks</span><span class="acts">${btn("keep", "Make these mine")}${btn("close", "Back to mine")}</span>`
+    : `<span class="lbl">Picks</span><span class="acts"><span class="muted">Start from</span>${btn("fav", "Favorites")}${poAlive() ? btn("team", `${esc(short(me))} wins out`, ` class="you"`) : ""}${btn("clear", "Clear", picked ? "" : " disabled")}${PICKS_UNDO ? btn("undo", "Undo") : ""}</span><span class="acts end">${btn("share", "Copy link", picked ? "" : " disabled")}</span>`;
+  return `<div class="po-run picks" style="--you:${me ? esc(safeColor(T(me).color)) : "var(--accent)"}"><div class="tools">${tools}</div>${poPath(B, me) || (picked ? "" : `<p class="hint">Tap a team on the bracket to pick it, or start from a preset.</p>`)}</div>`;
+}
+// Your team through your picks: "Beat 7 Miami (37%) → Out to 3 Notre Dame (27%)", the bowl in each
+// step's tooltip, and its chance of winning it all if you have it going all the way.
+function poPath(B, me) {
   if (!me || ![...B.bySeed.values()].includes(me)) return "";
-  const n = esc(short(me));
   const mineIn = B.all.filter((m) => m.top.id === me || m.bot.id === me).sort((a, b) => a.round - b.round);
-  if (mineIn.some((m) => m.game && m.game.done && sideOf(m.game, me) && !sideOf(m.game, me).winner)) return "";
-  if (!mineIn.some((m) => !(m.game && m.game.done))) return "";
-  const mode = poMode();
-  if (mode === "real") return "";
-  const vs = (m) => { const o = m.top.id === me ? m.bot : m.top; const t = `${o.seed ? `<span class="sn" title="No. ${o.seed} seed">${o.seed}</span>&nbsp;` : ""}${esc(poName(o.id))}`; return o.picked ? `<i title="Where the favorites put them">${t}</i>` : t; };
-  // Each step reads "Beat 7 Miami (37%)", the bowl in its tooltip; games already won carry no odds.
-  const step = (m, verb, p) => `<li title="${esc(muProse(m))}"><span class="v">${verb}</span> ${vs(m)}${p == null ? "" : ` <span class="p">(${FanScore.pct(p)})</span>`}</li>`;
-  const beat = mineIn.filter((m) => m.game && m.game.done).map((m) => step(m, "Beat")).join("");
-  const wrap = (label, items, foot) => `<div class="po-run" style="--you:${esc(safeColor(T(me).color))}"><span class="lbl">${label}</span><ul class="steps">${beat}${items}</ul>${foot ? `<p class="hint">${foot}</p>` : ""}</div>`;
-  if (mode === "fav") {
-    // The favorites' bracket, as it goes for your team: each game it's favored in, then the one it isn't.
-    const items = [];
-    for (const m of mineIn.filter((x) => x.pick)) {
-      if (m.pick.id === me) items.push(step(m, "Beat", m.pick.p));
-      else { items.push(step(m, "Out to", 1 - m.pick.p)); break; }
-    }
-    const champ = B.champ && B.champ.id === me;
-    return wrap("If the favorites win", items.join(""), champ ? `${n} wins it all` : "");
+  const vs = (m) => { const o = m.top.id === me ? m.bot : m.top; const t = `${o.seed ? `<span class="sn" title="No. ${o.seed} seed">${o.seed}</span>&nbsp;` : ""}${esc(poName(o.id))}`; return o.picked ? `<i>${t}</i>` : t; };
+  const step = (m, verb, pr) => `<li title="${esc(muProse(m))}"><span class="v">${verb}</span> ${vs(m)}${pr == null ? "" : ` <span class="p">(${FanScore.pct(pr)})</span>`}</li>`;
+  const items = []; let run = 1, alive = true;
+  for (const m of mineIn) {
+    const g = m.game, sd = g && g.done && sideOf(g, me);
+    if (sd) { items.push(step(m, sd.winner ? "Beat" : "Lost to")); if (!sd.winner) { alive = false; break; } continue; }
+    // Not picked yet: name the opponent if your picks have set one; else the path stops here.
+    if (!m.pick) { if ((m.top.id === me ? m.bot : m.top).id) items.push(step(m, "Pick vs")); alive = false; break; }
+    if (m.pick.id === me) { items.push(step(m, "Beat", m.pick.p)); run *= m.pick.p; }
+    else { items.push(step(m, "Out to", 1 - m.pick.p)); alive = false; break; }
   }
-  // Your team wins every game it plays: each step is its chance against the opponent the favorites
-  // give it, and the whole run is their product.
-  const steps = mineIn.filter((m) => m.pick && m.pick.forced);
-  const run = steps.reduce((p, m) => p * m.pick.p, 1);
-  return wrap("Path to the championship", steps.map((m) => step(m, "Beat", m.pick.p)).join(""), `<b>${FanScore.pct(run)}</b> to win it all`);
+  if (!items.length) return "";
+  const champ = alive && B.champ && B.champ.id === me;
+  return `<div class="path"><ul class="steps">${items.join("")}</ul>${champ ? `<p class="hint"><b>${FanScore.pct(run)}</b> to win it all</p>` : ""}</div>`;
 }
 
 function segHTML(me) {
   const mode = poMode(), opt = (k, label, extra = "") => `<button data-proj="${k}" aria-pressed="${mode === k}"${extra}>${label}</button>`;
-  return `<span class="seg" role="group" aria-label="Fill in the bracket">${opt("real", "As it stands")}${opt("fav", "Favorites win")}${
-    poAlive() ? opt("team", `${logo(me, "sm")}${esc(short(me))} wins it all`, ` class="you" style="--you:${esc(safeColor(T(me).color))}"`) : ""}</span>`;
+  return `<span class="seg" role="group" aria-label="Fill in the bracket">${opt("real", "As it stands")}${opt("picks", "Picks")}</span>`;
 }
 function poNote(me) {
   const mode = poMode();
   const odds = "Odds are ESPN's once a game is set, else from its FPI ratings.";
-  if (mode === "fav") return `<p class="note" title="${odds}">Favorites win the rest, in italics with their odds.</p>`;
-  if (mode === "team") return `<p class="note" title="${odds}">${esc(short(me))} wins every game it plays (red when it's the underdog); favorites win the rest.</p>`;
+  if (mode === "picks") return `<p class="note" title="${odds}">${state.shared ? "Someone's picks" : "Your picks"} in italics, with each pick's odds${state.shared ? "" : "; tap a team to pick it, tap again to undo"}.</p>`;
   return "";
 }
 
 function renderPlayoff() {
+  // A shared link's picks (?picks=…), once the field is set: shown read-only in Picks.
+  const code = new URLSearchParams(location.search).get("picks");
+  if (code && code !== state.sharedCode) {
+    const B0 = playoffBracket();
+    if (B0.bySeed.size === 12 && !B0.proj.size) { state.shared = picksFrom(B0, code); state.sharedCode = code; state.project = "picks"; }
+  }
   const B = playoffBracket();
   const me = poMe();
   PO_TAGS = poTags(B, me);
@@ -2099,6 +2162,19 @@ document.addEventListener("click", (e) => {
   const m = b && PO && PO.byKey.get(b.dataset.mu);
   if (!m) return;
   e.preventDefault();
+  // In Picks, tapping a team picks it (tapping your pick again takes it back); later picks that no
+  // longer fit go with it. The game still opens below, without jumping to it.
+  const row = e.target.closest(".mt[data-s]");
+  if (row && poMode() === "picks" && !state.shared) {
+    const id = (row.dataset.s === "0" ? m.top : m.bot).id, cur = { ...poPicks() };
+    if (cur[m.key] === id) delete cur[m.key]; else cur[m.key] = id;
+    savePicks(prunePicks(cur));
+    PICKS_UNDO = null;
+    state.game = muSlug(m);
+    history.replaceState(null, "", location.search + hashFor(state.phase, state.team));
+    renderPlayoff();
+    return;
+  }
   // Picking a matchup swaps the panel and rewrites the address in place: Back leaves the page, not each pick.
   state.game = muSlug(m);
   history.replaceState(null, "", location.search + hashFor(state.phase, state.team));
@@ -2143,6 +2219,28 @@ $("#phaseSeg").addEventListener("click", (e) => {
 document.addEventListener("click", (e) => {
   const b = e.target.closest && e.target.closest("[data-proj]");
   if (b) { state.project = b.dataset.proj; redraw(); }
+});
+// The Picks toolbar. A preset or Clear replaces your picks, so the one before stays a tap away (Undo)
+// until you pick by hand again.
+document.addEventListener("click", (e) => {
+  const b = e.target.closest && e.target.closest("[data-picks]");
+  if (!b || !PO) return;
+  const k = b.dataset.picks;
+  const unshare = () => { state.shared = null; history.replaceState(null, "", location.pathname + location.hash); };
+  if (k === "fav" || k === "team") { PICKS_UNDO = { ...poPicks() }; savePicks(presetPicks(k)); }
+  else if (k === "clear") { PICKS_UNDO = { ...poPicks() }; savePicks({}); }
+  else if (k === "undo" && PICKS_UNDO) { savePicks(PICKS_UNDO); PICKS_UNDO = null; }
+  else if (k === "keep") { const p = state.shared; unshare(); PICKS_UNDO = { ...poPicks() }; savePicks(p); }
+  else if (k === "close") unshare();
+  else if (k === "share") {
+    const url = `${location.origin}${location.pathname}?picks=${picksCode(PO, poPicks())}#playoffs`;
+    const done = () => { b.textContent = "Link copied"; setTimeout(() => { b.textContent = "Copy link"; }, 1800); };
+    if (navigator.share && matchMedia("(pointer: coarse)").matches) navigator.share({ title: "My playoff picks", url }).catch(() => {});
+    else if (navigator.clipboard) navigator.clipboard.writeText(url).then(done, () => prompt("Copy this link:", url));
+    else prompt("Copy this link:", url);
+    return;
+  }
+  renderPlayoff();
 });
 
 function renderPicker() {

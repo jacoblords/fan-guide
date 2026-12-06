@@ -136,12 +136,16 @@ the seedings and the scoreboard from ESPN itself every 30 seconds while it's ope
 as ESPN posts them during the selection show rather than at the next half-hourly fetch. A seed not out yet is filled from the
 title-weekend projection and marked.
 
-**Filling in the bracket** is a three-way switch over it: **As it stands** (the default: only
-what's happened), **Favorites win** (every game left to the favorite, the same for everyone) and,
-with a team still alive picked, **<Team> wins it all** (it wins every game it plays and the rest go
-to the favorite, so you see its chance at each step and of winning them all). The two are kept
-apart on purpose: "the favorites" is a projection, "your team wins it all" is a what-if, and the
-page says which one you're looking at. Odds are ESPN's pre-game ones once a game is set, else from
+**Filling in the bracket** is a two-way switch over it: **As it stands** (the default: only what's
+happened) and **Picks** (yours). In Picks you tap a team on a card to advance it (tap again to take
+it back; later picks that no longer fit clear with it), or start from a preset: **Favorites** (every
+game left to the favorite) or, with a team still alive picked, **<Team> wins out** (it wins every
+game it plays, favorites the rest). A preset or Clear replaces your picks, with Undo until you pick
+by hand again. Your team's way through your picks, with its odds at each step, sits under the
+switch. Picks are kept in the browser per season (`rg.picks.<season>`), and **Copy link** puts them
+in the address (`?picks=` and one character per game, the picked team's seed in base 36, `-` for
+none), which opens read-only as "Shared picks" with "Make these mine". A pick a real result went
+against is marked on its card. Odds are ESPN's pre-game ones once a game is set, else from
 FPI with home field for the higher seed in the first round; finished games keep the real result.
 
 ## The page
