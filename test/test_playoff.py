@@ -49,6 +49,18 @@ class Games(unittest.TestCase):
         self.assertEqual((qf["venue"], qf["city"], qf["tv"]), ("Stadium", "Provo, UT", "ESPN"))
         self.assertEqual((out["4"]["round"], out["4"]["bowl"]), (4, "National Championship"))
 
+    def test_bowls_with_both_teams_placed(self):
+        sb = {"events": [
+            event("5", "Bad Boy Mowers Pinstripe Bowl", comp("127", "home"), comp("103", "away")),
+            event("6", "Myrtle Beach Bowl", comp("-1", "home", abbr="TBD"), comp("9", "away")),
+            event("7", "College Football Playoff First Round Game", comp("-1", "home", abbr="TBD"), comp("-2", "away", abbr="TBD")),
+        ]}
+        with mock.patch.object(fetch, "get", return_value=sb):
+            post = fetch.fetch_postseason(2026)
+        self.assertEqual([b["id"] for b in post["bowls"]], ["5"], "a bowl waits until both teams are placed")
+        self.assertEqual((post["bowls"][0]["name"], post["bowls"][0]["home"]["id"]), ("Bad Boy Mowers Pinstripe Bowl", "127"))
+        self.assertEqual([g["id"] for g in post["games"]], ["7"])
+
 
 class LiveIds(unittest.TestCase):
     def test_placed_playoff_games_not_over_go_to_the_worker(self):

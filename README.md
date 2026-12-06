@@ -95,9 +95,18 @@ bye seed it meets in the quarterfinals, and the halves (1/8/9 with 4/5/12, 2/7/1
 meet in the semifinals. Tapping any matchup opens it: when and where, each team's seed, record
 and title, who the winner plays next, and the tale of the tape.
 
+**Your team is a lens, not a destination.** Picking a team on the playoff page keeps you on the
+bracket and re-centers it; the team's own page is a click on its name. With no team picked the
+bracket is just the bracket. A team in the field gets its seed and next game, its games outlined
+in the bracket, and with **Project winners** on it wins every game it plays, so you see its chance
+at each step and of winning them all. A team that's out gets its bowl game, and tags in the
+bracket mark its rivals (root against them), the teams it played and its conference's teams. On
+a team's page the week selector's last stop reads "Bowl" or "Playoff".
+
 `data.json` carries the playoff from title weekend on (`playoff`: the committee's seeds from ESPN's
 "College Football Playoff Seedings" ranking, and the games from the postseason scoreboard with
-ESPN's pre-game odds and, once under way, the win-probability chart), and its placed games go to
+ESPN's pre-game odds and, once under way, the win-probability chart; and the other bowl games once
+both teams are placed), and its placed games go to
 the live worker, so a game on now shows its chart and the ball in the matchup. The page also reads
 the seedings and the scoreboard from ESPN itself every 30 seconds while it's open, so seeds appear
 as ESPN posts them during the selection show rather than at the next half-hourly fetch. A seed not out yet is filled from the

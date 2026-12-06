@@ -380,6 +380,16 @@
   .mt.tbd .nm { color: var(--muted); font-weight: 500; font-size: 12.5px; }
   .mt.proj .n::after { content: "*"; }
   .mt .logo { width: 20px; height: 20px; }
+  .mt { grid-template-columns: 1.5em 20px minmax(0, 1fr) auto auto; }
+  .mt .tg { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 3px; line-height: 14px; }
+  .mt .tg.rv { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 50%, transparent); }
+  .mt .tg img { width: 14px; height: 14px; display: block; }
+  .mt .tg.cf { border: 0; padding: 0; }
+  .mt:not(:has(.tg)) .sc { grid-column: 4 / -1; }
+  .pk.low { color: var(--bad); }
+  .yours .steps { margin: 4px 0 0; padding: 0; list-style: none; display: grid; gap: 3px; font-size: 14px; }
+  .yours .steps .p { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .yours .hint { font-size: 13.5px; color: var(--muted); margin: 0; }
   .mt.picked .nm { font-style: italic; }
   .mt .pk { font-size: 11px; font-weight: 600; color: var(--muted); margin-left: 4px; }
   .po-tog { margin-left: auto; display: inline-flex; gap: 6px; align-items: center; font: 600 13px var(--body); letter-spacing: 0; text-transform: none; color: var(--ink); cursor: pointer; }
@@ -1204,7 +1214,12 @@ function weekChips() {
   return weeks.map((w) => {
     const tip = w === tw ? `Title weekend: every conference championship${w === DATA.week ? " (this week)" : ""}` : w === DATA.week ? "This week" : "";
     return `<button data-week="${w}" class="wk${w === tw ? " twk" : ""}${w === DATA.week ? " now" : ""}" aria-pressed="${w === state.week}"${tip ? ` title="${tip}"` : ""}>${w === tw ? "Titles" : w}</button>`;
-  }).join("") + (playoffPhase() ? `<a class="wk twk" href="#playoff" title="The College Football Playoff bracket" style="display:inline-grid;place-items:center;text-decoration:none">Playoff</a>` : "");
+  }).join("") + (playoffPhase() ? (() => {
+    // A team's page: its postseason stop, the bowl it's in or the playoff (both on the playoff page).
+    const me = state.view === "team" ? state.team : null;
+    const bowl = me && !seedsNow().some((x) => x.id === me) && bowlsNow().some((g) => g.home.id === me || g.away.id === me);
+    return `<a class="wk twk" href="#playoff" title="${bowl ? "Its bowl game, on the playoff page" : "The College Football Playoff bracket"}" style="display:inline-grid;place-items:center;text-decoration:none">${bowl ? "Bowl" : "Playoff"}</a>`;
+  })() : "");
 }
 const tday = (t) => new Date(t.timeValid === false ? new Date(t.date).getTime() - 5 * 3600e3 : t.date)
   .toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric", ...(t.timeValid === false ? { timeZone: "UTC" } : {}) });
@@ -1522,7 +1537,7 @@ function renderTitles() {
 // marked. Straight seeding: 5-8 host 12-9 in the first round, 1-4 wait in the quarterfinals,
 // and the halves (1/8/9 with 4/5/12, 2/7/10 with 3/6/11) meet in the semifinals.
 const ESPN_CFB = "https://site.api.espn.com/apis/site/v2/sports/football/college-football";
-const CFP = { seeds: null, games: null, names: new Map(), sig: "", loading: null, live: new Map() };
+const CFP = { seeds: null, games: null, bowls: null, names: new Map(), sig: "", loading: null, live: new Map() };
 // What's known now: ESPN's own once the page has read it, else data.json's (written every half
 // hour, with ESPN's pre-game odds and the charts), with the live worker's chart and ball on top.
 const poData = () => (DATA && DATA.playoff) || {};
@@ -1551,12 +1566,28 @@ function parseSeeds(d) {
     .filter((x) => Number.isInteger(x.seed) && x.seed >= 1 && x.seed <= 12 && isId(x.id));
 }
 /** The playoff's games from ESPN's postseason scoreboard. */
+/** A bowl game outside the playoff with both teams placed, in the shape data.json's bowls take. */
+function parseBowl(e, c, note) {
+  const st = (c.status || e.status || {}).type || {};
+  const side = (ha) => {
+    const x = (c.competitors || []).find((k) => k.homeAway === ha) || {}, t = x.team || {}, id = String(t.id || "");
+    const sc = Number.parseInt(x.score, 10);
+    return isId(id) && t.abbreviation !== "TBD" ? { id, score: Number.isFinite(sc) && (st.completed || st.state === "in") ? sc : null, winner: x.winner === true } : null;
+  };
+  const home = side("home"), away = side("away");
+  if (!home || !away || !note) return null;
+  const bc = ((c.broadcasts || [])[0] || {}).names || [];
+  return { id: String(e.id), name: note, date: e.date, timeValid: c.timeValid !== false, home, away,
+    state: ["pre", "in", "post"].includes(st.state) ? st.state : "pre", done: !!st.completed, detail: st.shortDetail || "", tv: typeof bc[0] === "string" ? bc[0] : "" };
+}
+const bowlsNow = () => CFP.bowls || poData().bowls || [];
 function parsePlayoffGames(d) {
-  const out = [];
+  const out = [], bowls = [];
   for (const e of (d && d.events) || []) {
     const c = (e.competitions || [])[0] || {};
     const note = ((c.notes || [])[0] || {}).headline || "";
-    if (!/college football playoff/i.test(note) || !isId(String(e.id))) continue;
+    if (!isId(String(e.id))) continue;
+    if (!/college football playoff/i.test(note)) { const b = parseBowl(e, c, note); if (b) bowls.push(b); continue; }
     const round = (ROUND.find(([re]) => re.test(note)) || [])[1];
     if (!round) continue;
     const st = (c.status || e.status || {}).type || {};
@@ -1582,6 +1613,7 @@ function parsePlayoffGames(d) {
       link: typeof link === "string" && /^https:\/\/www\.espn\.com\//.test(link) ? link : `https://www.espn.com/college-football/game/_/gameId/${e.id}`,
     });
   }
+  CFP.bowls = bowls;
   return out;
 }
 async function loadPlayoff() {
@@ -1590,7 +1622,7 @@ async function loadPlayoff() {
   CFP.loading = Promise.all([get(`${ESPN_CFB}/rankings`), get(`${ESPN_CFB}/scoreboard?seasontype=3&groups=80&limit=200`)]).then(([rk, sb]) => {
     if (rk) CFP.seeds = parseSeeds(rk);
     if (sb) CFP.games = parsePlayoffGames(sb);
-    const sig = JSON.stringify([CFP.seeds, CFP.games]);
+    const sig = JSON.stringify([CFP.seeds, CFP.games, CFP.bowls]);
     const changed = sig !== CFP.sig;
     CFP.sig = sig;
     return changed;
@@ -1611,6 +1643,10 @@ const poWinP = (a, b, home = 0) => {
   if (!Number.isFinite(fa) || !Number.isFinite(fb)) return 0.5;
   return FanScore.normCdf ? FanScore.normCdf((fa - fb + 2.5 * home) / 14) : 1 / (1 + Math.exp(-1.7 * (fa - fb + 2.5 * home) / 14));
 };
+// The team the playoff page looks through: the one picked (here or before), if any. Picking a team
+// on the playoff page keeps you on it; the team's own page is a click on its name.
+const poMe = () => (state.team && IX && IX.teams.has(state.team) ? state.team : null);
+let PO_TAGS = new Map();
 const poName = (id) => (IX.teams.has(id) ? short(id) : (CFP.names.get(id) || {}).name || "TBD");
 const poLogo = (id) => (IX.teams.has(id) ? logo(id, "sm") : (CFP.names.get(id) || {}).logo ? `<img class="logo sm" alt="" loading="lazy" src="${esc(CFP.names.get(id).logo)}">` : `<span class="logo sm"></span>`);
 const poWhen = (g, long) => {
@@ -1642,6 +1678,9 @@ function playoffBracket() {
     if (!state.project || !m.top.id || !m.bot.id) return null;
     const pg = g && g.pHome != null && g.home.id && g.away.id ? (g.home.id === m.top.id ? g.pHome : g.away.id === m.top.id ? 1 - g.pHome : null) : null;
     const p = pg != null ? pg : poWinP(m.top.id, m.bot.id, m.round === 1 ? -1 : 0);
+    // Your team wins every game it plays, so you see its odds at each step of the run.
+    const me = poMe();
+    if (me && (m.top.id === me || m.bot.id === me)) { m.pick = { id: me, p: m.top.id === me ? p : 1 - p, forced: true }; return me; }
     m.pick = { id: p >= 0.5 ? m.top.id : m.bot.id, p: Math.max(p, 1 - p) };
     return m.pick.id;
   };
@@ -1689,7 +1728,7 @@ const feedName = (m) => (m.round === 1 ? `${m.top.cands.concat(m.bot.cands).filt
   : m.game && m.game.bowl ? `${esc(m.game.bowl)} winner` : m.round === 2 && m.top.seed ? `${m.top.seed} v ${17 - m.top.seed - 8}/${17 - (9 - m.top.seed)} winner` : `${esc(m.label)} winner`);
 
 function muRow(m, s, which) {
-  const g = m.game, me = fanTeam() || state.team, sd = sideOf(g, s.id);
+  const g = m.game, me = poMe(), sd = sideOf(g, s.id);
   const fin = g && g.done, lost = fin && sd && !sd.winner;
   if (!s.id) {
     const from = (m.feeds || [])[which];
@@ -1697,12 +1736,12 @@ function muRow(m, s, which) {
     return `<span class="mt tbd"><span class="n"></span><span></span><span class="nm">${txt}</span><span></span></span>`;
   }
   const sc = g && (g.state === "in" || fin) && sd && sd.score != null ? sd.score : "";
-  const pk = !fin && m.pick && m.pick.id === s.id ? `<span class="pk">${FanScore.pct(m.pick.p)}</span>` : "";
+  const pk = !fin && m.pick && m.pick.id === s.id ? `<span class="pk${m.pick.p < 0.5 ? " low" : ""}">${FanScore.pct(m.pick.p)}</span>` : "";
   const out = !fin && m.pick && m.pick.id !== s.id;
-  return `<span class="mt${lost || out ? " lost" : ""}${s.proj ? " proj" : ""}${s.picked ? " picked" : ""}${s.id === me ? " you" : ""}"><span class="n">${s.seed || ""}</span>${poLogo(s.id)}<span class="nm">${esc(poName(s.id))}${g ? ball(chartGame(g), s.id) : ""}</span><span class="sc">${esc(sc)}${pk}</span></span>`;
+  return `<span class="mt${lost || out ? " lost" : ""}${s.proj ? " proj" : ""}${s.picked ? " picked" : ""}${s.id === me ? " you" : ""}"><span class="n">${s.seed || ""}</span>${poLogo(s.id)}<span class="nm">${esc(poName(s.id))}${g ? ball(chartGame(g), s.id) : ""}</span>${PO_TAGS.get(s.id) || ""}<span class="sc">${esc(sc)}${pk}</span></span>`;
 }
 function muHTML(m) {
-  const g = m.game, me = fanTeam() || state.team;
+  const g = m.game, me = poMe();
   const live = g && g.state === "in", fin = g && g.done;
   const mine = me && [m.top.id, m.bot.id].includes(me);
   const rg = !g && gamesNow().filter((x) => x.round === m.round).map((x) => new Date(x.date)).sort((a, b) => a - b);
@@ -1719,26 +1758,74 @@ function playoffStatus(B) {
   return `<p class="po-status"><b>Projected until the committee announces the seeds</b> (marked *): the field if the rankings hold, five highest-ranked champions plus the next seven, seeded by ranking.</p>`;
 }
 
+// Your stake in the bracket, as small tags on its rows: your rivals (root against them), teams you
+// played (bragging rights, and the losses look better), and your conference's teams.
+function poTags(B, me) {
+  const out = new Map();
+  if (!me) return out;
+  const rv = new Set(rivalsFor(me)), met = new Set((IX.played.get(me) || []).map((g) => (g.home === me ? g.away : g.home)));
+  for (const id of B.bySeed.values()) {
+    if (id === me) continue;
+    if (rv.has(id)) out.set(id, `<span class="tg rv" title="Your rival">rival</span>`);
+    else if (met.has(id)) out.set(id, `<span class="tg" title="${esc(short(me))} played them">played</span>`);
+    else if (T(id).conf && T(id).conf === T(me).conf) out.set(id, `<span class="tg cf" title="${esc(confName(T(me).conf))}, like ${esc(short(me))}">${confLogo(T(me).conf) || esc(confName(T(me).conf))}</span>`);
+  }
+  return out;
+}
+
+/** The panel over the bracket for the team you picked: in, its seed, next game and (projecting)
+ * its odds at each step of a run to the title; out, its bowl game and its stake in the bracket. */
+function poYours(B, me) {
+  if (!me) return `<p class="po-status">Pick a team to see your stake in the bracket: your team's path, or, if it's out, its bowl game and who to root for.</p>`;
+  const color = esc(safeColor(T(me).color)), n = esc(short(me));
+  const box = (body) => `<div class="yours" style="--you:${color}"><div class="top">${logo(me, "lg")}<div>${body}</div></div></div>`;
+  const seed = [...B.bySeed].find(([, id]) => id === me);
+  if (!seed) {
+    const bowl = bowlsNow().find((g) => g.home.id === me || g.away.id === me);
+    const lines = [];
+    if (bowl) {
+      const opp = bowl.home.id === me ? bowl.away.id : bowl.home.id, mine = sideOf(bowl, me), theirs = sideOf(bowl, opp);
+      lines.push(bowl.done ? `${mine.winner ? "Won" : "Lost"} the <b>${esc(bowl.name)}</b> ${esc(mine.score)}-${esc(theirs.score)} vs ${esc(poName(opp))}.`
+        : `Bowl: the <b>${esc(bowl.name)}</b> vs ${esc(poName(opp))}, ${esc(poWhen(bowl, true))}${bowl.tv ? ` on ${esc(bowl.tv)}` : ""}.`);
+    }
+    const inField = [...B.bySeed.values()];
+    const rv = rivalsFor(me).filter((id) => inField.includes(id));
+    if (rv.length) lines.push(`Root against ${rv.map((id) => `<b>${esc(short(id))}</b>`).join(" and ")}: your rival${rv.length > 1 ? "s are" : " is"} in.`);
+    const res = (IX.played.get(me) || []).filter((g) => finalOf(g) && inField.includes(g.home === me ? g.away : g.home));
+    if (res.length) lines.push(`In the field, from your schedule: ${res.map((g) => { const o = g.home === me ? g.away : g.home, [us, them] = g.home === me ? [g.homeScore, g.awayScore] : [g.awayScore, g.homeScore]; return `${g.winner === me ? "beat" : "lost to"} ${esc(short(o))} ${Math.max(us, them)}-${Math.min(us, them)}`; }).join(", ")}.`);
+    const conf = inField.filter((id) => id !== me && T(id).conf && T(id).conf === T(me).conf);
+    if (conf.length) lines.push(`${esc(confName(T(me).conf))} in the field: ${conf.map((id) => `${esc(short(id))} (No. ${[...B.bySeed].find(([, x]) => x === id)[0]})`).join(", ")}.`);
+    return box(`<p class="big">${n} isn't in the playoff.</p>${lines.length ? `<ul class="steps">${lines.map((l) => `<li>${l}</li>`).join("")}</ul>` : ""}<p class="hint">Tags in the bracket mark your rivals, teams you played and your conference.</p>`);
+  }
+  const mineIn = B.all.filter((m) => m.top.id === me || m.bot.id === me).sort((a, b) => a.round - b.round);
+  const out = mineIn.find((m) => m.game && m.game.done && sideOf(m.game, me) && !sideOf(m.game, me).winner);
+  const now = mineIn.find((m) => !(m.game && m.game.done)) || null;
+  const opp = now && (now.top.id === me ? now.bot : now.top);
+  const head = out ? `${n}'s season ended in the ${esc(muProse(out))}.`
+    : !now ? `${n} won the national championship.`
+    : `${n}${B.proj.has(seed[0]) ? " projects as" : " is"} the No. ${seed[0]} seed${seed[0] <= 4 && now.round === 2 ? ", with a first-round bye" : ""}. Next: ${opp && opp.id && !opp.picked ? `<b>${esc(poName(opp.id))}</b>` : `the ${feedName((now.feeds || [])[now.top.id === me ? 1 : 0] || now)}`} in the ${esc(muProse(now))}${now.game ? `, ${esc(poWhen(now.game, true))}${now.game.tv ? ` on ${esc(now.game.tv)}` : ""}` : ""}.`;
+  if (out || !now) return box(`<p class="big">${head}</p>`);
+  // Projecting: your team wins every game, so each step shows its chance against the opponent the
+  // projection gives it, and the run as a whole is their product.
+  if (!state.project) return box(`<p class="big">${head}</p><p class="hint">Turn on <b>Project winners</b> to run ${n} through the bracket and see its odds at each step.</p>`);
+  const steps = mineIn.filter((m) => m.pick && m.pick.forced);
+  const won = mineIn.filter((m) => m.game && m.game.done);
+  const run = steps.reduce((p, m) => p * m.pick.p, 1);
+  const li = (m) => { const o = m.top.id === me ? m.bot : m.top; return `<li><span class="p">${FanScore.pct(m.pick.p)}</span> vs ${esc(poName(o.id))}${o.seed ? ` (No. ${o.seed})` : ""}${o.picked ? "*" : ""} in the ${esc(muProse(m))}</li>`; };
+  return box(`<p class="big">${head}</p><ul class="steps">${won.map((m) => { const o = m.top.id === me ? m.bot : m.top; return `<li>Beat ${esc(poName(o.id))} in the ${esc(muProse(m))}</li>`; }).join("")}${steps.map(li).join("")}</ul>
+    <p class="hint">Win all ${steps.length}: <b>${FanScore.pct(run)}</b>, against the opponents the projection gives ${n} (* projected to get there). Each step is ESPN's odds once the game is set, else FPI's.</p>`);
+}
+
 function renderPlayoff() {
   const B = playoffBracket();
-  const me = fanTeam() || state.team;
+  const me = poMe();
+  PO_TAGS = poTags(B, me);
   const col = { 1: 1, 2: 2, 3: 3, 4: 4 };
   const pos = (m, i) => m.round === 1 || m.round === 2 ? `grid-column:${col[m.round]};grid-row:${2 * i + 1} / span 2` : m.round === 3 ? `grid-column:3;grid-row:${4 * i + 1} / span 4` : "grid-column:4;grid-row:1 / span 8";
   const cells = [0, 1, 2, 3].map((i) => [B.all[i], B.all[i + 4]]).flat().map((m) => `<div class="sl r${m.round}" style="${pos(m, m.round === 1 ? B.all.indexOf(m) : B.all.indexOf(m) - 4)}">${muHTML(m)}</div>`).join("")
     + [B.all[8], B.all[9]].map((m, i) => `<div class="sl r3" style="${pos(m, i)}">${muHTML(m)}</div>`).join("")
     + `<div class="sl r4" style="${pos(B.all[10])}">${muHTML(B.all[10])}</div>`;
-  const yours = (() => {
-    if (!me || !IX.teams.has(me)) return "";
-    const seed = [...B.bySeed].find(([, id]) => id === me);
-    if (!seed) return `<div class="yours" style="--you:${esc(safeColor(T(me).color))}"><p class="big">${esc(short(me))} isn't in the playoff.</p></div>`;
-    const now = B.all.find((m) => (m.top.id === me || m.bot.id === me) && !(m.game && m.game.done)) || null;
-    const out = B.all.find((m) => m.game && m.game.done && sideOf(m.game, me) && !sideOf(m.game, me).winner);
-    const opp = now && (now.top.id === me ? now.bot : now.top);
-    const line = out ? `${esc(short(me))}'s season ended in the ${esc(muProse(out))}.`
-      : now ? `${esc(short(me))}${B.proj.has(seed[0]) ? " projects as" : " is"} the No. ${seed[0]} seed${now.round === 2 && !now.game ? ", with a first-round bye" : ""}. Next: ${opp && opp.id ? `<b>${esc(poName(opp.id))}</b>` : `the ${feedName((now.feeds || [])[now.top.id === me ? 1 : 0] || now)}`} in the ${esc(muProse(now))}${now.game ? `, ${esc(poWhen(now.game, true))}` : ""}.`
-      : `${esc(short(me))} won the national championship.`;
-    return `<div class="yours" style="--you:${esc(safeColor(T(me).color))}"><div class="top">${logo(me, "lg")}<p class="big">${line}</p></div></div>`;
-  })();
+  const yours = poYours(B, me);
   $("#hero").innerHTML = `<div class="twh"><span class="eyebrow">${esc(DATA.season)} season · College Football Playoff</span>
     <div class="row"><h1>The Playoff</h1></div>${playoffStatus(B)}${yours}
     <p class="po-status">Tap any matchup for the details. <a href="#around">Title weekend</a> and the rest of the season are still in the week selector.</p></div>`;
@@ -1824,7 +1911,7 @@ function showPlayoff() {
 document.addEventListener("change", (e) => { if (e.target.id === "poProj") { state.project = e.target.checked; redraw(); } });
 
 function renderPicker() {
-  const team = state.view === "team" ? state.team : null, t = T(team);
+  const team = state.view === "team" || state.view === "playoff" ? poMe() : null, t = T(team);
   $("#pickLogo").innerHTML = team ? logo(team, "sm") : "";
   $("#pickName").textContent = (team && (t.short || t.name)) || "Pick your team";
 }
@@ -1930,6 +2017,14 @@ function closePicker(focusButton) {
 }
 function choose(id) {
   closePicker(true);
+  // On the playoff page a team is a lens, not a destination: the bracket re-centers on it.
+  if (id && state.view === "playoff" && !demo) {
+    state.team = id;
+    store.set("team", id);
+    store.set("recent", [id, ...store.get("recent", []).filter((x) => x !== id)].slice(0, RECENT_MAX));
+    renderPicker(); renderTune(); render();
+    return;
+  }
   if (id && (id !== state.team || state.view !== "team")) pickTeam(id);
 }
 function renderTune() {
