@@ -674,12 +674,13 @@
   .homer .hm-h h4 { border: 0; padding: 0; }
   .homer .seg button { padding: 3px 10px 3px 6px; font-size: 12.5px; }
   .homer .seg img.logo { width: 18px; height: 18px; }
-  .hm-chain { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 2px; margin: 2px 0 0; padding: 0; list-style: none; font-variant-numeric: tabular-nums; }
-  .hm-chain li { display: inline-flex; align-items: center; gap: 2px; }
-  .hm-chain img.logo { width: 26px; height: 26px; }
-  .hm-chain .sc { font: 600 11.5px var(--body); color: var(--muted); padding: 0 4px; white-space: nowrap; }
-  .hm-chain .sc::after { content: " ›"; color: var(--ink); }
-  .homer .claim { font-size: 13.5px; margin: 0; }
+  .hm-chain { display: grid; grid-template-columns: auto auto auto 1fr; gap: 0 10px; margin: 0; padding: 0; list-style: none; font-variant-numeric: tabular-nums; font-size: 13.5px; }
+  .hm-chain li { display: contents; }
+  .hm-chain li > span { display: flex; align-items: center; gap: 6px; padding: 4px 0; border-bottom: 1px solid var(--line); }
+  .hm-chain .w, .hm-chain .l { font-weight: 600; }
+  .hm-chain .v { color: var(--muted); font-size: 12px; }
+  .hm-chain .sc { justify-content: flex-end; color: var(--muted); }
+  .hm-chain img.logo { width: 20px; height: 20px; }
   .hm-pts { margin: 0; padding-left: 18px; display: grid; gap: 3px; font-size: 13.5px; }
   .hm-pts li::marker { color: var(--team); }
   .lead2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
@@ -2164,8 +2165,8 @@ function homerHTML(m) {
   for (const x of h.excuses.slice(0, 2)) pts.push(esc(x));
   pts.splice(6);
   const best = !h.transitive.none && h.transitive.best[0];
-  const chain = best ? `<ol class="hm-chain" aria-hidden="true">${best.chain.map((l) => `<li>${poLogo(l.winnerId)}<span class="sc">${esc(l.score)}</span></li>`).join("")}<li>${poLogo(them)}</li></ol>
-    <p class="claim">${esc(best.claim)}</p>` : "";
+  // The chain as a ladder, one win a line: each loser is the next line's winner, so it reads down.
+  const chain = best ? `<ol class="hm-chain" aria-label="${esc(best.claim)}">${best.chain.map((l) => `<li aria-hidden="true"><span class="w">${poLogo(l.winnerId)}${esc(abbrOf(l.winnerId))}</span><span class="v">beat</span><span class="l">${poLogo(l.loserId)}${esc(abbrOf(l.loserId))}</span><span class="sc">${esc(l.score)}</span></li>`).join("")}</ol>` : "";
   const side = (id) => `<button data-homer="${esc(id)}" aria-pressed="${id === us}">${poLogo(id)}${esc(abbrOf(id))}</button>`;
   return `<div class="homer" style="--team:${esc(safeColor(T(us).color))}">
     <div class="hm-h"><h4>Why ${esc(short(us))} wins</h4><span class="seg" role="group" aria-label="Make the case for">${side(m.top.id)}${side(m.bot.id)}</span></div>

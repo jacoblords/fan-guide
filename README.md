@@ -123,8 +123,8 @@ picking rewrites the address rather than adding to history, so Back leaves the p
 
 Under the last five, **Why <team> wins** is the homer's case for one side: cfb-kit's
 [`ui/homer.js`](https://github.com/jacoblords/cfb-kit/blob/main/ui/homer.js) run on this page's
-`data.json`. It shows the shortest chain of wins from that team to the other (Indiana beat
-Northwestern, who beat …, who beat BYU), then up to six one-sided facts: common opponents, the
+`data.json`. It shows the shortest chain of wins from that team to the other as a ladder, one
+win a line (BYU beat ND, ND beat WIS, …, OSU beat IU), then up to six one-sided facts: common opponents, the
 splits and rankings where it looks better, and the excuses for its losses. Every result is real;
 which ones get quoted is not, and the section says so. It argues for your team when it's in the
 game, else your pick (in Picks), else the underdog; the two-logo switch argues the other side.
