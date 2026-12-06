@@ -378,29 +378,48 @@
   .pbk .cn.in { left: calc(-1 * var(--g) / 2); width: calc(var(--g) / 2); top: 50%; border-top-width: var(--w); margin-top: calc(-1 * var(--w)); }
   /* Your team's way through: lit in its color, drawn over the rest. */
   .pbk .cn.on { --w: 3.5px; border-color: var(--path); z-index: 1; }
-  /* Wide screens: the two halves face each other across the title game, the Orange Bowl half on the
-     left and the Sugar Bowl half on the right, the way the CFP draws it. */
-  @media (min-width: 1440px) {
-    /* Seven columns need more room than the page column: the bracket spreads to the window, up to 1600px. */
-    .pbk-wrap { position: relative; left: 50%; width: min(calc(100vw - 64px), 1600px); transform: translateX(-50%); }
-    .pbk-h, .pbk { --g: 18px; grid-template-columns: repeat(7, minmax(0, 1fr)); min-width: 0; }
+  /* Wide screens: the two halves face each other, the Orange Bowl half on the left and the Sugar Bowl
+     half on the right, with the semifinals stacked around the title game in the middle (Orange above,
+     Sugar below). Five columns fit the page column, so nothing spreads past it. */
+  @media (min-width: 1280px) { /* where the page column reaches its full four cards, scrollbar and all */
+    .pbk-h, .pbk { --g: 36px; --rg: 34px; grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 1.12fr) repeat(2, minmax(0, 1fr)); min-width: 0; }
     .pbk-h .lin { display: none; } .pbk-h .mir { display: block; }
     .pbk-h .mir.c { text-align: center; }
-    .pbk { grid-template-rows: repeat(4, minmax(52px, 1fr)); }
-    .p-fr1 { grid-area: 1 / 1 / span 2; } .p-fr4 { grid-area: 3 / 1 / span 2; } .p-qf1 { grid-area: 1 / 2 / span 2; } .p-qf4 { grid-area: 3 / 2 / span 2; }
-    .p-sfa { grid-area: 1 / 3 / span 4; } .p-final { grid-area: 1 / 4 / span 4; } .p-sfb { grid-area: 1 / 5 / span 4; }
-    .p-qf3 { grid-area: 1 / 6 / span 2; } .p-qf2 { grid-area: 3 / 6 / span 2; } .p-fr3 { grid-area: 1 / 7 / span 2; } .p-fr2 { grid-area: 3 / 7 / span 2; }
+    /* Half-card rows: every card spans two. The two halves sit in the middle four and the center column
+       runs all six, so the semifinals stand out above and below them (a bowtie). */
+    .pbk { grid-template-rows: repeat(6, 1fr); row-gap: var(--rg); }
+    .pbk .sl { align-items: stretch; } /* every card the same height, so the title game's lines meet its semifinals */
+    .pbk .fin { display: flex; }
+    .pbk .sl > .mu, .pbk .fin > .mu { align-content: center; }
+    .p-fr1 { grid-area: 2 / 1 / span 2; } .p-fr4 { grid-area: 4 / 1 / span 2; } .p-qf1 { grid-area: 2 / 2 / span 2; } .p-qf4 { grid-area: 4 / 2 / span 2; }
+    .p-sfa { grid-area: 1 / 3 / span 2; } .p-final { grid-area: 3 / 3 / span 2; } .p-sfb { grid-area: 5 / 3 / span 2; }
+    .p-qf3 { grid-area: 2 / 4 / span 2; } .p-qf2 { grid-area: 4 / 4 / span 2; } .p-fr3 { grid-area: 2 / 5 / span 2; } .p-fr2 { grid-area: 4 / 5 / span 2; }
     /* The right half's lines run the other way. */
     .p-sfb .cns, .p-qf3 .cns, .p-qf2 .cns { transform: scaleX(-1); }
-    /* The title game takes a straight line from each semifinal, and the trophy sits above it. */
-    .p-final .cn.a { top: 50%; height: 0; width: var(--g); border-width: var(--w) 0 0; border-radius: 0; margin-top: calc(-1 * var(--w) / 2); }
-    .p-final .cn.b { left: auto; right: calc(-1 * var(--g)); top: 50%; height: 0; width: var(--g); border-width: var(--w) 0 0; border-radius: 0; margin-top: calc(-1 * var(--w) / 2); }
+    /* A semifinal's quarterfinals sit a half and one and a half cards below it (above, for the Sugar
+       Bowl): each runs across and up a shared riser in the gap. --s is one card step, card plus gap. */
+    .p-sfa, .p-sfb { --s: calc(50% + var(--rg) / 2); }
+    .p-sfa .cn.a, .p-sfa .cn.b { top: 50%; border-width: 0 var(--w) var(--w) 0; border-radius: 0 0 8px 0; margin: calc(-1 * var(--w) / 2) 0 0; }
+    .p-sfb .cn.a, .p-sfb .cn.b { top: auto; bottom: 50%; border-width: var(--w) var(--w) 0 0; border-radius: 0 8px 0 0; margin: 0 0 calc(-1 * var(--w) / 2); }
+    .p-sfa .cn.a, .p-sfb .cn.b { height: var(--s); }
+    .p-sfa .cn.b, .p-sfb .cn.a { height: calc(3 * var(--s)); }
+    .p-sfa .cn.in, .p-sfb .cn.in { margin-top: calc(-1 * var(--w) / 2); }
+    /* The title game hangs from one semifinal and holds up the other. */
+    .p-final .cn.a, .p-final .cn.b { left: 50%; width: 0; height: calc(var(--rg) - var(--grow)); border-width: 0 0 0 var(--w); border-radius: 0; margin: 0 0 0 calc(-1 * var(--w) / 2); }
+    .p-final .cn.a { top: calc(-1 * var(--rg)); } .p-final .cn.b { top: calc(100% + var(--grow)); }
+    /* The title game is the big one: the center column is a little wider, and the card stands a little
+       taller than its row, in larger type. It keeps clear of the risers in the gaps beside it. */
+    .p-final { --grow: 8px; }
+    .pbk .fin { margin: calc(-1 * var(--grow)) 0; }
+    .pbk .fin > .mu { padding: 12px 14px 11px; }
+    .pbk .fin .mt { font-size: 20px; grid-template-columns: 30px minmax(0, 1fr) auto; }
+    .pbk .fin .mt .disc { width: 30px; height: 30px; } .pbk .fin .mt .disc .logo { width: 21px; height: 21px; }
+    .pbk .fin .mt .sc { font-size: 23px; }
+    .pbk .fin .mu .mh, .pbk .fin .mu .mf { font-size: 12.5px; }
     .p-final .cn.in { display: none; }
-    .pbk .tro { display: block; position: absolute; bottom: 100%; left: 0; right: 0; margin-bottom: 10px; text-align: center; font-size: 46px; line-height: 1; filter: drop-shadow(0 4px 10px rgb(211 165 42 / 0.45)); }
-    .pbk .mt { font-size: 15.5px; gap: 5px; grid-template-columns: 22px minmax(0, 1fr) auto; }
-    .pbk .mt .disc { width: 22px; height: 22px; } .pbk .mt .disc .logo { width: 16px; height: 16px; }
+    .pbk .mt { font-size: 16px; gap: 6px; grid-template-columns: 24px minmax(0, 1fr) auto; }
+    .pbk .mt .disc { width: 24px; height: 24px; } .pbk .mt .disc .logo { width: 17px; height: 17px; }
     .pbk .mt .sc { font-size: 19px; }
-    .pbk .mu { padding: 8px 8px 7px; }
     .pbk .mu .mh, .pbk .mu .mf { font-size: 11px; }
     .pbk .mt .pk { font-size: 10.5px; padding: 1px 4px; margin-left: 2px; }
   }
@@ -412,7 +431,6 @@
   .mu::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgb(255 255 255 / 0.1), rgb(0 0 0 / 0.2)); pointer-events: none; }
   .mu:hover, .mu:focus-visible { box-shadow: 0 8px 22px rgb(0 0 0 / 0.24); transform: translateY(-1px); }
   .mu.live { outline: 3px solid var(--live); outline-offset: 2px; }
-  .mu.me { outline: 3px solid var(--accent); outline-offset: 2px; }
   .mu .mh, .mu .mf { font-size: 11.5px; color: rgb(255 255 255 / 0.82); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 2px rgb(0 0 0 / 0.3); }
   .mu .mh { font-family: var(--display); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; font-size: 12px; }
   .mu .mf.live { color: #fff; font-weight: 650; }
@@ -1353,8 +1371,8 @@ function tapeHTML(a, b, ca, cb, gid) {
     s.results.slice(-5).map((r) => `<span class="r ${r.win ? "W" : "L"}" title="${esc(line(r))}" aria-hidden="true">${r.win ? "W" : "L"}</span>`).join("")}</div>`;
   // Title games are often rematches.
   const met = sa.results.filter((r) => r.opp === b);
-  const meet = !met.length ? "They didn't meet in the regular season."
-    : met.map((r) => { const [w, l] = r.win ? [a, b] : [b, a]; return `${esc(new Date(r.g.date).toLocaleDateString(undefined, { month: "short", day: "numeric" }))}: <b>${esc(short(w))} ${Math.max(r.us, r.them)}, ${esc(short(l))} ${Math.min(r.us, r.them)}</b>${r.neutral ? "" : ` at ${esc(short(r.g.home))}`}. A rematch.`; }).join(" ");
+  // Only when they actually played: "they didn't meet" is most matchups, and just takes up room.
+  const meet = !met.length ? "" : `<h4>Head to head</h4><p class="meet">${met.map((r) => { const [w, l] = r.win ? [a, b] : [b, a]; return `${esc(new Date(r.g.date).toLocaleDateString(undefined, { month: "short", day: "numeric" }))}: <b>${esc(short(w))} ${Math.max(r.us, r.them)}, ${esc(short(l))} ${Math.min(r.us, r.them)}</b>${r.neutral ? "" : ` at ${esc(short(r.g.home))}`}. A rematch.`; }).join(" ")}</p>`;
   const by = (s) => { const m = new Map(); for (const r of s.results) if (r.opp !== a && r.opp !== b) (m.get(r.opp) || m.set(r.opp, []).get(r.opp)).push(r); return m; };
   const ma = by(sa), mb = by(sb), both = [...ma.keys()].filter((k) => mb.has(k));
   const cell = (rs, cls) => `<span class="${cls}">${rs.map((r) => `<span class="${r.win ? "W" : "L"}">${r.win ? "W" : "L"} ${r.us}-${r.them}</span>`).join(", ")}</span>`;
@@ -1362,7 +1380,7 @@ function tapeHTML(a, b, ca, cb, gid) {
   const common = both.length ? `<h4>Common opponents</h4><div class="common">${both.map((k) => `${cell(ma.get(k), "a")}<span class="o">${esc(abbrOf(k))}</span>${cell(mb.get(k), "b")}`).join("")}</div>
     <p class="note">${esc(abbrOf(a))} ${wins(ma)}-${cnt(ma) - wins(ma)}, ${esc(abbrOf(b))} ${wins(mb)}-${cnt(mb) - wins(mb)} against them.</p>` : "";
   return `<div class="tape-cols"><div class="blk"><h4>Tale of the tape</h4>${tape}</div>
-    <div class="blk"><h4>Last five</h4><div class="form">${five(sa, a, "a")}${five(sb, b, "b")}</div><h4>Head to head</h4><p class="meet">${meet}</p>${common}</div></div>`;
+    <div class="blk"><h4>Last five</h4><div class="form">${five(sa, a, "a")}${five(sb, b, "b")}</div>${meet}${common}</div></div>`;
 }
 
 function leadersHTML(t, a, b, ca, cb) {
@@ -1965,7 +1983,7 @@ function renderPlayoff() {
   $("#hero").innerHTML = `<div class="twh"><span class="eyebrow">${esc(DATA.season)} season · College Football Playoff</span>
     <div class="row"><h1>The Playoff</h1></div>${playoffStatus(B)}${yours}</div>`;
   const champ = B.champ ? `<div class="po-champ${B.champ.picked ? " picked" : ""}">${poLogo(B.champ.id)}<span><span class="s">${!B.champ.picked ? "National champion" : poMode() === "team" && B.champ.id === me ? `If ${esc(short(me))} wins it all` : "If the favorites win"}</span><b>${esc(poName(B.champ.id))}</b></span></div>` : "";
-  $("#live").innerHTML = `<h2>The bracket ${segHTML(me)}</h2>${champ}<div class="pbk-wrap"><div class="pbk-h" aria-hidden="true">${["First round", "Quarterfinals", "Semifinals", "Championship"].map((x) => `<span class="lin">${x}</span>`).join("")}${["First round", "Quarterfinals", "Semifinals", "Championship", "Semifinals", "Quarterfinals", "First round"].map((x, i) => `<span class="mir${i === 3 ? " c" : ""}">${x}</span>`).join("")}</div><div class="pbk">${cells}</div></div>${poNote(me)}`;
+  $("#live").innerHTML = `<h2>The bracket ${segHTML(me)}</h2>${champ}<div class="pbk-wrap"><div class="pbk-h" aria-hidden="true">${["First round", "Quarterfinals", "Semifinals", "Championship"].map((x) => `<span class="lin">${x}</span>`).join("")}${["First round", "Quarterfinals", "Semifinals & title", "Quarterfinals", "First round"].map((x, i) => `<span class="mir${i === 2 ? " c" : ""}">${x}</span>`).join("")}</div><div class="pbk">${cells}</div></div>${poNote(me)}`;
   $("#groups").innerHTML = "";
   $("#final").innerHTML = "";
   PO = B;
