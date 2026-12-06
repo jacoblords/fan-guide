@@ -465,11 +465,16 @@
   .mt .tg.rv { color: #b8322a; }
   .mt .tg img { width: 14px; height: 14px; display: block; }
   .mt .tg.cf { padding: 1px; }
-  .po-run { display: grid; gap: 4px; margin: 0 0 14px auto; width: fit-content; max-width: 100%; padding: 8px 12px; border-radius: 12px; background: color-mix(in srgb, var(--you) 8%, var(--card)); border-left: 3px solid var(--you); }
-  .po-run .steps { margin: 0; padding: 0; list-style: none; display: grid; gap: 3px; font-size: 14px; }
+  /* One row across the page (wrapping only when it must), so picking a fill nudges the bracket down by a line, not a list. */
+  .po-run { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 18px; margin: 0 0 14px; padding: 8px 14px; border-radius: 12px; background: color-mix(in srgb, var(--you) 8%, var(--card)); border-left: 3px solid var(--you); }
+  .po-run .steps { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px 0; font-size: 14px; }
+  .po-run .steps li { white-space: nowrap; }
+  .po-run .steps li + li::before { content: "›"; margin: 0 12px; color: var(--muted); font-weight: 700; }
   .po-run .steps .p { font-weight: 700; font-variant-numeric: tabular-nums; }
   .po-run .steps .sn { font-weight: 700; } .po-run .steps i .sn { font-weight: 600; }
-  .po-run .hint { font-size: 13.5px; color: var(--muted); margin: 0; }
+  .po-run .hint { font-size: 14px; color: var(--muted); margin: 0; white-space: nowrap; }
+  .po-run .hint b { color: var(--ink); font-size: 16px; }
+  @media (max-width: 620px) { .po-run .steps { display: grid; gap: 3px; } .po-run .steps li + li::before { content: none; } }
   .yours .steps { margin: 4px 0 0; padding: 0; list-style: none; display: grid; gap: 3px; font-size: 14px; }
   .yours .steps .p { font-weight: 700; font-variant-numeric: tabular-nums; }
   .yours .hint { font-size: 13.5px; color: var(--muted); margin: 0; }
