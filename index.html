@@ -1326,14 +1326,19 @@ function fieldHTML(model, fb) {
       : `Needs ${esc(short(s.want))} over ${esc(short(s.want === s.g.home ? s.g.away : s.g.home))}: ${FanScore.pct(s.hi)}, else ${FanScore.pct(s.lo)}`;
     return `<div class="bub${id === me ? " me" : ""}">${logo(id, "sm")}<span class="nm">${teamLink(id, `${T(id).rank ? `<span class="rk">${esc(T(id).rank)}</span> ` : ""}${esc(short(id))}`)}</span><span class="pbar" aria-hidden="true"><i style="width:${(x.pIn * 100).toFixed(1)}%;background:${esc(safeColor(T(id).color))}"></i></span><span class="p">${FanScore.pct(x.pIn)}</span>${on ? `<span class="on">${on}</span>` : ""}</div>`;
   }).join("");
-  const out = model.out.length ? `<p class="note">First out if the favorites win: ${model.out.map((id) => esc(short(id))).join(", ")}.</p>` : "";
+  // Once title games finish, the bracket stands on their results: "if every favorite wins" only
+  // covers the games left, and with none left it's the projected field.
+  const left = model.list.filter((g) => !finalOf(g)).length + model.pending, played = model.list.length + model.pending - left;
+  const cond = !left ? "" : played ? "if the rest of the favorites win" : "if every favorite wins";
+  const head = !left ? "Projected field" : played ? "If the rest of the favorites win" : "If every favorite wins";
+  const out = model.out.length ? `<p class="note">First out${cond ? " " + cond : ""}: ${model.out.map((id) => esc(short(id))).join(", ")}.</p>` : "";
   const pending = model.pending ? ` ${model.pending} title game${model.pending > 1 ? "s aren't" : " isn't"} set yet; ${model.pending > 1 ? "their champions aren't" : "its champion isn't"} counted until ${model.pending > 1 ? "they are" : "it is"}.` : "";
   return `<h2>The playoff field</h2><section class="field" aria-label="The playoff field">
-    <div class="cols"><div class="brk"><h3>If every favorite wins</h3>
+    <div class="cols"><div class="brk"><h3>${head}</h3>
         <div class="brk-head" aria-hidden="true"><span>First round</span><span></span><span>Quarterfinal</span></div>
         ${halves}<p class="note">The first round is at the higher seed's home. Seeds 1 to 4 skip it and play its winners in the quarterfinals; the two quarterfinal winners in each half meet in a semifinal.</p>${out}</div>
       ${bubble ? `<div><h3>On the bubble</h3><div class="seeds">${bubble}</div></div>` : ""}</div>
-    <p class="note">Odds to make the 12-team field: the five highest-ranked conference champions get in, then the highest-ranked others, seeded by ranking. An estimate from the current ${esc(DATA.poll.poll || "rankings")}, how a win or a loss usually moves a team, and some room for the committee's judgment, over every combination of title-game results.${pending}</p></section>`;
+    <p class="note">Odds to make the 12-team field: the five highest-ranked conference champions get in, then the highest-ranked others, seeded by ranking. An estimate from the current ${esc(DATA.poll.poll || "rankings")}, how a win or a loss usually moves a team, and some room for the committee's judgment, ${left ? `over every combination of the title-game results still to come` : `now that every title game is final`}.${pending}</p></section>`;
 }
 
 function yoursHTML(model, fb) {

@@ -66,7 +66,7 @@ game's two teams the way the rankings model moves a winner and a loser, adds noi
 committee's judgment, and builds the 12-team field each time: the five highest-ranked conference
 champions, then the highest-ranked others, seeded by ranking, the top four with byes. From that:
 
-- **The playoff field:** the bracket if every favorite wins, each first-round game drawn feeding the bye seed it meets in the quarterfinal, the
+- **The playoff field:** the bracket if every favorite wins (once title games finish, if the rest win; with all of them final, the projected field), each first-round game drawn feeding the bye seed it meets in the quarterfinal, the
   first four out, and the bubble: each team neither in nor out, its odds, and the title game its
   spot hangs on most.
 - **Posters for the Power 4 and the Pac-12** (the leagues whose fans can pick a team here), in
