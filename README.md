@@ -106,7 +106,11 @@ Once every title game is final (or the committee's seeds are out), the site land
 12-team bracket at `#playoffs`. Every week of the season, title weekend included, stays under
 Regular Season. The bracket is drawn round by round: each first-round game (seeds 5-8 host 12-9) runs to the
 bye seed it meets in the quarterfinals, and the halves (1/8/9 with 4/5/12, 2/7/10 with 3/6/11)
-meet in the semifinals. Tapping any matchup opens it: when and where, each team's seed, record
+meet in the semifinals. Which semifinal bowl hosts which half changes every year and ESPN lists
+both semifinals as TBD vs TBD until teams reach them, so `SEMI_BOWLS` in `index.html` takes it
+from the CFP's bracket: **add each new season there in December** (2026: the 1/4 half in the Orange
+Bowl, the 2/3 half in the Sugar Bowl). Without an entry the semifinals read "Semifinal" until a
+team lands in one. Tapping any matchup opens it: when and where, each team's seed, record
 and title, who the winner plays next, and the tale of the tape.
 
 **Your team is a lens, not a destination.** Picking a team in Playoffs keeps you on the
