@@ -469,8 +469,11 @@
   .po-run { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 18px; margin: 0 0 14px; padding: 8px 14px; border-radius: 12px; background: color-mix(in srgb, var(--you) 8%, var(--card)); border-left: 3px solid var(--you); }
   .po-run .steps { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px 0; font-size: 14px; }
   .po-run .steps li { white-space: nowrap; }
-  .po-run .steps li + li::before { content: "›"; margin: 0 12px; color: var(--muted); font-weight: 700; }
-  .po-run .steps .p { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .po-run .lbl { font-family: var(--display); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); white-space: nowrap; }
+  .po-run .steps { flex: 1; }
+  .po-run .steps li + li::before { content: "→"; margin: 0 10px; color: var(--muted); }
+  .po-run .steps .v { font-weight: 600; }
+  .po-run .steps .p { color: var(--muted); font-variant-numeric: tabular-nums; }
   .po-run .steps .sn { font-weight: 700; } .po-run .steps i .sn { font-weight: 600; }
   .po-run .hint { font-size: 14px; color: var(--muted); margin: 0; white-space: nowrap; }
   .po-run .hint b { color: var(--ink); font-size: 16px; }
@@ -1962,22 +1965,25 @@ function poRun(B, me) {
   const mode = poMode();
   if (mode === "real") return "";
   const vs = (m) => { const o = m.top.id === me ? m.bot : m.top; const t = `${o.seed ? `<span class="sn">${o.seed}</span> ` : ""}${esc(poName(o.id))}`; return o.picked ? `<i title="Where the favorites put them">${t}</i>` : t; };
-  const beat = mineIn.filter((m) => m.game && m.game.done).map((m) => `<li><span class="p">Beat</span> ${vs(m)} · ${esc(muProse(m))}</li>`).join("");
-  const wrap = (items, foot) => `<div class="po-run" style="--you:${esc(safeColor(T(me).color))}"><ul class="steps">${beat}${items}</ul>${foot ? `<p class="hint">${foot}</p>` : ""}</div>`;
+  // Each step reads "Beat 7 Miami (37%)", the bowl in its tooltip; games already won carry no odds.
+  const step = (m, verb, p) => `<li title="${esc(muProse(m))}"><span class="v">${verb}</span> ${vs(m)}${p == null ? "" : ` <span class="p">(${FanScore.pct(p)})</span>`}</li>`;
+  const beat = mineIn.filter((m) => m.game && m.game.done).map((m) => step(m, "Beat")).join("");
+  const wrap = (label, items, foot) => `<div class="po-run" style="--you:${esc(safeColor(T(me).color))}"><span class="lbl">${label}</span><ul class="steps">${beat}${items}</ul>${foot ? `<p class="hint">${foot}</p>` : ""}</div>`;
   if (mode === "fav") {
     // The favorites' bracket, as it goes for your team: each game it's favored in, then the one it isn't.
     const items = [];
     for (const m of mineIn.filter((x) => x.pick)) {
-      if (m.pick.id === me) items.push(`<li><span class="p">${FanScore.pct(m.pick.p)}</span> vs ${vs(m)} · ${esc(muProse(m))}</li>`);
-      else { items.push(`<li><span class="p">${FanScore.pct(1 - m.pick.p)}</span> vs ${vs(m)} · ${esc(muProse(m))}: the underdog, out if the favorites hold</li>`); break; }
+      if (m.pick.id === me) items.push(step(m, "Beat", m.pick.p));
+      else { items.push(step(m, "Out to", 1 - m.pick.p)); break; }
     }
-    return wrap(items.join(""), B.champ && B.champ.id === me ? `The favorites take ${n} all the way.` : "");
+    const champ = B.champ && B.champ.id === me;
+    return wrap("If the favorites win", items.join(""), champ ? `${n} wins it all` : "");
   }
   // Your team wins every game it plays: each step is its chance against the opponent the favorites
   // give it, and the whole run is their product.
   const steps = mineIn.filter((m) => m.pick && m.pick.forced);
   const run = steps.reduce((p, m) => p * m.pick.p, 1);
-  return wrap(steps.map((m) => `<li><span class="p">${FanScore.pct(m.pick.p)}</span> vs ${vs(m)} · ${esc(muProse(m))}</li>`).join(""), `<b>${FanScore.pct(run)}</b> to win it all`);
+  return wrap("Path to the championship", steps.map((m) => step(m, "Beat", m.pick.p)).join(""), `<b>${FanScore.pct(run)}</b> to win it all`);
 }
 
 function segHTML(me) {
