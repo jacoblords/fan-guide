@@ -365,33 +365,45 @@
   .pbk .sl.r2::before { content: ""; position: absolute; left: -30px; width: 30px; top: 50%; border-top: 1.5px solid var(--line); }
   .pbk .sl.r3::before, .pbk .sl.r4::before { content: ""; position: absolute; left: -30px; width: 15px; top: 25%; bottom: 25%; border: 1.5px solid var(--line); border-left: 0; border-radius: 0 7px 7px 0; }
   .pbk .sl.r3::after, .pbk .sl.r4::after { content: ""; position: absolute; left: -15px; width: 15px; top: 50%; border-top: 1.5px solid var(--line); }
-  .mu { display: grid; gap: 3px; text-align: left; font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 7px 9px 6px; cursor: pointer; }
-  .mu:hover, .mu:focus-visible { border-color: var(--muted); box-shadow: 0 2px 10px rgb(0 0 0 / 0.08); }
-  .mu.live { border-color: var(--live); }
-  .mu.me { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
-  .mu .mh, .mu .mf { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* Each card is a small poster, after the title-game cards: split on a slant into its two
+     teams' colors, each team on its own (grey for a side still to come), logos on white discs, names in the display face. */
+  .mu { position: relative; display: grid; gap: 5px; text-align: left; font: inherit; color: #fff; border: 0; border-radius: 13px; padding: 9px 11px 8px; cursor: pointer; overflow: hidden; isolation: isolate;
+    background: linear-gradient(177deg, color-mix(in srgb, var(--c1) 86%, #000) 0 calc(50% - 1px), rgb(255 255 255 / 0.75) calc(50% - 1px) calc(50% + 1px), color-mix(in srgb, var(--c2) 86%, #000) calc(50% + 1px));
+    box-shadow: 0 3px 10px rgb(0 0 0 / 0.16), inset 0 0 0 1px rgb(255 255 255 / 0.08); transition: transform 0.12s, box-shadow 0.12s; }
+  .mu::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgb(255 255 255 / 0.1), rgb(0 0 0 / 0.2)); pointer-events: none; }
+  .mu:hover, .mu:focus-visible { box-shadow: 0 8px 22px rgb(0 0 0 / 0.24); transform: translateY(-1px); }
+  .mu.live { outline: 3px solid var(--live); outline-offset: 2px; }
+  .mu.me { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .mu .mh, .mu .mf { font-size: 11.5px; color: rgb(255 255 255 / 0.82); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 2px rgb(0 0 0 / 0.3); }
   .mu .mh { font-family: var(--display); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; font-size: 12px; }
-  .mu .mf.live { color: var(--live); font-weight: 650; }
-  .mt { display: grid; grid-template-columns: 1.5em 20px minmax(0, 1fr) auto; gap: 6px; align-items: center; font-size: 14px; font-weight: 600; min-height: 22px; }
-  .mt .n { font-family: var(--display); font-weight: 700; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+  .mu .mf.live { color: #fff; font-weight: 650; }
+  .mu .crown { justify-self: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: #fff; color: #141820; border-radius: 999px; padding: 1px 10px; font: 700 12px/18px var(--display); text-transform: uppercase; letter-spacing: 0.06em; box-shadow: 0 2px 6px rgb(0 0 0 / 0.2); }
+  .mu .crown::before { content: "♛ "; color: #c8961a; }
+  .mt { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto auto; gap: 8px; align-items: center; font-family: var(--display); font-size: 19px; line-height: 1.05; font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em; min-height: 30px; text-shadow: 0 1px 2px rgb(0 0 0 / 0.35); }
+  .mt .disc { width: 30px; height: 30px; border-radius: 50%; background: #fff; display: grid; place-items: center; box-shadow: 0 2px 6px rgb(0 0 0 / 0.25); }
+  .mt .disc .logo { width: 21px; height: 21px; object-fit: contain; }
+  .mt .disc img.logo-light { display: block; } .mt .disc img.logo-dark { display: none; }
+  .mt .n { font-size: 13px; opacity: 0.8; margin-right: 4px; font-variant-numeric: tabular-nums; }
   .mt .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .mt .sc { font-variant-numeric: tabular-nums; font-weight: 700; }
-  .mt.lost { color: var(--muted); font-weight: 500; }
-  .mt.tbd .nm { color: var(--muted); font-weight: 500; font-size: 12.5px; }
+  .mt .sc { font-variant-numeric: tabular-nums; font-size: 23px; }
+  .mt.lost { opacity: 0.5; }
+  .mt.tbd { text-transform: none; text-shadow: none; }
+  .mt.tbd .disc { background: rgb(255 255 255 / 0.22); box-shadow: none; }
+  .mt.tbd .nm { font: 500 12.5px var(--body); color: rgb(255 255 255 / 0.88); }
   .mt.proj .n::after { content: "*"; }
-  .mt .logo { width: 20px; height: 20px; }
-  .mt { grid-template-columns: 1.5em 20px minmax(0, 1fr) auto auto; }
-  .mt .tg { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 3px; line-height: 14px; }
-  .mt .tg.rv { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 50%, transparent); }
+  .mt.picked .nm { font-style: italic; }
+  .mt.you .nm { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+  .mt .pk { font: 700 12px var(--body); text-shadow: none; background: rgb(0 0 0 / 0.28); border-radius: 999px; padding: 1px 6px; margin-left: 4px; vertical-align: 3px; }
+  .mt .pk.low { background: rgb(255 255 255 / 0.9); color: #b8322a; }
+  @media (max-width: 620px) { .mt { font-size: 16px; gap: 6px; grid-template-columns: 26px minmax(0, 1fr) auto auto; } .mt .disc { width: 26px; height: 26px; } .mt .disc .logo { width: 18px; height: 18px; } .mt .sc { font-size: 19px; } }
+  .mt .tg { font: 700 10px/14px var(--body); text-transform: uppercase; letter-spacing: 0.04em; text-shadow: none; color: #141820; background: rgb(255 255 255 / 0.9); border-radius: 4px; padding: 0 4px; }
+  .mt .tg.rv { color: #b8322a; }
   .mt .tg img { width: 14px; height: 14px; display: block; }
-  .mt .tg.cf { border: 0; padding: 0; }
-  .mt:not(:has(.tg)) .sc { grid-column: 4 / -1; }
-  .pk.low { color: var(--bad); }
+  .mt .tg.cf { padding: 1px; }
+  .mt:not(:has(.tg)) .sc { grid-column: 3 / -1; }
   .yours .steps { margin: 4px 0 0; padding: 0; list-style: none; display: grid; gap: 3px; font-size: 14px; }
   .yours .steps .p { font-weight: 700; font-variant-numeric: tabular-nums; }
   .yours .hint { font-size: 13.5px; color: var(--muted); margin: 0; }
-  .mt.picked .nm { font-style: italic; }
-  .mt .pk { font-size: 11px; font-weight: 600; color: var(--muted); margin-left: 4px; }
   /* How to fill the bracket: what's happened, the favorites, or your team all the way */
   #live > h2:first-child { flex-wrap: wrap; }
   .seg { margin-left: auto; display: inline-flex; padding: 3px; gap: 2px; border-radius: 999px; background: var(--chip); border: 1px solid var(--line); }
@@ -412,13 +424,9 @@
   .po-champ .s { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 650; }
   .po-champ b { font-size: 17px; }
   .po-champ.picked b { font-style: italic; }
-  .mt.you .nm { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; }
-  .pbk .sl.r4 .mu { border-width: 2px; border-color: var(--ink); }
-  .po-sched { display: grid; gap: 6px; }
-  .po-sched .row { display: grid; grid-template-columns: 9.5em minmax(0, 1fr); gap: 10px; align-items: center; font-size: 14px; }
-  .po-sched .row .d { color: var(--muted); font-size: 13px; }
-  .po-sched button { text-align: left; font: inherit; color: inherit; background: none; border: 0; padding: 4px 0; cursor: pointer; border-bottom: 1px dotted var(--line); }
-  .po-sched button:hover b { text-decoration: underline; }
+  /* The title game: the same poster, framed in gold. */
+  .pbk .sl.r4 .mu { outline: 3px solid #d3a52a; outline-offset: 2px; box-shadow: 0 6px 24px rgb(211 165 42 / 0.35); }
+  .pbk .sl.r4 .mu .mh { color: #ffe08a; }
   .po-status { font-size: 13.5px; color: var(--muted); margin: 0; }
   .po-status b { color: var(--ink); }
   /* A matchup, opened */
@@ -1759,18 +1767,20 @@ const muName = (m) => (m.game && m.game.bowl && m.round !== 4 ? `${m.game.bowl}`
 const feedName = (m) => (m.round === 1 ? `${m.top.cands.concat(m.bot.cands).filter(Boolean).map((id) => esc(poName(id))).join("–")} winner`
   : m.game && m.game.bowl ? `${esc(m.game.bowl)} winner` : m.round === 2 && m.top.seed ? `${m.top.seed} v ${17 - m.top.seed - 8}/${17 - (9 - m.top.seed)} winner` : `${esc(m.label)} winner`);
 
+// A team's color for the bracket, or slate grey for a slot still to be decided.
+const poColor = (id) => (id && IX.teams.has(id) && T(id).color ? safeColor(T(id).color) : "#7d8595");
 function muRow(m, s, which) {
   const g = m.game, me = poMe(), sd = sideOf(g, s.id);
   const fin = g && g.done, lost = fin && sd && !sd.winner;
   if (!s.id) {
     const from = (m.feeds || [])[which];
     const txt = from ? feedName(from) : "TBD";
-    return `<span class="mt tbd"><span class="n"></span><span></span><span class="nm">${txt}</span><span></span></span>`;
+    return `<span class="mt tbd"><span class="disc"></span><span class="nm">${txt}</span><span></span></span>`;
   }
   const sc = g && (g.state === "in" || fin) && sd && sd.score != null ? sd.score : "";
   const pk = !fin && m.pick && m.pick.id === s.id ? `<span class="pk${m.pick.p < 0.5 ? " low" : ""}">${FanScore.pct(m.pick.p)}</span>` : "";
   const out = !fin && m.pick && m.pick.id !== s.id;
-  return `<span class="mt${lost || out ? " lost" : ""}${s.proj ? " proj" : ""}${s.picked ? " picked" : ""}${s.id === me ? " you" : ""}"><span class="n">${s.seed || ""}</span>${poLogo(s.id)}<span class="nm">${esc(poName(s.id))}${g ? ball(chartGame(g), s.id) : ""}</span>${PO_TAGS.get(s.id) || ""}<span class="sc">${esc(sc)}${pk}</span></span>`;
+  return `<span class="mt${lost || out ? " lost" : ""}${s.proj ? " proj" : ""}${s.picked ? " picked" : ""}${s.id === me ? " you" : ""}" ><span class="disc">${poLogo(s.id)}</span><span class="nm">${s.seed ? `<span class="n">${s.seed}</span>` : ""}${esc(poName(s.id))}${g ? ball(chartGame(g), s.id) : ""}</span>${PO_TAGS.get(s.id) || ""}<span class="sc">${esc(sc)}${pk}</span></span>`;
 }
 function muHTML(m) {
   const g = m.game, me = poMe();
@@ -1780,7 +1790,12 @@ function muHTML(m) {
   const md = (d) => d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
   const range = rg && rg.length ? (md(rg[0]) === md(rg[rg.length - 1]) ? md(rg[0]) : `${md(rg[0])} – ${md(rg[rg.length - 1])}`) : "";
   const foot = live ? `<span class="mf live">● ${esc(g.detail || "Live")}</span>` : fin ? `<span class="mf">Final</span>` : `<span class="mf">${g ? esc(poWhen(g)) + (g.tv ? " · " + esc(g.tv) : "") : range ? `${esc(range)} · site and time to come` : "Date to come"}</span>`;
-  return `<button class="mu${live ? " live" : ""}${mine ? " me" : ""}" data-mu="${m.key}" aria-haspopup="dialog"><span class="mh">${esc(muName(m))}</span>${muRow(m, m.top, 0)}${muRow(m, m.bot, 1)}${foot}</button>`;
+  const won = fin && [m.top, m.bot].find((x) => x.id && (sideOf(g, x.id) || {}).winner);
+  const c1 = poColor(m.top.id), c2 = poColor(m.bot.id);
+  // A first-round game is at the higher seed's stadium: name it, since the column already says "First round".
+  const stad = m.round === 1 && g && g.venue ? g.venue : "";
+  const crown = won ? `<span class="crown">${esc(poName(won.id))}${m.round === 4 ? ", national champions" : " advances"}</span>` : "";
+  return `<button class="mu${live ? " live" : ""}${mine ? " me" : ""}${m.round === 4 ? " final4" : ""}" style="--c1:${c1};--c2:${c2}" data-mu="${m.key}" aria-haspopup="dialog"><span class="mh"${stad ? ` title="${esc([g.venue, g.city].filter(Boolean).join(", "))}"` : ""}>${m.round === 4 ? '<span aria-hidden="true">🏆</span> ' : ""}${esc(stad || muName(m))}</span>${muRow(m, m.top, 0)}${muRow(m, m.bot, 1)}${crown}${foot}</button>`;
 }
 
 function playoffStatus(B) {
@@ -1888,11 +1903,7 @@ function renderPlayoff() {
     <p class="po-status">Tap any matchup for the details. Every week of the season, title weekend included, is under Regular Season.</p></div>`;
   const champ = B.champ ? `<div class="po-champ${B.champ.picked ? " picked" : ""}">${poLogo(B.champ.id)}<span><span class="s">${!B.champ.picked ? "National champion" : poMode() === "team" && B.champ.id === me ? `If ${esc(short(me))} wins it all` : "If the favorites win"}</span><b>${esc(poName(B.champ.id))}</b></span></div>` : "";
   $("#live").innerHTML = `<h2>The bracket ${segHTML(me)}</h2>${champ}<div class="pbk-wrap"><div class="pbk-h" aria-hidden="true"><span>First round</span><span>Quarterfinals</span><span>Semifinals</span><span>Championship</span></div><div class="pbk">${cells}</div></div>${poNote(me)}`;
-  const sched = B.all.filter((m) => m.game).sort((a, b) => a.game.date.localeCompare(b.game.date));
-  $("#must").innerHTML = sched.length ? `<h2>The schedule</h2><div class="po-sched">${sched.map((m) => {
-    const t = m.top.id ? esc(poName(m.top.id)) : "TBD", b = m.bot.id ? esc(poName(m.bot.id)) : "TBD";
-    return `<div class="row"><span class="d">${esc(poWhen(m.game))}</span><button data-mu="${m.key}"><b>${esc(muName(m))}</b> · ${t} vs ${b}${m.game.tv ? ` · ${esc(m.game.tv)}` : ""}</button></div>`;
-  }).join("")}</div>` : "";
+  $("#must").innerHTML = "";
   $("#groups").innerHTML = "";
   $("#final").innerHTML = "";
   PO = B;
