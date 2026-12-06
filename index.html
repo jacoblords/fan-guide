@@ -401,7 +401,7 @@
   .seg button[aria-pressed="true"].you { background: var(--you); color: #fff; }
   .seg button .logo { width: 16px; height: 16px; }
   .yours .hint button { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; }
-  @media (max-width: 520px) { .seg { margin-left: 0; width: 100%; } .seg button { flex: 1; justify-content: center; padding: 6px 6px; font-size: 12.5px; } }
+  @media (max-width: 520px) { #live .seg { margin-left: 0; width: 100%; } #live .seg button { flex: 1; justify-content: center; padding: 6px 6px; font-size: 12.5px; } }
   .po-champ { display: inline-flex; gap: 10px; align-items: center; padding: 8px 14px; border-radius: 12px; background: color-mix(in srgb, var(--star) 14%, var(--card)); border: 1px solid color-mix(in srgb, var(--star) 50%, transparent); margin-bottom: 10px; }
   .po-champ .logo { width: 32px; height: 32px; }
   .po-champ > span { display: grid; }
@@ -576,7 +576,17 @@
   @media (max-width: 660px) { .posters { grid-template-columns: minmax(0, 1fr); } }
 
   /* With the Playoff link too, the header runs out of room sooner. */
-  @media (max-width: 900px) { .bar:has(#poLink:not([hidden])) .sib .long { display: none; } .bar:has(#poLink:not([hidden])) .sib .short { display: inline; } }
+  /* The header's two choices: when (the season's part) and who (everyone, or a team). */
+  .seg.phase { margin-left: 4px; }
+  .seg.phase button { font: 600 14px var(--display); text-transform: uppercase; letter-spacing: 0.06em; padding: 5px 13px; }
+  .seg.phase[hidden] { display: none; }
+  .seg .short { display: none; }
+  .picker-wrap { margin-left: auto; }
+  .picker-wrap + .icon-btn { margin-left: 0; }
+  .picker .globe { width: 20px; height: 20px; display: grid; place-items: center; font-size: 15px; }
+  .opt .globe { width: 22px; height: 22px; display: grid; place-items: center; font-size: 17px; }
+  .opt.all { border-bottom: 1px solid var(--line); border-radius: 8px 8px 0 0; margin-bottom: 2px; }
+  @media (max-width: 620px) { .seg.phase .long { display: none; } .seg.phase .short { display: inline; } .seg.phase button { padding: 5px 10px; } }
   @media (max-width: 520px) {
     .sib .long { display: none; }
     .sib .short { display: inline; }
@@ -595,19 +605,20 @@
 <header>
   <div class="bar">
     <a class="brand" href="./" title="Gameday Stakes"><img src="favicon.svg" alt=""><span>Gameday Stakes</span></a>
+    <span class="seg phase" id="phaseSeg" role="group" aria-label="Part of the season" hidden>
+      <button data-phase="season" aria-pressed="false"><span class="long">Regular Season</span><span class="short">Season</span></button>
+      <button data-phase="playoffs" aria-pressed="false">Playoffs</button>
+    </span>
     <div class="picker-wrap">
-      <button class="picker" id="pickBtn" aria-haspopup="listbox" aria-expanded="false" title="Pick your team (/)">
-        <span id="pickLogo"></span><span class="nm" id="pickName">Pick a team</span><span class="muted">▾</span>
+      <button class="picker" id="pickBtn" aria-haspopup="listbox" aria-expanded="false" title="Whose view: everyone, or one team's (/)">
+        <span id="pickLogo"></span><span class="nm" id="pickName">Everyone</span><span class="muted">▾</span>
       </button>
       <div class="pop" id="pickPop" hidden>
-        <input id="pickQ" type="search" placeholder="Search teams or conferences" autocomplete="off" spellcheck="false"
+        <input id="pickQ" type="search" placeholder="Everyone, or search teams and conferences" autocomplete="off" spellcheck="false"
           role="combobox" aria-expanded="true" aria-controls="pickList" aria-autocomplete="list" aria-label="Search teams">
         <div id="pickList" role="listbox" aria-label="Teams"></div>
       </div>
     </div>
-    <a class="sib" id="natLink" href="#around" title="Every game this week, the most interesting first"><span class="long">Around the country</span><span class="short">All games</span></a>
-    <a class="sib" id="poLink" href="#playoff" title="The College Football Playoff bracket" hidden><span class="long">Playoff</span><span class="short">Playoff</span></a>
-    <a class="sib tp" href="https://titlepaths.com/" title="Title Paths: every path to the conference title games">Title Paths ↗</a>
     <button class="icon-btn" id="gear" aria-label="Rivals and settings" title="Rivals and settings">⚙</button>
   </div>
 </header>
@@ -691,7 +702,8 @@ const size = (s) => { const a = Math.abs(s); return a >= 4 ? "huge" : a >= 2.5 ?
 // ---- cards ---------------------------------------------------------------------------------
 
 // A team's name as a link to its own page (on the national page), when it has one.
-const teamLink = (id, html) => { const t = T(id); return t.pickable && t.abbr ? `<a class="tlink" href="#${esc(encodeURIComponent(t.abbr))}" title="${esc(nm(id))}: the games that matter to them">${html}</a>` : html; };
+// In the playoffs it's that team's view of the bracket; in the season, its week.
+const teamLink = (id, html) => { const t = T(id); return t.pickable && t.abbr ? `<a class="tlink" href="${state.phase === "playoffs" ? "#playoffs/" : "#"}${esc(encodeURIComponent(t.abbr))}" title="${esc(nm(id))}: ${state.phase === "playoffs" ? "the playoff through their eyes" : "the games that matter to them"}">${html}</a>` : html; };
 
 // A game in cfb-ui's model (cards.js), for this fan's card: the pregame odds the score uses,
 // and the pick tagged by its name.
@@ -906,12 +918,11 @@ function loadCharts(week) {
 function render() {
   loadCharts(state.week);
   const titles = state.week != null && state.week === titleWeek();
-  $("#poLink").hidden = !playoffPhase();
-  $("#poLink").setAttribute("aria-current", state.view === "playoff" ? "page" : "false");
-  if (state.view === "playoff") { document.title = "The Playoff · Gameday Stakes"; $("#natLink").setAttribute("aria-current", "false"); $("#gear").hidden = true; return renderPlayoff(); }
+  $("#phaseSeg").hidden = !(playoffPhase() || state.phase === "playoffs");
+  for (const b of $("#phaseSeg").querySelectorAll("button")) b.setAttribute("aria-pressed", b.dataset.phase === (state.phase || "season"));
+  $("#gear").hidden = !state.team;
+  if (state.view === "playoff") { document.title = "The Playoff · Gameday Stakes"; return renderPlayoff(); }
   document.title = titles ? "Title Weekend · Gameday Stakes" : state.view === "around" ? "Around the country · Gameday Stakes" : "Gameday Stakes";
-  $("#natLink").setAttribute("aria-current", state.view === "around" ? "page" : "false");
-  $("#gear").hidden = state.view !== "team";
   // Title weekend is the title games' week, for a team or for the whole country.
   if (titles) return renderTitles();
   if (state.view === "around") return renderAround();
@@ -1222,12 +1233,7 @@ function weekChips() {
   return weeks.map((w) => {
     const tip = w === tw ? `Title weekend: every conference championship${w === DATA.week ? " (this week)" : ""}` : w === DATA.week ? "This week" : "";
     return `<button data-week="${w}" class="wk${w === tw ? " twk" : ""}${w === DATA.week ? " now" : ""}" aria-pressed="${w === state.week}"${tip ? ` title="${tip}"` : ""}>${w === tw ? "Titles" : w}</button>`;
-  }).join("") + (playoffPhase() ? (() => {
-    // A team's page: its postseason stop, the bowl it's in or the playoff (both on the playoff page).
-    const me = state.view === "team" ? state.team : null;
-    const bowl = me && !seedsNow().some((x) => x.id === me) && bowlsNow().some((g) => g.home.id === me || g.away.id === me);
-    return `<a class="wk twk" href="#playoff" title="${bowl ? "Its bowl game, on the playoff page" : "The College Football Playoff bracket"}" style="display:inline-grid;place-items:center;text-decoration:none">${bowl ? "Bowl" : "Playoff"}</a>`;
-  })() : "");
+  }).join("");
 }
 const tday = (t) => new Date(t.timeValid === false ? new Date(t.date).getTime() - 5 * 3600e3 : t.date)
   .toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric", ...(t.timeValid === false ? { timeZone: "UTC" } : {}) });
@@ -1798,7 +1804,7 @@ function poTags(B, me) {
 /** The panel over the bracket for the team you picked: in, its seed, next game and (projecting)
  * its odds at each step of a run to the title; out, its bowl game and its stake in the bracket. */
 function poYours(B, me) {
-  if (!me) return `<p class="po-status">Pick a team to see your stake in the bracket: your team's path, or, if it's out, its bowl game and who to root for.</p>`;
+  if (!me) return `<p class="po-status">Switch <b>Everyone</b> at the top to a team to see its stake in the bracket: its path, or, if it's out, its bowl game and who to root for.</p>`;
   const color = esc(safeColor(T(me).color)), n = esc(short(me));
   const box = (body) => `<div class="yours" style="--you:${color}"><div class="top">${logo(me, "lg")}<div>${body}</div></div></div>`;
   const seed = [...B.bySeed].find(([, id]) => id === me);
@@ -1875,7 +1881,7 @@ function renderPlayoff() {
   const yours = poYours(B, me);
   $("#hero").innerHTML = `<div class="twh"><span class="eyebrow">${esc(DATA.season)} season · College Football Playoff</span>
     <div class="row"><h1>The Playoff</h1></div>${playoffStatus(B)}${yours}
-    <p class="po-status">Tap any matchup for the details. <a href="#around">Title weekend</a> and the rest of the season are still in the week selector.</p></div>`;
+    <p class="po-status">Tap any matchup for the details. Every week of the season, title weekend included, is under Regular Season.</p></div>`;
   const champ = B.champ ? `<div class="po-champ${B.champ.picked ? " picked" : ""}">${poLogo(B.champ.id)}<span><span class="s">${!B.champ.picked ? "National champion" : poMode() === "team" && B.champ.id === me ? `If ${esc(short(me))} wins it all` : "If the favorites win"}</span><b>${esc(poName(B.champ.id))}</b></span></div>` : "";
   $("#live").innerHTML = `<h2>The bracket ${segHTML(me)}</h2>${champ}<div class="pbk-wrap"><div class="pbk-h" aria-hidden="true"><span>First round</span><span>Quarterfinals</span><span>Semifinals</span><span>Championship</span></div><div class="pbk">${cells}</div></div>${poNote(me)}`;
   const sched = B.all.filter((m) => m.game).sort((a, b) => a.game.date.localeCompare(b.game.date));
@@ -1948,12 +1954,32 @@ $("#mu").addEventListener("click", (e) => { if (e.target === $("#mu")) $("#mu").
 $("#mu").addEventListener("click", (e) => { if (e.target.closest && e.target.closest("a.tlink")) $("#mu").close(); });
 $("#mu").addEventListener("close", () => { delete $("#mu").dataset.key; });
 
-function showPlayoff() {
-  state.view = "playoff";
+// ---- where you are: when (state.phase: "season" or "playoffs") and who (state.team, or null for
+// everyone). Each pair is one page with one address: #around (and its filters) or a team's #UTAH
+// in the season; #playoffs or #playoffs/UTAH after it. Picking a team never changes the phase.
+const teamHash = (id) => (id && T(id).abbr ? encodeURIComponent(T(id).abbr) : "");
+const hashFor = (phase, team) => (phase === "playoffs" ? "#playoffs" + (teamHash(team) ? "/" + teamHash(team) : "") : teamHash(team) ? "#" + teamHash(team) : aroundHash(state.filter));
+function go(phase, team, how = "push") {
+  team = team && IX.teams.has(team) ? team : null;
+  if (demo && phase === "season" && team && team !== state.team) { state.phase = phase; state.team = team; state.view = "team"; return boot(); } // the demo's Saturday is built around the team
+  const changed = phase !== state.phase || team !== state.team;
+  state.phase = phase;
+  state.team = team;
+  state.view = phase === "playoffs" ? "playoff" : team ? "team" : "around";
+  store.set("team", team);
+  if (team) store.set("recent", [team, ...store.get("recent", []).filter((x) => x !== team)].slice(0, RECENT_MAX));
+  if (changed) state.open.clear();
+  const h = hashFor(phase, team);
+  if (how !== "none" && location.hash !== h) history[how === "push" ? "pushState" : "replaceState"](null, "", location.search + h);
   renderPicker();
+  if (team) renderTune();
   render();
-  loadPlayoff().then((changed) => { if (changed && state.view === "playoff") redraw(); });
+  if (phase === "playoffs") loadPlayoff().then((c) => { if (c && state.view === "playoff") redraw(); });
 }
+$("#phaseSeg").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-phase]");
+  if (b && b.dataset.phase !== state.phase) { go(b.dataset.phase, state.team); scrollTo(0, 0); }
+});
 
 document.addEventListener("click", (e) => {
   const b = e.target.closest && e.target.closest("[data-proj]");
@@ -1961,30 +1987,25 @@ document.addEventListener("click", (e) => {
 });
 
 function renderPicker() {
-  const team = state.view === "team" || state.view === "playoff" ? poMe() : null, t = T(team);
-  $("#pickLogo").innerHTML = team ? logo(team, "sm") : "";
-  $("#pickName").textContent = (team && (t.short || t.name)) || "Pick your team";
+  const team = poMe(), t = T(team);
+  $("#pickLogo").innerHTML = team ? logo(team, "sm") : `<span class="globe" aria-hidden="true">🌎</span>`;
+  $("#pickName").textContent = (team && (t.short || t.name)) || "Everyone";
 }
 
-/** The page the address asks for: { view: "around", filter } from #around or #around/<filter>,
- * { view: "team", team } from #<abbreviation>, else null. */
+/** The page the address asks for, { phase, team, filter, titles }: #around or #around/<filter>
+ * (the season, everyone), a team's #<abbreviation> (the season, that team), #playoffs or
+ * #playoffs/<abbreviation>; else null. Old links still land: #title-weekend, #playoff. */
 function routeOf(ix, d) {
   const h = decodeURIComponent(location.hash.slice(1));
-  if (h === "title-weekend") return { view: "around", filter: "all", titles: true }; // old links
-  if (h === "playoff") return { view: "playoff" };
+  if (h === "title-weekend") return { phase: "season", team: null, filter: "all", titles: true };
+  if (h === "playoff" || h === "playoffs") return { phase: "playoffs", team: null };
+  if (h.startsWith("playoffs/")) return { phase: "playoffs", team: ix.byAbbr.get(h.slice(9)) || null };
   if (h === "around" || h.startsWith("around/")) {
     const slug = h.slice(7);
-    return { view: "around", filter: !slug ? "all" : slug === "top25" ? "top25" : Object.keys(d.confs).find((c) => confSlug(c) === slug) || "all" };
+    return { phase: "season", team: null, filter: !slug ? "all" : slug === "top25" ? "top25" : Object.keys(d.confs).find((c) => confSlug(c) === slug) || "all" };
   }
   const id = ix.byAbbr.get(h);
-  return id ? { view: "team", team: id } : null;
-}
-
-function showAround(filter) {
-  state.view = "around";
-  state.filter = filter || "all";
-  renderPicker();
-  render();
+  return id ? { phase: "season", team: id } : null;
 }
 
 // Team picker: search by team, abbreviation or conference; the teams picked most recently come
@@ -2016,10 +2037,16 @@ function renderPickList() {
   const opt = (t) => `<div class="opt${t.id === state.team ? " current" : ""}" role="option" id="opt-${esc(t.id)}" data-id="${esc(t.id)}" aria-selected="false">
     ${logo(t.id)}<span class="nm2">${t.rank ? `<span class="muted small">${esc(t.rank)}</span> ` : ""}${esc(t.short)}</span><span class="meta2">${esc(confName(t.conf))}</span></div>`;
   let html = "", ids = [];
+  // Everyone first: the whole country's games in the season, the whole bracket in the playoffs.
+  const f = fold(q);
+  if (!q || "everyone".startsWith(f) || "all games".startsWith(f) || "around the country".startsWith(f)) {
+    html += `<div class="opt all${!state.team ? " current" : ""}" role="option" id="opt-all" data-id="" aria-selected="false"><span class="globe" aria-hidden="true">🌎</span><span class="nm2">Everyone</span><span class="meta2">${state.phase === "playoffs" ? "The whole bracket" : "Around the country"}</span></div>`;
+    ids.push("");
+  }
   const matches = pickerMatches(q);
   if (matches) {
-    ids = matches.map((t) => t.id);
-    html = matches.length ? matches.map(opt).join("") : `<div class="opt-none">No team matches “${esc(q)}”.</div>`;
+    ids.push(...matches.map((t) => t.id));
+    html += matches.length ? matches.map(opt).join("") : ids.length ? "" : `<div class="opt-none">No team matches “${esc(q)}”.</div>`;
   } else {
     const recent = recentTeams();
     if (recent.length) {
@@ -2036,7 +2063,7 @@ function renderPickList() {
   }
   $("#pickList").innerHTML = html;
   picker.ids = ids;
-  setActive(q ? 0 : Math.max(0, ids.indexOf(state.team)));
+  setActive(q ? 0 : Math.max(0, ids.indexOf(state.team || "")));
 }
 
 function setActive(i) {
@@ -2065,17 +2092,11 @@ function closePicker(focusButton) {
   $("#pickQ").value = "";
   if (focusButton || inside) $("#pickBtn").focus();
 }
+// Picking changes who, never when: everyone ("") or a team, in the part of the season you're in.
 function choose(id) {
   closePicker(true);
-  // On the playoff page a team is a lens, not a destination: the bracket re-centers on it.
-  if (id && state.view === "playoff" && !demo) {
-    state.team = id;
-    store.set("team", id);
-    store.set("recent", [id, ...store.get("recent", []).filter((x) => x !== id)].slice(0, RECENT_MAX));
-    renderPicker(); renderTune(); render();
-    return;
-  }
-  if (id && (id !== state.team || state.view !== "team")) pickTeam(id);
+  if (id == null) return;
+  if ((id || null) !== state.team) { go(state.phase || "season", id || null); scrollTo(0, 0); }
 }
 function renderTune() {
   const mine = rivalsFor(state.team);
@@ -2088,20 +2109,6 @@ function renderTune() {
     <input type="range" id="w-${s.key}" data-w="${s.key}" min="0" max="2" step="0.1" value="${W[s.key]}"><span class="small">${W[s.key].toFixed(1)}</span>`).join("");
 }
 
-function setTeam(tid) {
-  const from = state.view;
-  state.view = "team";
-  state.team = tid;
-  state.open.clear();
-  store.set("team", tid);
-  store.set("recent", [tid, ...store.get("recent", []).filter((x) => x !== tid)].slice(0, RECENT_MAX));
-  const t = T(tid), hash = "#" + encodeURIComponent(t.abbr || "");
-  // From the national page, a new history entry, so Back returns to it.
-  if (t.abbr && location.hash !== hash) history[from === "around" ? "pushState" : "replaceState"](null, "", location.search + hash);
-  renderPicker();
-  renderTune();
-  render();
-}
 
 // Demo: a made-up Saturday built around the picked team, to see the game-day layout. Its own
 // game is live and close; its top-rated games are under way (one with the underdog leading late);
@@ -2190,10 +2197,7 @@ async function boot(opts = {}) {
   const route = routeOf(pre, d);
   const saved = store.get("team", null);
   const team = (state.team && pre.teams.has(state.team) && state.team) || (route && route.team) || (pre.teams.has(saved) ? saved : null);
-  if (!state.view) {
-    state.view = route ? route.view : team ? "team" : "around";
-    if (route && route.filter) state.filter = route.filter;
-  }
+  if (!state.phase && route && route.filter) state.filter = route.filter;
   if (d.preview) demoAllowed = true; // a preview copy of the data (never the deployed one) allows the demo too
   // The demo builds its Saturday around a team: the picked one, else the top-ranked.
   if (demo) demoLive(d, rv, team || [...d.teams].filter((t) => t.rank).sort((a, b) => a.rank - b.rank).concat(d.teams.filter((t) => t.pickable))[0].id);
@@ -2210,14 +2214,13 @@ async function boot(opts = {}) {
     Team names and logos belong to their schools and conferences. Not affiliated with the NCAA, ESPN or any conference.
     ${demoAllowed ? `<div style="margin-top:8px"><button class="btn" id="demoToggle">${demo ? "Back to the real schedule" : "Preview game day (fake scores)"}</button></div>` : ""}`;
   if (opts.refresh) { redraw(); return; }
-  const first = !feed.booted; feed.booted = true;
-  // Playoff season lands on the bracket, unless the address asks for something else.
-  if (state.view === "playoff" || (!route && first && playoffPhase())) { state.team = team; if (team) renderTune(); return showPlayoff(); }
-  if (state.view === "team" && team) return setTeam(team);
-  state.view = "around";
-  state.team = team;
-  if (team) renderTune();
-  showAround(state.filter);
+  // Where to land: the address; else the part of the season it is now (the playoffs once the
+  // title games are played), through the team this browser picked last, or everyone's.
+  if (!state.phase) {
+    if (route) return go(route.phase, route.team, "none");
+    return go(playoffPhase() ? "playoffs" : "season", pre.teams.has(saved) ? saved : null, "replace");
+  }
+  go(state.phase, state.team, "none"); // the demo toggled, or built around a new team
 }
 
 // ---- live updates --------------------------------------------------------------------------
@@ -2311,7 +2314,6 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) tick
 addEventListener("resize", () => { clearTimeout(feed.resize); feed.resize = setTimeout(tickers, 200); });
 feed.timer = setInterval(tick, LIVE_MS);
 
-const pickTeam = (id) => { if (demo) { state.team = id; state.view = "team"; boot(); } else setTeam(id); };
 $("#pickBtn").addEventListener("click", () => ($("#pickPop").hidden ? openPicker() : closePicker(false)));
 $("#pickQ").addEventListener("input", renderPickList);
 $("#pickQ").addEventListener("keydown", (e) => {
@@ -2333,14 +2335,15 @@ $("#foot").addEventListener("click", (e) => {
   demo = !demo;
   boot().then(() => scrollTo(0, 0));
 });
-// The address picks the page: a team's link (#BYU), or the national page and its filter (#around/sec).
+// The address picks the page (links, Back and Forward): see routeOf.
 window.addEventListener("hashchange", () => {
   if (!IX) return;
   const r = routeOf(IX, DATA);
-  if (r && r.titles && titleWeek() != null) state.week = titleWeek();
-  if (r && r.view === "playoff") { showPlayoff(); scrollTo(0, 0); }
-  else if (r && r.view === "around") { state.open.clear(); showAround(r.filter); scrollTo(0, 0); }
-  else if (r && (r.team !== state.team || state.view !== "team")) { pickTeam(r.team); scrollTo(0, 0); }
+  if (!r) return;
+  if (r.titles && titleWeek() != null) state.week = titleWeek();
+  const moved = r.phase !== state.phase || r.team !== state.team || (r.filter && r.filter !== state.filter);
+  if (r.filter) state.filter = r.filter;
+  if (moved || r.titles) { state.open.clear(); go(r.phase, r.team, "none"); scrollTo(0, 0); }
 });
 document.addEventListener("click", (e) => {
   const a = e.target.closest && e.target.closest('a[href^="#tw-"]');
