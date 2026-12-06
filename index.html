@@ -2170,8 +2170,7 @@ function homerHTML(m) {
   const side = (id) => `<button data-homer="${esc(id)}" aria-pressed="${id === us}">${poLogo(id)}${esc(abbrOf(id))}</button>`;
   return `<div class="homer" style="--team:${esc(safeColor(T(us).color))}">
     <div class="hm-h"><h4>Why ${esc(short(us))} wins</h4><span class="seg" role="group" aria-label="Make the case for">${side(m.top.id)}${side(m.bot.id)}</span></div>
-    ${chain}${pts.length ? `<ul class="hm-pts">${pts.map((p) => `<li>${p}</li>`).join("")}</ul>` : ""}
-    <p class="note">The homer's case: every result is real; which ones get quoted is not. ${esc(h.rebuttal.note || "")}</p></div>`;
+    ${chain}${pts.length ? `<ul class="hm-pts">${pts.map((p) => `<li>${p}</li>`).join("")}</ul>` : ""}</div>`;
 }
 document.addEventListener("click", (e) => {
   const b = e.target.closest && e.target.closest("[data-homer]");

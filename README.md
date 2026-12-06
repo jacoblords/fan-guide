@@ -126,7 +126,7 @@ Under the last five, **Why <team> wins** is the homer's case for one side: cfb-k
 `data.json`. It shows the shortest chain of wins from that team to the other as a ladder, one
 win a line (BYU beat ND, ND beat WIS, …, OSU beat IU), then up to six one-sided facts: common opponents, the
 splits and rankings where it looks better, and the excuses for its losses. Every result is real;
-which ones get quoted is not, and the section says so. It argues for your team when it's in the
+which ones get quoted is not. It argues for your team when it's in the
 game, else your pick (in Picks), else the underdog; the two-logo switch argues the other side.
 
 **Your team is a lens, not a destination.** Its path through the bracket, the lines into every game
