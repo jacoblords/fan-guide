@@ -104,7 +104,7 @@ game whose teams aren't set yet doesn't count (its champion isn't known), and th
 
 Once every title game is final (or the committee's seeds are out), the site lands on Playoffs: the
 12-team bracket at `#playoffs`. Every week of the season, title weekend included, stays under
-Regular Season. On screens 1360px and wider the bracket is mirrored the way the CFP draws it: the
+Regular Season. On screens 1440px and wider the bracket is mirrored the way the CFP draws it: the
 Orange Bowl half on the left, the Sugar Bowl half on the right, the title game and a trophy in the
 middle (it spreads past the page column, up to 1600px, to fit seven columns). Narrower screens draw
 it round by round, left to right: each first-round game (seeds 5-8 host 12-9) runs to the
@@ -125,7 +125,7 @@ it plays or is projected to, is drawn in its color. Picking a team in Playoffs k
 bracket and re-centers it (`#playoffs/UTAH`); the team's regular season is a click on Regular Season. With no team picked the
 bracket is just the bracket. A team in the field gets its seed and next game, its games outlined
 in the bracket. A team that's out gets its bowl game, and tags in the
-bracket mark its rivals (root against them), the teams it played and its conference's teams.
+bracket mark its rivals (root against them) and its conference's teams.
 
 `data.json` carries the playoff from title weekend on (`playoff`: the committee's seeds from ESPN's
 "College Football Playoff Seedings" ranking, and the games from the postseason scoreboard with

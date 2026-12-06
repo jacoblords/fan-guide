@@ -380,10 +380,10 @@
   .pbk .cn.on { --w: 3.5px; border-color: var(--path); z-index: 1; }
   /* Wide screens: the two halves face each other across the title game, the Orange Bowl half on the
      left and the Sugar Bowl half on the right, the way the CFP draws it. */
-  @media (min-width: 1360px) {
+  @media (min-width: 1440px) {
     /* Seven columns need more room than the page column: the bracket spreads to the window, up to 1600px. */
     .pbk-wrap { position: relative; left: 50%; width: min(calc(100vw - 64px), 1600px); transform: translateX(-50%); }
-    .pbk-h, .pbk { --g: 22px; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.25fr) repeat(3, minmax(0, 1fr)); min-width: 0; }
+    .pbk-h, .pbk { --g: 18px; grid-template-columns: repeat(7, minmax(0, 1fr)); min-width: 0; }
     .pbk-h .lin { display: none; } .pbk-h .mir { display: block; }
     .pbk-h .mir.c { text-align: center; }
     .pbk { grid-template-rows: repeat(4, minmax(52px, 1fr)); }
@@ -397,12 +397,12 @@
     .p-final .cn.b { left: auto; right: calc(-1 * var(--g)); top: 50%; height: 0; width: var(--g); border-width: var(--w) 0 0; border-radius: 0; margin-top: calc(-1 * var(--w) / 2); }
     .p-final .cn.in { display: none; }
     .pbk .tro { display: block; position: absolute; bottom: 100%; left: 0; right: 0; margin-bottom: 10px; text-align: center; font-size: 46px; line-height: 1; filter: drop-shadow(0 4px 10px rgb(211 165 42 / 0.45)); }
-    .pbk .mt { font-size: 16px; gap: 6px; grid-template-columns: 26px minmax(0, 1fr) auto auto; }
-    .pbk .mt .disc { width: 26px; height: 26px; } .pbk .mt .disc .logo { width: 18px; height: 18px; }
+    .pbk .mt { font-size: 15.5px; gap: 5px; grid-template-columns: 22px minmax(0, 1fr) auto; }
+    .pbk .mt .disc { width: 22px; height: 22px; } .pbk .mt .disc .logo { width: 16px; height: 16px; }
     .pbk .mt .sc { font-size: 19px; }
-    .pbk .mu { padding: 8px 9px 7px; }
+    .pbk .mu { padding: 8px 8px 7px; }
     .pbk .mu .mh, .pbk .mu .mf { font-size: 11px; }
-    .pbk .mt .pk { font-size: 11px; padding: 1px 5px; margin-left: 2px; }
+    .pbk .mt .pk { font-size: 10.5px; padding: 1px 4px; margin-left: 2px; }
   }
   /* Each card is a small poster, after the title-game cards: split on a slant into its two
      teams' colors, each team on its own (grey for a side still to come), logos on white discs, names in the display face. */
@@ -418,7 +418,7 @@
   .mu .mf.live { color: #fff; font-weight: 650; }
   .mu .crown { justify-self: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: #fff; color: #141820; border-radius: 999px; padding: 1px 10px; font: 700 12px/18px var(--display); text-transform: uppercase; letter-spacing: 0.06em; box-shadow: 0 2px 6px rgb(0 0 0 / 0.2); }
   .mu .crown::before { content: "♛ "; color: #c8961a; }
-  .mt { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto auto; gap: 8px; align-items: center; font-family: var(--display); font-size: 19px; line-height: 1.05; font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em; min-height: 30px; text-shadow: 0 1px 2px rgb(0 0 0 / 0.35); }
+  .mt { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 8px; align-items: center; font-family: var(--display); font-size: 19px; line-height: 1.05; font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em; min-height: 30px; text-shadow: 0 1px 2px rgb(0 0 0 / 0.35); }
   .mt .disc { width: 30px; height: 30px; border-radius: 50%; background: #fff; display: grid; place-items: center; box-shadow: 0 2px 6px rgb(0 0 0 / 0.25); }
   .mt .disc .logo { width: 21px; height: 21px; object-fit: contain; }
   .mt .disc img.logo-light { display: block; } .mt .disc img.logo-dark { display: none; }
@@ -439,12 +439,14 @@
   .mt.you .nm { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
   .mt .pk { font: 700 12px var(--body); text-shadow: none; background: rgb(0 0 0 / 0.28); border-radius: 999px; padding: 1px 6px; margin-left: 4px; vertical-align: 3px; }
   .mt .pk.low { background: rgb(255 255 255 / 0.9); color: #b8322a; }
-  @media (max-width: 620px) { .mt { font-size: 16px; gap: 6px; grid-template-columns: 26px minmax(0, 1fr) auto auto; } .mt .disc { width: 26px; height: 26px; } .mt .disc .logo { width: 18px; height: 18px; } .mt .sc { font-size: 19px; } }
-  .mt .tg { font: 700 10px/14px var(--body); text-transform: uppercase; letter-spacing: 0.04em; text-shadow: none; color: #141820; background: rgb(255 255 255 / 0.9); border-radius: 4px; padding: 0 4px; }
+  /* Phones scroll the bracket sideways anyway, so its columns can be wide enough for every name. */
+  @media (max-width: 620px) { .pbk-h, .pbk { min-width: 900px; } .mt .pk { font-size: 10.5px; padding: 1px 4px; } .mt { font-size: 16px; gap: 6px; grid-template-columns: 26px minmax(0, 1fr) auto; } .mt .disc { width: 26px; height: 26px; } .mt .disc .logo { width: 18px; height: 18px; } .mt .sc { font-size: 19px; } }
+  /* A tag rides in the score cell, so it costs the name no extra column. */
+  .mt .sc { white-space: nowrap; }
+  .mt .tg { display: inline-block; vertical-align: 3px; margin-right: 4px; font: 700 10px/14px var(--body); text-transform: uppercase; letter-spacing: 0.04em; text-shadow: none; color: #141820; background: rgb(255 255 255 / 0.9); border-radius: 4px; padding: 0 4px; }
   .mt .tg.rv { color: #b8322a; }
   .mt .tg img { width: 14px; height: 14px; display: block; }
   .mt .tg.cf { padding: 1px; }
-  .mt:not(:has(.tg)) .sc { grid-column: 3 / -1; }
   .yours .steps { margin: 4px 0 0; padding: 0; list-style: none; display: grid; gap: 3px; font-size: 14px; }
   .yours .steps .p { font-weight: 700; font-variant-numeric: tabular-nums; }
   .yours .hint { font-size: 13.5px; color: var(--muted); margin: 0; }
@@ -1836,7 +1838,7 @@ function muRow(m, s, which) {
   const sc = g && (g.state === "in" || fin) && sd && sd.score != null ? sd.score : "";
   const pk = !fin && m.pick && m.pick.id === s.id ? `<span class="pk${m.pick.p < 0.5 ? " low" : ""}">${FanScore.pct(m.pick.p)}</span>` : "";
   const out = !fin && m.pick && m.pick.id !== s.id;
-  return `<span class="mt${lost || out ? " lost" : ""}${s.proj ? " proj" : ""}${s.picked ? " picked" : ""}${s.id === me ? " you" : ""}" ><span class="disc">${poLogo(s.id)}</span><span class="nm">${s.seed ? `<span class="n">${s.seed}</span>` : ""}${esc(poName(s.id))}${g ? ball(chartGame(g), s.id) : ""}</span>${PO_TAGS.get(s.id) || ""}<span class="sc">${esc(sc)}${pk}</span></span>`;
+  return `<span class="mt${lost || out ? " lost" : ""}${s.proj ? " proj" : ""}${s.picked ? " picked" : ""}${s.id === me ? " you" : ""}" ><span class="disc">${poLogo(s.id)}</span><span class="nm">${s.seed ? `<span class="n">${s.seed}</span>` : ""}${esc(poName(s.id))}${g ? ball(chartGame(g), s.id) : ""}</span><span class="sc">${PO_TAGS.get(s.id) || ""}${esc(sc)}${pk}</span></span>`;
 }
 function muHTML(m) {
   const g = m.game, me = poMe();
@@ -1861,16 +1863,15 @@ function playoffStatus(B) {
   return `<p class="po-status"><b>Projected until the committee announces the seeds</b> (marked *): the field if the rankings hold, five highest-ranked champions plus the next seven, seeded by ranking.</p>`;
 }
 
-// Your stake in the bracket, as small tags on its rows: your rivals (root against them), teams you
-// played (bragging rights, and the losses look better), and your conference's teams.
+// Your stake in the bracket, as small tags on its rows: your rivals (root against them) and your
+// conference's teams.
 function poTags(B, me) {
   const out = new Map();
   if (!me) return out;
-  const rv = new Set(rivalsFor(me)), met = new Set((IX.played.get(me) || []).map((g) => (g.home === me ? g.away : g.home)));
+  const rv = new Set(rivalsFor(me));
   for (const id of B.bySeed.values()) {
     if (id === me) continue;
     if (rv.has(id)) out.set(id, `<span class="tg rv" title="Your rival">rival</span>`);
-    else if (met.has(id)) out.set(id, `<span class="tg" title="${esc(short(me))} played them">played</span>`);
     else if (T(id).conf && T(id).conf === T(me).conf) out.set(id, `<span class="tg cf" title="${esc(confName(T(me).conf))}, like ${esc(short(me))}">${confLogo(T(me).conf) || esc(confName(T(me).conf))}</span>`);
   }
   return out;
