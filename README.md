@@ -86,6 +86,22 @@ It's an estimate, like every ranking effect here: it knows the current poll, how
 usually moves a team, and nothing about how the committee will weigh a title-game loss. A title
 game whose teams aren't set yet doesn't count (its champion isn't known), and the page says so.
 
+## The playoff
+
+Once every title game is final (or the committee's seeds are out), the site lands on the 12-team
+bracket at `#playoff`; the header and the week selector link to it, and every week stays a click
+away. The bracket is drawn round by round: each first-round game (seeds 5-8 host 12-9) runs to the
+bye seed it meets in the quarterfinals, and the halves (1/8/9 with 4/5/12, 2/7/10 with 3/6/11)
+meet in the semifinals. Tapping any matchup opens it: when and where, each team's seed, record
+and title, who the winner plays next, and the tale of the tape.
+
+Seeds and games come from ESPN directly, not from `data.json`: its "College Football Playoff
+Seedings" ranking and the postseason scoreboard, polled every 30 seconds while the page is open,
+so seeds appear as ESPN posts them during the selection show. A seed not out yet is filled from the
+title-weekend projection and marked. **Project winners** (off by default) fills out the rest of the
+bracket with ESPN FPI favorites, the higher seed at home in the first round; finished games always
+use the real result.
+
 ## The page
 
 One page, with detail on demand, for both the casual fan and the die-hard. It's laid out like
