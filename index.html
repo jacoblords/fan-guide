@@ -365,22 +365,31 @@
   .pbk .sl.r2::before { content: ""; position: absolute; left: -30px; width: 30px; top: 50%; border-top: 1.5px solid var(--line); }
   .pbk .sl.r3::before, .pbk .sl.r4::before { content: ""; position: absolute; left: -30px; width: 15px; top: 25%; bottom: 25%; border: 1.5px solid var(--line); border-left: 0; border-radius: 0 7px 7px 0; }
   .pbk .sl.r3::after, .pbk .sl.r4::after { content: ""; position: absolute; left: -15px; width: 15px; top: 50%; border-top: 1.5px solid var(--line); }
-  .mu { display: grid; gap: 3px; text-align: left; font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 7px 9px 6px; cursor: pointer; }
-  .mu:hover, .mu:focus-visible { border-color: var(--muted); box-shadow: 0 2px 10px rgb(0 0 0 / 0.08); }
+  /* Each card wears its two teams' colors across the top (the winner's alone once it's played). */
+  .mu { position: relative; display: grid; gap: 4px; text-align: left; font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 11px 9px 7px; cursor: pointer; overflow: hidden; box-shadow: 0 1px 2px rgb(0 0 0 / 0.05); transition: transform 0.12s, box-shadow 0.12s; }
+  .mu::before { content: ""; position: absolute; inset: 0 0 auto; height: 4px; background: linear-gradient(90deg, var(--c1) 0 50%, var(--c2) 50% 100%); }
+  .mu:hover, .mu:focus-visible { border-color: var(--muted); box-shadow: 0 6px 18px rgb(0 0 0 / 0.12); transform: translateY(-1px); }
   .mu.live { border-color: var(--live); }
   .mu.me { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
   .mu .mh, .mu .mf { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .mu .mh { font-family: var(--display); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; font-size: 12px; }
   .mu .mf.live { color: var(--live); font-weight: 650; }
-  .mt { display: grid; grid-template-columns: 1.5em 20px minmax(0, 1fr) auto; gap: 6px; align-items: center; font-size: 14px; font-weight: 600; min-height: 22px; }
-  .mt .n { font-family: var(--display); font-weight: 700; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+  /* A team row: its color as a stripe and a wash, the logo up front, the name in the display face. */
+  .mt { display: grid; grid-template-columns: 1.6em 24px minmax(0, 1fr) auto; gap: 7px; align-items: center; font-family: var(--display); font-size: 17px; font-weight: 700; letter-spacing: 0.02em; min-height: 30px; padding: 2px 8px 2px 6px; border-radius: 7px;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--tc) 22%, var(--card)), color-mix(in srgb, var(--tc) 4%, var(--card)) 85%); box-shadow: inset 4px 0 0 var(--tc); }
+  .mt .n { justify-self: end; min-width: 1.35em; text-align: center; font-size: 12px; line-height: 18px; border-radius: 5px; background: var(--ink); color: var(--card); font-variant-numeric: tabular-nums; }
+  .mt .n:empty { background: none; }
   .mt .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .mt .sc { font-variant-numeric: tabular-nums; font-weight: 700; }
-  .mt.lost { color: var(--muted); font-weight: 500; }
-  .mt.tbd .nm { color: var(--muted); font-weight: 500; font-size: 12.5px; }
+  .mt .sc { font-variant-numeric: tabular-nums; font-weight: 700; font-size: 19px; }
+  .mt.lost { color: var(--muted); font-weight: 500; background: none; box-shadow: inset 4px 0 0 var(--line); }
+  .mt.lost .logo { filter: grayscale(1); opacity: 0.6; }
+  .mt.lost .n { background: var(--line); color: var(--muted); }
+  .mt.tbd { background: none; box-shadow: none; border: 1.5px dashed var(--line); padding-block: 1px; }
+  .mt.tbd .nm { color: var(--muted); font-family: var(--body); font-weight: 500; font-size: 12.5px; letter-spacing: 0; }
   .mt.proj .n::after { content: "*"; }
-  .mt .logo { width: 20px; height: 20px; }
-  .mt { grid-template-columns: 1.5em 20px minmax(0, 1fr) auto auto; }
+  .mt .logo { width: 24px; height: 24px; object-fit: contain; }
+  @media (max-width: 620px) { .mt { font-size: 15px; gap: 5px; padding-right: 6px; } .mt .logo { width: 20px; height: 20px; } .mt .sc { font-size: 16px; } }
+  .mt { grid-template-columns: 1.6em 24px minmax(0, 1fr) auto auto; }
   .mt .tg { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 3px; line-height: 14px; }
   .mt .tg.rv { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 50%, transparent); }
   .mt .tg img { width: 14px; height: 14px; display: block; }
@@ -413,7 +422,10 @@
   .po-champ b { font-size: 17px; }
   .po-champ.picked b { font-style: italic; }
   .mt.you .nm { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; }
-  .pbk .sl.r4 .mu { border-width: 2px; border-color: var(--ink); }
+  /* The title game: night-black with a gold rim, whatever the theme. */
+  .pbk .sl.r4 .mu { --card: #12151c; --ink: #f4f1e8; --muted: #a9adb8; --line: #3a3f4b; color: var(--ink); background: radial-gradient(120% 90% at 50% 0%, #2a2414, #12151c 70%); border: 2px solid #d3a52a; box-shadow: 0 6px 22px rgb(211 165 42 / 0.25); }
+  .pbk .sl.r4 .mu .mh { color: #e8c35a; }
+  .pbk .sl.r4 .mu img.logo-light { display: none; } .pbk .sl.r4 .mu img.logo-dark { display: inline; }
   .po-sched { display: grid; gap: 6px; }
   .po-sched .row { display: grid; grid-template-columns: 9.5em minmax(0, 1fr); gap: 10px; align-items: center; font-size: 14px; }
   .po-sched .row .d { color: var(--muted); font-size: 13px; }
@@ -1759,6 +1771,8 @@ const muName = (m) => (m.game && m.game.bowl && m.round !== 4 ? `${m.game.bowl}`
 const feedName = (m) => (m.round === 1 ? `${m.top.cands.concat(m.bot.cands).filter(Boolean).map((id) => esc(poName(id))).join("–")} winner`
   : m.game && m.game.bowl ? `${esc(m.game.bowl)} winner` : m.round === 2 && m.top.seed ? `${m.top.seed} v ${17 - m.top.seed - 8}/${17 - (9 - m.top.seed)} winner` : `${esc(m.label)} winner`);
 
+// A team's color for the bracket, or the line color for a slot still to be decided.
+const poColor = (id) => (id && IX.teams.has(id) && T(id).color ? safeColor(T(id).color) : "var(--line)");
 function muRow(m, s, which) {
   const g = m.game, me = poMe(), sd = sideOf(g, s.id);
   const fin = g && g.done, lost = fin && sd && !sd.winner;
@@ -1770,7 +1784,7 @@ function muRow(m, s, which) {
   const sc = g && (g.state === "in" || fin) && sd && sd.score != null ? sd.score : "";
   const pk = !fin && m.pick && m.pick.id === s.id ? `<span class="pk${m.pick.p < 0.5 ? " low" : ""}">${FanScore.pct(m.pick.p)}</span>` : "";
   const out = !fin && m.pick && m.pick.id !== s.id;
-  return `<span class="mt${lost || out ? " lost" : ""}${s.proj ? " proj" : ""}${s.picked ? " picked" : ""}${s.id === me ? " you" : ""}"><span class="n">${s.seed || ""}</span>${poLogo(s.id)}<span class="nm">${esc(poName(s.id))}${g ? ball(chartGame(g), s.id) : ""}</span>${PO_TAGS.get(s.id) || ""}<span class="sc">${esc(sc)}${pk}</span></span>`;
+  return `<span class="mt${lost || out ? " lost" : ""}${s.proj ? " proj" : ""}${s.picked ? " picked" : ""}${s.id === me ? " you" : ""}" style="--tc:${poColor(s.id)}"><span class="n">${s.seed || ""}</span>${poLogo(s.id)}<span class="nm">${esc(poName(s.id))}${g ? ball(chartGame(g), s.id) : ""}</span>${PO_TAGS.get(s.id) || ""}<span class="sc">${esc(sc)}${pk}</span></span>`;
 }
 function muHTML(m) {
   const g = m.game, me = poMe();
@@ -1780,7 +1794,9 @@ function muHTML(m) {
   const md = (d) => d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
   const range = rg && rg.length ? (md(rg[0]) === md(rg[rg.length - 1]) ? md(rg[0]) : `${md(rg[0])} – ${md(rg[rg.length - 1])}`) : "";
   const foot = live ? `<span class="mf live">● ${esc(g.detail || "Live")}</span>` : fin ? `<span class="mf">Final</span>` : `<span class="mf">${g ? esc(poWhen(g)) + (g.tv ? " · " + esc(g.tv) : "") : range ? `${esc(range)} · site and time to come` : "Date to come"}</span>`;
-  return `<button class="mu${live ? " live" : ""}${mine ? " me" : ""}" data-mu="${m.key}" aria-haspopup="dialog"><span class="mh">${esc(muName(m))}</span>${muRow(m, m.top, 0)}${muRow(m, m.bot, 1)}${foot}</button>`;
+  const won = fin && [m.top, m.bot].find((x) => x.id && (sideOf(g, x.id) || {}).winner);
+  const c1 = won ? poColor(won.id) : poColor(m.top.id), c2 = won ? c1 : poColor(m.bot.id);
+  return `<button class="mu${live ? " live" : ""}${mine ? " me" : ""}${m.round === 4 ? " final4" : ""}" style="--c1:${c1};--c2:${c2}" data-mu="${m.key}" aria-haspopup="dialog"><span class="mh">${m.round === 4 ? '<span aria-hidden="true">🏆</span> ' : ""}${esc(muName(m))}</span>${muRow(m, m.top, 0)}${muRow(m, m.bot, 1)}${foot}</button>`;
 }
 
 function playoffStatus(B) {
