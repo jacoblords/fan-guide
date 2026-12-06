@@ -465,6 +465,11 @@
   .mt .tg.rv { color: #b8322a; }
   .mt .tg img { width: 14px; height: 14px; display: block; }
   .mt .tg.cf { padding: 1px; }
+  .po-run { display: grid; gap: 4px; margin: 0 0 14px auto; width: fit-content; max-width: 100%; padding: 8px 12px; border-radius: 12px; background: color-mix(in srgb, var(--you) 8%, var(--card)); border-left: 3px solid var(--you); }
+  .po-run .steps { margin: 0; padding: 0; list-style: none; display: grid; gap: 3px; font-size: 14px; }
+  .po-run .steps .p { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .po-run .steps .sn { font-weight: 700; } .po-run .steps i .sn { font-weight: 600; }
+  .po-run .hint { font-size: 13.5px; color: var(--muted); margin: 0; }
   .yours .steps { margin: 4px 0 0; padding: 0; list-style: none; display: grid; gap: 3px; font-size: 14px; }
   .yours .steps .p { font-weight: 700; font-variant-numeric: tabular-nums; }
   .yours .hint { font-size: 13.5px; color: var(--muted); margin: 0; }
@@ -1938,12 +1943,22 @@ function poYours(B, me) {
     : `Next: ${opp && opp.id && !opp.picked ? esc(poName(opp.id)) : either((now.feeds || [])[now.top.id === me ? 1 : 0])} in the ${esc(muProse(now))}`;
   // When and where, on a quieter line under the headline.
   const when = now && !out && now.game ? `<p class="when">${esc(poWhen(now.game, true))}${now.game.tv ? ` · ${esc(now.game.tv)}` : ""}</p>` : "";
-  if (out || !now) return box(`<p class="big">${head}</p>`);
-  const mode = poMode(), runBtn = `<button data-proj="team">${n} wins it all</button>`;
-  const won = mineIn.filter((m) => m.game && m.game.done);
+  return box(`<p class="big">${head}</p>${when}`);
+}
+
+// Under the switch: what the fill you picked means for your team, so changing it changes nothing
+// above. Empty for "as it stands", and for a team that's out or already champion.
+function poRun(B, me) {
+  if (!me || ![...B.bySeed.values()].includes(me)) return "";
+  const n = esc(short(me));
+  const mineIn = B.all.filter((m) => m.top.id === me || m.bot.id === me).sort((a, b) => a.round - b.round);
+  if (mineIn.some((m) => m.game && m.game.done && sideOf(m.game, me) && !sideOf(m.game, me).winner)) return "";
+  if (!mineIn.some((m) => !(m.game && m.game.done))) return "";
+  const mode = poMode();
+  if (mode === "real") return "";
   const vs = (m) => { const o = m.top.id === me ? m.bot : m.top; const t = `${o.seed ? `<span class="sn">${o.seed}</span> ` : ""}${esc(poName(o.id))}`; return o.picked ? `<i title="Where the favorites put them">${t}</i>` : t; };
-  const beat = won.map((m) => `<li><span class="p">Beat</span> ${vs(m)} · ${esc(muProse(m))}</li>`).join("");
-  if (mode === "real") return box(`<p class="big">${head}</p>${when}<p class="hint">Odds at every step: ${runBtn}</p>`);
+  const beat = mineIn.filter((m) => m.game && m.game.done).map((m) => `<li><span class="p">Beat</span> ${vs(m)} · ${esc(muProse(m))}</li>`).join("");
+  const wrap = (items, foot) => `<div class="po-run" style="--you:${esc(safeColor(T(me).color))}"><ul class="steps">${beat}${items}</ul>${foot ? `<p class="hint">${foot}</p>` : ""}</div>`;
   if (mode === "fav") {
     // The favorites' bracket, as it goes for your team: each game it's favored in, then the one it isn't.
     const items = [];
@@ -1951,15 +1966,13 @@ function poYours(B, me) {
       if (m.pick.id === me) items.push(`<li><span class="p">${FanScore.pct(m.pick.p)}</span> vs ${vs(m)} · ${esc(muProse(m))}</li>`);
       else { items.push(`<li><span class="p">${FanScore.pct(1 - m.pick.p)}</span> vs ${vs(m)} · ${esc(muProse(m))}: the underdog, out if the favorites hold</li>`); break; }
     }
-    const champ = B.champ && B.champ.id === me;
-    return box(`<p class="big">${head}</p>${when}<ul class="steps">${beat}${items.join("")}</ul><p class="hint">${champ ? `The favorites take ${n} all the way.` : `Odds all the way: ${runBtn}`}</p>`);
+    return wrap(items.join(""), B.champ && B.champ.id === me ? `The favorites take ${n} all the way.` : "");
   }
   // Your team wins every game it plays: each step is its chance against the opponent the favorites
   // give it, and the whole run is their product.
   const steps = mineIn.filter((m) => m.pick && m.pick.forced);
   const run = steps.reduce((p, m) => p * m.pick.p, 1);
-  return box(`<p class="big">${head}</p>${when}<ul class="steps">${beat}${steps.map((m) => `<li><span class="p">${FanScore.pct(m.pick.p)}</span> vs ${vs(m)} · ${esc(muProse(m))}</li>`).join("")}</ul>
-    <p class="hint"><b>${FanScore.pct(run)}</b> to win it all</p>`);
+  return wrap(steps.map((m) => `<li><span class="p">${FanScore.pct(m.pick.p)}</span> vs ${vs(m)} · ${esc(muProse(m))}</li>`).join(""), `<b>${FanScore.pct(run)}</b> to win it all`);
 }
 
 function segHTML(me) {
@@ -1996,7 +2009,7 @@ function renderPlayoff() {
     <div class="row"><h1>The Playoff</h1></div>${playoffStatus(B)}${yours}</div>`;
   // Only a real champion gets the banner: a projected one is already in the filled-in bracket.
   const champ = B.champ && !B.champ.picked ? `<div class="po-champ">${poLogo(B.champ.id)}<span><span class="s">National champion</span><b>${esc(poName(B.champ.id))}</b></span></div>` : "";
-  $("#live").innerHTML = `<h2>The bracket ${segHTML(me)}</h2>${champ}<div class="pbk-wrap"><div class="pbk-h" aria-hidden="true">${["First round", "Quarterfinals", "Semifinals", "Championship"].map((x) => `<span class="lin">${x}</span>`).join("")}${["First round", "Quarterfinals", "Semifinals & title", "Quarterfinals", "First round"].map((x, i) => `<span class="mir${i === 2 ? " c" : ""}">${x}</span>`).join("")}</div><div class="pbk">${cells}</div></div>${poNote(me)}`;
+  $("#live").innerHTML = `<h2>The bracket ${segHTML(me)}</h2>${champ}${poRun(B, me)}<div class="pbk-wrap"><div class="pbk-h" aria-hidden="true">${["First round", "Quarterfinals", "Semifinals", "Championship"].map((x) => `<span class="lin">${x}</span>`).join("")}${["First round", "Quarterfinals", "Semifinals & title", "Quarterfinals", "First round"].map((x, i) => `<span class="mir${i === 2 ? " c" : ""}">${x}</span>`).join("")}</div><div class="pbk">${cells}</div></div>${poNote(me)}`;
   $("#groups").innerHTML = "";
   $("#final").innerHTML = "";
   PO = B;
