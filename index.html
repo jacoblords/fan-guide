@@ -552,13 +552,14 @@
   .mu-panel .side-t .s { font-size: 12.5px; color: var(--muted); }
   .mu-panel .side-t .big { font-family: var(--display); font-size: 34px; font-weight: 700; line-height: 1; }
   .mu-panel .side-t.lost { opacity: 0.6; }
-  .mu-panel .vs .mid { font-family: var(--display); font-weight: 700; color: var(--muted); font-size: 15px; text-align: center; }
+  .mu-panel .vs .mid { font-family: var(--display); font-weight: 700; color: var(--muted); font-size: 15px; text-align: center; text-shadow: none; }
+  .mu-panel .vs .mid .vs-t { font-size: 28px; line-height: 1; color: var(--ink); text-transform: uppercase; letter-spacing: 0.04em; }
   .mu-panel .vs .mid .live { color: var(--live); }
   .mu-panel ul.cands { margin: 4px 0 0; padding: 0; list-style: none; display: grid; gap: 3px; font-size: 13px; justify-items: start; text-align: left; }
   .mu-panel ul.cands li { display: flex; gap: 6px; align-items: center; }
-  .mu-panel .facts { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 14px; }
+  .mu-panel .facts { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 14px; }
   .mu-panel .mu-chart { margin-top: -4px; }
-  .mu-panel .facts li::before { content: "› "; color: var(--muted); }
+  .mu-panel .facts li::marker { color: var(--muted); }
   @media (max-width: 520px) { .mu-panel .side-t .logo { width: 40px; height: 40px; } .mu-panel .side-t b { font-size: 15px; } }
 
   /* The weekend at a glance: every kickoff, by day */
@@ -656,8 +657,12 @@
   .tape .up { font-weight: 700; }
   .tape .a.up::after, .tape .b.up::before { content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 6px; border-radius: 50%; background: var(--team); vertical-align: 2px; }
   .form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
-  .form .f { display: flex; gap: 3px; flex-wrap: wrap; }
+  .form .f { display: flex; gap: 3px; flex-wrap: wrap; align-items: center; }
   .form .f.b { justify-content: flex-end; }
+  .who { display: inline-flex; align-items: center; gap: 5px; font-family: var(--display); font-weight: 700; font-size: 14px; letter-spacing: 0.04em; margin-inline-end: 4px; white-space: nowrap; }
+  .who.b { margin-inline: 4px 0; justify-content: flex-end; }
+  .who img.logo { width: 16px; height: 16px; }
+  .common > .who { margin: 0; color: var(--muted); font-size: 12.5px; }
   .r { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 5px; font-family: var(--display); font-weight: 700; font-size: 13px; cursor: default; }
   .r.W { background: color-mix(in srgb, var(--good) 15%, var(--card)); color: var(--good); }
   .r.L { background: color-mix(in srgb, var(--bad) 14%, var(--card)); color: var(--bad); }
@@ -1422,8 +1427,10 @@ function tapeHTML(a, b, ca, cb, gid, more = "") {
     return `<span class="a${better < 0 ? " up" : ""}" role="cell" style="--team:${ca}">${esc(x)}</span><span class="k" role="rowheader">${k}</span><span class="b${better > 0 ? " up" : ""}" role="cell" style="--team:${cb}">${esc(y)}</span>`;
   }).join("")}</div>`;
   const line = (r) => `${r.win ? "W" : "L"} ${r.us ?? ""}-${r.them ?? ""} ${r.home || r.neutral ? "vs" : "at"} ${short(r.opp)}`;
-  const five = (s, id, cls) => `<div class="f ${cls}" aria-label="${esc(abbrOf(id))}'s last five: ${esc(s.results.slice(-5).map(line).join("; "))}">${
-    s.results.slice(-5).map((r) => `<span class="r ${r.win ? "W" : "L"}" title="${esc(line(r))}" aria-hidden="true">${r.win ? "W" : "L"}</span>`).join("")}</div>`;
+  // Which side is which: the same logo and abbreviation as the tape's header, on the same side.
+  const who = (id, cls) => `<span class="who ${cls}" aria-hidden="true">${cls === "a" ? logo(id, "sm") : ""}${esc(abbrOf(id))}${cls === "b" ? logo(id, "sm") : ""}</span>`;
+  const five = (s, id, cls) => `<div class="f ${cls}" aria-label="${esc(abbrOf(id))}'s last five: ${esc(s.results.slice(-5).map(line).join("; "))}">${cls === "a" ? who(id, cls) : ""}${
+    s.results.slice(-5).map((r) => `<span class="r ${r.win ? "W" : "L"}" title="${esc(line(r))}" aria-hidden="true">${r.win ? "W" : "L"}</span>`).join("")}${cls === "b" ? who(id, cls) : ""}</div>`;
   // Title games are often rematches.
   const met = sa.results.filter((r) => r.opp === b);
   // Only when they actually played: "they didn't meet" is most matchups, and just takes up room.
@@ -1432,7 +1439,7 @@ function tapeHTML(a, b, ca, cb, gid, more = "") {
   const ma = by(sa), mb = by(sb), both = [...ma.keys()].filter((k) => mb.has(k));
   const cell = (rs, cls) => `<span class="${cls}">${rs.map((r) => `<span class="${r.win ? "W" : "L"}">${r.win ? "W" : "L"} ${r.us}-${r.them}</span>`).join(", ")}</span>`;
   const wins = (m) => both.reduce((n, k) => n + m.get(k).filter((r) => r.win).length, 0), cnt = (m) => both.reduce((n, k) => n + m.get(k).length, 0);
-  const common = both.length ? `<h4>Common opponents</h4><div class="common">${both.map((k) => `${cell(ma.get(k), "a")}<span class="o">${esc(abbrOf(k))}</span>${cell(mb.get(k), "b")}`).join("")}</div>
+  const common = both.length ? `<h4>Common opponents</h4><div class="common">${who(a, "a")}<span class="o"></span>${who(b, "b")}${both.map((k) => `${cell(ma.get(k), "a")}<span class="o">${esc(abbrOf(k))}</span>${cell(mb.get(k), "b")}`).join("")}</div>
     <p class="note">${esc(abbrOf(a))} ${wins(ma)}-${cnt(ma) - wins(ma)}, ${esc(abbrOf(b))} ${wins(mb)}-${cnt(mb) - wins(mb)} against them.</p>` : "";
   return `<div class="tape-cols"><div class="blk"><h4>Tale of the tape</h4>${tape}</div>
     <div class="blk"><h4>Last five</h4><div class="form">${five(sa, a, "a")}${five(sb, b, "b")}</div>${meet}${common}${more}</div></div>`;
@@ -2196,7 +2203,7 @@ function matchupHTML(m) {
     const score = (live || fin) && sd && sd.score != null ? `<span class="big">${esc(sd.score)}</span>` : "";
     return `<div class="side-t${fin && sd && !sd.winner ? " lost" : ""}" style="--team:${esc(safeColor(t.color))}">${IX.teams.has(s.id) ? logo(s.id, "lg") : poLogo(s.id)}<b>${teamLink(s.id, esc(poName(s.id)))}</b><span class="s">${esc(sub)}</span>${score}</div>`;
   };
-  const mid = live ? `<span class="live">● ${esc(g.detail || "Live")}</span>` : fin ? "Final" : "vs";
+  const mid = live ? `<span class="live">● ${esc(g.detail || "Live")}</span>` : fin ? "Final" : `<span class="vs-t">vs</span>`;
   const rg = gamesNow().filter((x) => x.round === m.round).map((x) => new Date(x.date)).sort((a, b) => a - b);
   const md = (d) => d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
   const where = g ? [poWhen(g, true), g.tv, [g.venue, g.city].filter(Boolean).join(", ")].filter(Boolean).map(esc).join(" · ")
