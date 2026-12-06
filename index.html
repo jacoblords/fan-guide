@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="vendor/cfb-kit/ui/cfb-ui.css">
 <style>
   :root {
-    --bg: #f3f4f7; --card: #ffffff; --ink: #141820; --muted: #5d6576; --faint: #6e7585; --line: #d9dde5; --tbd: #e4e7ed;
+    --bg: #f3f4f7; --card: #ffffff; --ink: #141820; --muted: #5d6576; --faint: #6e7585; --line: #d9dde5;
     --good: #11795a; --bad: #b8322a; --warn: #865b0e; --accent: #1c48c9; --chip: #e9ebf0;
     --star: #d39b00; --star-off: #d3d7df; --live: #b8322a;
     --display: "Barlow Condensed", "Arial Narrow", "Helvetica Neue", sans-serif;
@@ -20,13 +20,13 @@
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
-      --bg: #0d1016; --card: #151a22; --ink: #e7eaf0; --muted: #97a0b1; --faint: #808999; --line: #29303c; --tbd: #232a35;
+      --bg: #0d1016; --card: #151a22; --ink: #e7eaf0; --muted: #97a0b1; --faint: #808999; --line: #29303c;
       --good: #44c99a; --bad: #ff8173; --warn: #e2b553; --accent: #85a6ff; --chip: #1c222c;
       --star: #f2c14e; --star-off: #343b47; --live: #ff8173; color-scheme: dark;
     }
   }
   :root[data-theme="dark"] {
-    --bg: #0d1016; --card: #151a22; --ink: #e7eaf0; --muted: #97a0b1; --faint: #808999; --line: #29303c; --tbd: #232a35;
+    --bg: #0d1016; --card: #151a22; --ink: #e7eaf0; --muted: #97a0b1; --faint: #808999; --line: #29303c;
     --good: #44c99a; --bad: #ff8173; --warn: #e2b553; --accent: #85a6ff; --chip: #1c222c;
     --star: #f2c14e; --star-off: #343b47; --live: #ff8173; color-scheme: dark;
   }
@@ -354,17 +354,56 @@
 
   /* The playoff: the bracket, round by round, each matchup opening to its details */
   .pbk-wrap { overflow-x: auto; margin: 0 -4px; padding: 4px 4px 10px; -webkit-overflow-scrolling: touch; }
-  .pbk-h, .pbk { display: grid; grid-template-columns: repeat(4, minmax(178px, 1fr)); column-gap: 30px; min-width: 820px; }
+  .pbk-h, .pbk { --g: 30px; display: grid; grid-template-columns: repeat(4, minmax(178px, 1fr)); column-gap: var(--g); min-width: 820px; }
+  .pbk-h .mir { display: none; }
   .pbk-h { margin-bottom: 6px; }
   .pbk-h span { font-family: var(--display); font-weight: 600; font-size: 13px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); padding-bottom: 5px; border-bottom: 2px solid var(--ink); }
   .pbk { grid-template-rows: repeat(8, minmax(52px, 1fr)); row-gap: 8px; }
   .pbk .sl { position: relative; display: flex; align-items: center; min-width: 0; }
-  .pbk .sl > .mu { width: 100%; }
-  /* Lines: a first-round game runs straight across to its quarterfinal; two games that meet next
-     join in a bracket to the game they feed. */
-  .pbk .sl.r2::before { content: ""; position: absolute; left: -30px; width: 30px; top: 50%; border-top: 1.5px solid var(--line); }
-  .pbk .sl.r3::before, .pbk .sl.r4::before { content: ""; position: absolute; left: -30px; width: 15px; top: 25%; bottom: 25%; border: 1.5px solid var(--line); border-left: 0; border-radius: 0 7px 7px 0; }
-  .pbk .sl.r3::after, .pbk .sl.r4::after { content: ""; position: absolute; left: -15px; width: 15px; top: 50%; border-top: 1.5px solid var(--line); }
+  .pbk .sl > .mu, .pbk .fin, .pbk .fin > .mu { width: 100%; }
+  .pbk .fin { position: relative; }
+  .pbk .tro { display: none; }
+  /* Where each game sits, top to bottom in round columns (the mirrored layout below re-places them). */
+  .p-fr1 { grid-area: 1 / 1 / span 2; } .p-fr4 { grid-area: 3 / 1 / span 2; } .p-fr3 { grid-area: 5 / 1 / span 2; } .p-fr2 { grid-area: 7 / 1 / span 2; }
+  .p-qf1 { grid-area: 1 / 2 / span 2; } .p-qf4 { grid-area: 3 / 2 / span 2; } .p-qf3 { grid-area: 5 / 2 / span 2; } .p-qf2 { grid-area: 7 / 2 / span 2; }
+  .p-sfa { grid-area: 1 / 3 / span 4; } .p-sfb { grid-area: 5 / 3 / span 4; } .p-final { grid-area: 1 / 4 / span 8; }
+  /* Lines, drawn as pieces so the ones on your team's path can take its color: a first-round game
+     runs straight across to its quarterfinal (h); two games that meet next join in a bracket (arms
+     a and b, then in) to the game they feed. */
+  .pbk .cns { position: absolute; inset: 0; pointer-events: none; }
+  .pbk .cn { position: absolute; --w: 2px; border: 0 solid color-mix(in srgb, var(--muted) 40%, var(--line)); }
+  .pbk .cn.h { left: calc(-1 * var(--g)); width: var(--g); top: 50%; border-top-width: var(--w); }
+  .pbk .cn.a { left: calc(-1 * var(--g)); width: calc(var(--g) / 2); top: 25%; height: 25%; border-top-width: var(--w); border-right-width: var(--w); border-radius: 0 8px 0 0; }
+  .pbk .cn.b { left: calc(-1 * var(--g)); width: calc(var(--g) / 2); top: 50%; height: 25%; border-bottom-width: var(--w); border-right-width: var(--w); border-radius: 0 0 8px 0; margin-top: calc(-1 * var(--w)); }
+  .pbk .cn.in { left: calc(-1 * var(--g) / 2); width: calc(var(--g) / 2); top: 50%; border-top-width: var(--w); margin-top: calc(-1 * var(--w)); }
+  /* Your team's way through: lit in its color, drawn over the rest. */
+  .pbk .cn.on { --w: 3.5px; border-color: var(--path); z-index: 1; }
+  /* Wide screens: the two halves face each other across the title game, the Orange Bowl half on the
+     left and the Sugar Bowl half on the right, the way the CFP draws it. */
+  @media (min-width: 1360px) {
+    /* Seven columns need more room than the page column: the bracket spreads to the window, up to 1600px. */
+    .pbk-wrap { position: relative; left: 50%; width: min(calc(100vw - 64px), 1600px); transform: translateX(-50%); }
+    .pbk-h, .pbk { --g: 22px; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.25fr) repeat(3, minmax(0, 1fr)); min-width: 0; }
+    .pbk-h .lin { display: none; } .pbk-h .mir { display: block; }
+    .pbk-h .mir.c { text-align: center; }
+    .pbk { grid-template-rows: repeat(4, minmax(52px, 1fr)); }
+    .p-fr1 { grid-area: 1 / 1 / span 2; } .p-fr4 { grid-area: 3 / 1 / span 2; } .p-qf1 { grid-area: 1 / 2 / span 2; } .p-qf4 { grid-area: 3 / 2 / span 2; }
+    .p-sfa { grid-area: 1 / 3 / span 4; } .p-final { grid-area: 1 / 4 / span 4; } .p-sfb { grid-area: 1 / 5 / span 4; }
+    .p-qf3 { grid-area: 1 / 6 / span 2; } .p-qf2 { grid-area: 3 / 6 / span 2; } .p-fr3 { grid-area: 1 / 7 / span 2; } .p-fr2 { grid-area: 3 / 7 / span 2; }
+    /* The right half's lines run the other way. */
+    .p-sfb .cns, .p-qf3 .cns, .p-qf2 .cns { transform: scaleX(-1); }
+    /* The title game takes a straight line from each semifinal, and the trophy sits above it. */
+    .p-final .cn.a { top: 50%; height: 0; width: var(--g); border-width: var(--w) 0 0; border-radius: 0; margin-top: calc(-1 * var(--w) / 2); }
+    .p-final .cn.b { left: auto; right: calc(-1 * var(--g)); top: 50%; height: 0; width: var(--g); border-width: var(--w) 0 0; border-radius: 0; margin-top: calc(-1 * var(--w) / 2); }
+    .p-final .cn.in { display: none; }
+    .pbk .tro { display: block; position: absolute; bottom: 100%; left: 0; right: 0; margin-bottom: 10px; text-align: center; font-size: 46px; line-height: 1; filter: drop-shadow(0 4px 10px rgb(211 165 42 / 0.45)); }
+    .pbk .mt { font-size: 16px; gap: 6px; grid-template-columns: 26px minmax(0, 1fr) auto auto; }
+    .pbk .mt .disc { width: 26px; height: 26px; } .pbk .mt .disc .logo { width: 18px; height: 18px; }
+    .pbk .mt .sc { font-size: 19px; }
+    .pbk .mu { padding: 8px 9px 7px; }
+    .pbk .mu .mh, .pbk .mu .mf { font-size: 11px; }
+    .pbk .mt .pk { font-size: 11px; padding: 1px 5px; margin-left: 2px; }
+  }
   /* Each card is a small poster, after the title-game cards: split on a slant into its two
      teams' colors, each team on its own (grey for a side still to come), logos on white discs, names in the display face. */
   .mu { position: relative; display: grid; gap: 5px; text-align: left; font: inherit; color: #fff; border: 0; border-radius: 13px; padding: 9px 11px 8px; cursor: pointer; overflow: hidden; isolation: isolate;
@@ -392,8 +431,9 @@
   .mt.tbd .disc { background: color-mix(in srgb, var(--muted) 14%, transparent); box-shadow: none; }
   .mt.tbd .nm { font: 500 12.5px var(--body); color: var(--muted); }
   .mu.u1 .mh, .mu.u2 .mf { color: var(--muted); text-shadow: none; }
-  .mu.u1.u2 { box-shadow: inset 0 0 0 1px var(--line); }
-  .mu.u1.u2::after { display: none; }
+  /* An undecided side is plain card, unshaded, outlined so it holds its shape on the page. */
+  .mu.u1, .mu.u2 { box-shadow: inset 0 0 0 1px var(--line), 0 1px 3px rgb(0 0 0 / 0.06); }
+  .mu.u1::after, .mu.u2::after { display: none; }
   .mt.proj .n::after { content: "*"; }
   .mt.picked .nm { font-style: italic; }
   .mt.you .nm { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
@@ -1783,16 +1823,15 @@ const muName = (m) => (m.game && m.game.bowl && m.round !== 4 ? `${m.game.bowl}`
 const feedName = (m) => (m.round === 1 ? `${m.top.cands.concat(m.bot.cands).filter(Boolean).map((id) => esc(poName(id))).join("–")} winner`
   : m.game && m.game.bowl ? `${esc(m.game.bowl)} winner` : m.round === 2 && m.top.seed ? `${m.top.seed} v ${17 - m.top.seed - 8}/${17 - (9 - m.top.seed)} winner` : `${esc(m.label)} winner`);
 
-// A team's color for the bracket (deepened a little for white text), or the soft neutral for a slot
+// A team's color for the bracket (deepened a little for white text), or plain card for a slot
 // still to be decided.
-const poColor = (id) => (id && IX.teams.has(id) && T(id).color ? `color-mix(in srgb, ${safeColor(T(id).color)} 86%, #000)` : "var(--tbd)");
+const poColor = (id) => (id && IX.teams.has(id) && T(id).color ? `color-mix(in srgb, ${safeColor(T(id).color)} 86%, #000)` : "var(--card)");
 function muRow(m, s, which) {
   const g = m.game, me = poMe(), sd = sideOf(g, s.id);
   const fin = g && g.done, lost = fin && sd && !sd.winner;
   if (!s.id) {
-    const from = (m.feeds || [])[which];
-    const txt = from ? feedName(from) : "TBD";
-    return `<span class="mt tbd"><span class="disc"></span><span class="nm">${txt}</span><span></span></span>`;
+    // Just "TBD": the line drawn into the slot already says who feeds it.
+    return `<span class="mt tbd"><span class="disc"></span><span class="nm">TBD</span><span></span></span>`;
   }
   const sc = g && (g.state === "in" || fin) && sd && sd.score != null ? sd.score : "";
   const pk = !fin && m.pick && m.pick.id === s.id ? `<span class="pk${m.pick.p < 0.5 ? " low" : ""}">${FanScore.pct(m.pick.p)}</span>` : "";
@@ -1910,16 +1949,22 @@ function renderPlayoff() {
   const me = poMe();
   PO_TAGS = poTags(B, me);
   PO_SEL = B.all.find((m) => state.game && muSlug(m) === state.game) || poDefault(B, me);
-  const col = { 1: 1, 2: 2, 3: 3, 4: 4 };
-  const pos = (m, i) => m.round === 1 || m.round === 2 ? `grid-column:${col[m.round]};grid-row:${2 * i + 1} / span 2` : m.round === 3 ? `grid-column:3;grid-row:${4 * i + 1} / span 4` : "grid-column:4;grid-row:1 / span 8";
-  const cells = [0, 1, 2, 3].map((i) => [B.all[i], B.all[i + 4]]).flat().map((m) => `<div class="sl r${m.round}" style="${pos(m, m.round === 1 ? B.all.indexOf(m) : B.all.indexOf(m) - 4)}">${muHTML(m)}</div>`).join("")
-    + [B.all[8], B.all[9]].map((m, i) => `<div class="sl r3" style="${pos(m, i)}">${muHTML(m)}</div>`).join("")
-    + `<div class="sl r4" style="${pos(B.all[10])}">${muHTML(B.all[10])}</div>`;
+  // Your team's path: the lines into each game it plays (or is projected to), from the game it came from.
+  const inM = (m) => !!me && (m.top.id === me || m.bot.id === me);
+  const lit = (f, m) => (f && inM(f) && inM(m) ? " on" : "");
+  const cns = (m) => {
+    const [f0, f1] = m.feeds || [];
+    if (m.round === 2) return `<span class="cns"><i class="cn h${lit(f1, m)}"></i></span>`;
+    if (m.round >= 3) return `<span class="cns"><i class="cn a${lit(f0, m)}"></i><i class="cn b${lit(f1, m)}"></i><i class="cn in${lit(f0, m) || lit(f1, m)}"></i></span>`;
+    return "";
+  };
+  const path = me && IX.teams.has(me) ? `--path:${safeColor(T(me).color)}` : "";
+  const cells = B.all.map((m) => `<div class="sl r${m.round} p-${m.key}" style="${path}">${cns(m)}${m.round === 4 ? `<div class="fin"><span class="tro" aria-hidden="true">🏆</span>${muHTML(m)}</div>` : muHTML(m)}</div>`).join("");
   const yours = poYours(B, me);
   $("#hero").innerHTML = `<div class="twh"><span class="eyebrow">${esc(DATA.season)} season · College Football Playoff</span>
     <div class="row"><h1>The Playoff</h1></div>${playoffStatus(B)}${yours}</div>`;
   const champ = B.champ ? `<div class="po-champ${B.champ.picked ? " picked" : ""}">${poLogo(B.champ.id)}<span><span class="s">${!B.champ.picked ? "National champion" : poMode() === "team" && B.champ.id === me ? `If ${esc(short(me))} wins it all` : "If the favorites win"}</span><b>${esc(poName(B.champ.id))}</b></span></div>` : "";
-  $("#live").innerHTML = `<h2>The bracket ${segHTML(me)}</h2>${champ}<div class="pbk-wrap"><div class="pbk-h" aria-hidden="true"><span>First round</span><span>Quarterfinals</span><span>Semifinals</span><span>Championship</span></div><div class="pbk">${cells}</div></div>${poNote(me)}`;
+  $("#live").innerHTML = `<h2>The bracket ${segHTML(me)}</h2>${champ}<div class="pbk-wrap"><div class="pbk-h" aria-hidden="true">${["First round", "Quarterfinals", "Semifinals", "Championship"].map((x) => `<span class="lin">${x}</span>`).join("")}${["First round", "Quarterfinals", "Semifinals", "Championship", "Semifinals", "Quarterfinals", "First round"].map((x, i) => `<span class="mir${i === 3 ? " c" : ""}">${x}</span>`).join("")}</div><div class="pbk">${cells}</div></div>${poNote(me)}`;
   $("#groups").innerHTML = "";
   $("#final").innerHTML = "";
   PO = B;
