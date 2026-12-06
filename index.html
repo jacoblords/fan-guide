@@ -427,11 +427,6 @@
   /* The title game: the same poster, framed in gold. */
   .pbk .sl.r4 .mu { outline: 3px solid #d3a52a; outline-offset: 2px; box-shadow: 0 6px 24px rgb(211 165 42 / 0.35); }
   .pbk .sl.r4 .mu .mh { color: #ffe08a; }
-  .po-sched { display: grid; gap: 6px; }
-  .po-sched .row { display: grid; grid-template-columns: 9.5em minmax(0, 1fr); gap: 10px; align-items: center; font-size: 14px; }
-  .po-sched .row .d { color: var(--muted); font-size: 13px; }
-  .po-sched button { text-align: left; font: inherit; color: inherit; background: none; border: 0; padding: 4px 0; cursor: pointer; border-bottom: 1px dotted var(--line); }
-  .po-sched button:hover b { text-decoration: underline; }
   .po-status { font-size: 13.5px; color: var(--muted); margin: 0; }
   .po-status b { color: var(--ink); }
   /* A matchup, opened */
@@ -1906,11 +1901,7 @@ function renderPlayoff() {
     <p class="po-status">Tap any matchup for the details. Every week of the season, title weekend included, is under Regular Season.</p></div>`;
   const champ = B.champ ? `<div class="po-champ${B.champ.picked ? " picked" : ""}">${poLogo(B.champ.id)}<span><span class="s">${!B.champ.picked ? "National champion" : poMode() === "team" && B.champ.id === me ? `If ${esc(short(me))} wins it all` : "If the favorites win"}</span><b>${esc(poName(B.champ.id))}</b></span></div>` : "";
   $("#live").innerHTML = `<h2>The bracket ${segHTML(me)}</h2>${champ}<div class="pbk-wrap"><div class="pbk-h" aria-hidden="true"><span>First round</span><span>Quarterfinals</span><span>Semifinals</span><span>Championship</span></div><div class="pbk">${cells}</div></div>${poNote(me)}`;
-  const sched = B.all.filter((m) => m.game).sort((a, b) => a.game.date.localeCompare(b.game.date));
-  $("#must").innerHTML = sched.length ? `<h2>The schedule</h2><div class="po-sched">${sched.map((m) => {
-    const t = m.top.id ? esc(poName(m.top.id)) : "TBD", b = m.bot.id ? esc(poName(m.bot.id)) : "TBD";
-    return `<div class="row"><span class="d">${esc(poWhen(m.game))}</span><button data-mu="${m.key}"><b>${esc(muName(m))}</b> · ${t} vs ${b}${m.game.tv ? ` · ${esc(m.game.tv)}` : ""}</button></div>`;
-  }).join("")}</div>` : "";
+  $("#must").innerHTML = "";
   $("#groups").innerHTML = "";
   $("#final").innerHTML = "";
   PO = B;
