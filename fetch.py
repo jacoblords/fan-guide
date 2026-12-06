@@ -353,15 +353,26 @@ CFP_BOWL = re.compile(r"(Rose|Sugar|Orange|Cotton|Peach|Fiesta) Bowl", re.I)
 
 
 def fetch_playoff(season):
-    """The College Football Playoff's games from the postseason scoreboard, each with its round
-    (1 first round to 4 the final), bowl and site; a side ESPN hasn't placed yet is {"id": None}.
-    The page's shape: see parsePlayoffGames in index.html."""
+    """The College Football Playoff's games: see fetch_postseason."""
+    return fetch_postseason(season)["games"]
+
+
+def fetch_postseason(season):
+    """The postseason scoreboard: {"games": the College Football Playoff's games, each with its
+    round (1 first round to 4 the final), bowl and site, a side ESPN hasn't placed yet {"id":
+    None}; "bowls": the other bowl games with both teams placed, so a team out of the playoff
+    can see its own}. The page's shapes: see parsePlayoffGames and parseBowl in index.html."""
     d = get(f"{SITE}/scoreboard?groups=80&seasontype=3&dates={season}&limit=300")
-    out = []
+    out, bowls = [], []
     for e in d.get("events") or []:
         c = (e.get("competitions") or [{}])[0]
         note = " ".join(n.get("headline", "") for n in c.get("notes") or [])
-        if not re.search(r"college football playoff", note, re.I) or not re.fullmatch(r"\d{1,12}", str(e.get("id"))):
+        if not re.fullmatch(r"\d{1,12}", str(e.get("id"))):
+            continue
+        if not re.search(r"college football playoff", note, re.I):
+            b = read_bowl(e, c, note)
+            if b:
+                bowls.append(b)
             continue
         rnd = next((n for pat, n in CFP_ROUNDS if re.search(pat, note, re.I)), None)
         if not rnd:
@@ -395,7 +406,29 @@ def fetch_playoff(season):
             "spread": ((c.get("odds") or [{}])[0] or {}).get("details") or "",
             "possession": possession(c) if state == "in" else None,
         })
-    return sorted(out, key=lambda g: (g["date"], g["id"]))
+    by_date = lambda g: (g["date"], g["id"])
+    return {"games": sorted(out, key=by_date), "bowls": sorted(bowls, key=by_date)}
+
+
+def read_bowl(e, c, note):
+    """A bowl game outside the playoff, once both its teams are placed; else None."""
+    stype = (c.get("status") or {}).get("type") or {}
+    state, done = stype.get("state"), bool(stype.get("completed"))
+    sides = {}
+    for x in c.get("competitors") or []:
+        t = x.get("team") or {}
+        tid = str(t.get("id") or "")
+        if not re.fullmatch(r"\d{1,12}", tid) or t.get("abbreviation") == "TBD":
+            return None
+        score = x.get("score")
+        sides[x.get("homeAway")] = {"id": tid, "winner": bool(done and x.get("winner")),
+                                    "score": int(float(score)) if (done or state == "in") and score not in (None, "") else None}
+    if set(sides) != {"home", "away"} or not note:
+        return None
+    tv = ", ".join(dict.fromkeys(n for b in c.get("broadcasts") or [] for n in b.get("names") or []))
+    return {"id": str(e["id"]), "name": note, "date": e["date"], "timeValid": c.get("timeValid", True) is not False,
+            "home": sides["home"], "away": sides["away"], "state": state if state in ("pre", "in", "post") else "pre",
+            "done": done, "detail": stype.get("shortDetail") or "", "tv": tv}
 
 
 def get_or_none(url):
@@ -659,7 +692,7 @@ def main():
     # too (flagged "title"), so it counts in records and shows on every page that week.
     titles = sorted((t for _, ts in read for t in ts), key=lambda t: (t["date"], t["id"]))
 
-    prev_games, prev_hist, prev_po = {}, {}, {}
+    prev_games, prev_hist, prev_po, prev_bowls = {}, {}, {}, []
     if args.prev:
         try:
             with open(args.prev) as f:
@@ -667,6 +700,7 @@ def main():
             prev_games = {g["id"]: g for g in prev.get("games", [])}
             prev_hist = prev.get("history") or {}
             prev_po = {g["id"]: g for g in (prev.get("playoff") or {}).get("games") or []}
+            prev_bowls = (prev.get("playoff") or {}).get("bowls") or []
         except (OSError, ValueError) as e:
             print(f"  previous data unreadable: {e}", file=sys.stderr)
 
@@ -696,13 +730,14 @@ def main():
     # The playoff, once the regular season's over: its games, ESPN's pre-game odds for those with
     # both teams placed (kept from the last run once they kick off, like the line), and the win-
     # probability charts of those under way or over (a finished one's fetched once).
-    playoff = []
+    playoff, bowls = [], []
     if titles and week >= max(t["week"] for t in titles):  # from title weekend on
         try:
-            playoff = fetch_playoff(season)
+            post = fetch_postseason(season)
+            playoff, bowls = post["games"], post["bowls"]
         except Exception as e:  # noqa: BLE001 - the page reads ESPN itself too
             print(f"  playoff games unavailable: {e}", file=sys.stderr)
-            playoff = list(prev_po.values())
+            playoff, bowls = list(prev_po.values()), prev_bowls
     set_ = [g for g in playoff if g["home"]["id"] and g["away"]["id"]]
     po_preds = dict(pmap(fetch_prediction, [g["id"] for g in set_ if not g["done"] and g["state"] != "in"]))
     po_wp = {gid: g["wp"] for gid, g in prev_po.items() if (g.get("wp") or {}).get("final") and "sc" in g["wp"]}
@@ -740,7 +775,7 @@ def main():
         "calendar": calendar,
         "confs": {k: {"name": v[0], "p4": v[1]} for k, v in CONFS.items()},
         "poll": {k: v for k, v in rankings.items() if k not in ("ranks", "seeds")},
-        "playoff": {"seeds": rankings.get("seeds") or [], "games": playoff},
+        "playoff": {"seeds": rankings.get("seeds") or [], "games": playoff, "bowls": bowls},
         "teams": sorted(teams.values(), key=lambda t: t["name"] or ""),
         "games": sorted(games, key=lambda g: (g["date"], g["id"])),
         "confOdds": conf_odds,
