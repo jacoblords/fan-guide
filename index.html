@@ -330,8 +330,8 @@
   .field .cols:has(.brk) { grid-template-columns: minmax(0, 1fr); }
   @media (min-width: 960px) { .field .cols:has(.brk) { grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr); gap: 14px 36px; } }
   .brk-head { display: grid; grid-template-columns: minmax(0, 1fr) 18px minmax(0, 1fr); font-size: 11px; font-weight: 650; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin: 2px 0 4px; }
-  .half { display: grid; gap: 8px; padding: 6px 0 10px; }
-  .half + .half { border-top: 1px dotted var(--line); padding-top: 10px; }
+  .fhalf { display: grid; gap: 8px; padding: 6px 0 10px; }
+  .fhalf + .fhalf { border-top: 1px dotted var(--line); padding-top: 10px; }
   .br { display: grid; grid-template-columns: minmax(0, 1fr) 18px minmax(0, 1fr); align-items: center; }
   /* A first-round game is a bracket line on the right; its winner runs across to the bye seed. */
   .fr { display: grid; gap: 2px; padding: 3px 8px 3px 0; border: 1.5px solid var(--line); border-left: 0; border-radius: 0 8px 8px 0; }
@@ -449,7 +449,7 @@
   .slot:hover { border-color: var(--muted); }
   .slot > img { width: 22px; height: 22px; object-fit: contain; }
   .slot .m { display: flex; align-items: center; gap: 5px; font-family: var(--display); font-weight: 700; font-size: 16px; letter-spacing: 0.04em; min-width: 0; white-space: nowrap; overflow: hidden; }
-  .slot .m img.logo { width: 18px; height: 18px; }
+  .slot .m img.logo { width: 18px; height: 18px; margin-right: 4px; vertical-align: -3px; }
   .slot .m .v { color: var(--muted); font-weight: 500; font-size: 13px; }
   .slot .m .lost { opacity: 0.5; }
   .slot .w { grid-column: 2 / -1; display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -1414,7 +1414,7 @@ function fieldHTML(model, fb) {
     const fr = at(h) && at(v) ? `${seed(at(v))}${seed(at(h))}` : `<p class="note">Not set</p>`;
     return `<div class="br"><div class="fr">${fr}</div><i class="ln" aria-hidden="true"></i><div class="qf">${seed(top)}</div></div>`;
   };
-  const halves = [[1, 4], [2, 3]].map((hf) => `<div class="half">${hf.map(branch).join("")}</div>`).join("");
+  const halves = [[1, 4], [2, 3]].map((hf) => `<div class="fhalf">${hf.map(branch).join("")}</div>`).join("");
   // The bubble: every team neither in nor out, and the title game its spot hangs on most.
   const swingFor = (id) => {
     let best = null;
