@@ -1695,6 +1695,10 @@ const poWhen = (g, long) => {
 };
 
 /** The bracket: every matchup, its teams (or who could fill each side) and ESPN's game once it has one. */
+// Which semifinal bowl hosts each half of the bracket ("a": the 1, 8/9, 4 and 5/12 seeds; "b": 2, 7/10,
+// 3 and 6/11). The CFP sets it with the bracket each December and ESPN doesn't carry it, so add each
+// season by hand: 2026 from the CFP's bracket (Rose and Peach winners in the Orange Bowl).
+const SEMI_BOWLS = { 2026: { a: "Orange Bowl", b: "Sugar Bowl" } };
 function playoffBracket() {
   const bySeed = new Map(), proj = new Set();
   for (const s of seedsNow()) if (!bySeed.has(s.seed)) bySeed.set(s.seed, s.id);
@@ -1741,8 +1745,11 @@ function playoffBracket() {
     const real = [sa, sb].filter((x) => x.id && !x.picked).map((x) => x.id);
     sf[k] = { key: `sf${k}`, round: 3, label: "Semifinal", top: sa, bot: sb, feeds: [qf[a], qf[b]], game: gameWith(3, [...real, qf[a].top.id, qf[b].top.id].filter(Boolean)) };
   }
-  // A semifinal ESPN has teams in pins its bowl; the other one is the semifinal left.
-  const semis = games.filter((g) => g.round === 3);
+  // Before any team reaches a semifinal ESPN lists both as TBD at TBD, so which bowl hosts which half
+  // comes from the CFP's bracket (SEMI_BOWLS); failing that, a semifinal ESPN has teams in pins its
+  // bowl and the other one is the semifinal left.
+  const semis = games.filter((g) => g.round === 3), pinned = SEMI_BOWLS[DATA.season] || {};
+  for (const k of ["a", "b"]) if (!sf[k].game && pinned[k]) sf[k].game = semis.find((g) => g.bowl.toLowerCase() === pinned[k].toLowerCase()) || null;
   for (const k of ["a", "b"]) if (!sf[k].game) { const other = sf[k === "a" ? "b" : "a"].game; const g = semis.find((x) => x !== other && !x.home.id && !x.away.id); if (other && g) sf[k].game = g; }
   const fa = won(sf.a), fb = won(sf.b);
   if (!fa.id) fa.cands = [...sf.a.top.cands, ...sf.a.bot.cands];
