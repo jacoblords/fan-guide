@@ -320,16 +320,82 @@ def fetch_fpi(season):
 
 
 def fetch_rankings(season):
-    """The CFP committee's latest Top 25 if it has started, else the AP poll."""
+    """The CFP committee's latest Top 25 if it has started, else the AP poll; and the playoff's
+    seeds once the committee has announced them (ESPN's "tournament" ranking), as
+    [{"seed", "id"}]."""
     d = get(f"{SITE}/rankings?season={season}")
     by = {r.get("type"): r for r in d.get("rankings") or []}
+    seeds = playoff_seeds(by.get("tournament"), season)
     for kind, label in (("cfp", "CFP"), ("ap", "AP")):
         r = by.get(kind)
         if r and r.get("ranks"):
-            return {"poll": label, "date": r.get("date"),
+            return {"poll": label, "date": r.get("date"), "seeds": seeds,
                     "ranks": {x["team"]["id"]: int(x["current"]) for x in r["ranks"]
                               if str(x.get("current", "")).isdigit()}}
-    return {"poll": None, "date": None, "ranks": {}}
+    return {"poll": None, "date": None, "ranks": {}, "seeds": seeds}
+
+
+def playoff_seeds(r, season):
+    """The committee's seeds from ESPN's "College Football Playoff Seedings" ranking: [{seed, id}],
+    seed order, one per seed; [] before they're announced (or for another season's)."""
+    if not r or ((r.get("season") or {}).get("year") not in (None, season)):
+        return []
+    out = {}
+    for x in r.get("ranks") or []:
+        tid, seed = str((x.get("team") or {}).get("id") or ""), x.get("current")
+        if isinstance(seed, int) and 1 <= seed <= 12 and re.fullmatch(r"\d{1,12}", tid) and seed not in out:
+            out[seed] = tid
+    return [{"seed": k, "id": v} for k, v in sorted(out.items())]
+
+
+CFP_ROUNDS = ((r"national championship", 4), (r"semifinal", 3), (r"quarterfinal", 2), (r"first round", 1))
+CFP_BOWL = re.compile(r"(Rose|Sugar|Orange|Cotton|Peach|Fiesta) Bowl", re.I)
+
+
+def fetch_playoff(season):
+    """The College Football Playoff's games from the postseason scoreboard, each with its round
+    (1 first round to 4 the final), bowl and site; a side ESPN hasn't placed yet is {"id": None}.
+    The page's shape: see parsePlayoffGames in index.html."""
+    d = get(f"{SITE}/scoreboard?groups=80&seasontype=3&dates={season}&limit=300")
+    out = []
+    for e in d.get("events") or []:
+        c = (e.get("competitions") or [{}])[0]
+        note = " ".join(n.get("headline", "") for n in c.get("notes") or [])
+        if not re.search(r"college football playoff", note, re.I) or not re.fullmatch(r"\d{1,12}", str(e.get("id"))):
+            continue
+        rnd = next((n for pat, n in CFP_ROUNDS if re.search(pat, note, re.I)), None)
+        if not rnd:
+            continue
+        stype = (c.get("status") or {}).get("type") or {}
+        state, done = stype.get("state"), bool(stype.get("completed"))
+
+        def side(ha):
+            x = next((k for k in c.get("competitors") or [] if k.get("homeAway") == ha), {})
+            t = x.get("team") or {}
+            tid = str(t.get("id") or "")
+            real = bool(re.fullmatch(r"\d{1,12}", tid)) and t.get("abbreviation") != "TBD" and not str(t.get("displayName", "")).startswith("TBD")
+            score = x.get("score")
+            return {"id": tid if real else None,
+                    "score": int(float(score)) if real and (done or state == "in") and score not in (None, "") else None,
+                    "winner": bool(real and done and x.get("winner"))}
+
+        venue = c.get("venue") or {}
+        addr = venue.get("address") or {}
+        tv = ", ".join(dict.fromkeys(n for b in c.get("broadcasts") or [] for n in b.get("names") or []))
+        bowl = CFP_BOWL.search(note)
+        out.append({
+            "id": str(e["id"]), "round": rnd, "note": note,
+            "bowl": "National Championship" if rnd == 4 else (bowl.group(0) if bowl else ""),
+            "date": e["date"], "timeValid": c.get("timeValid", True) is not False,
+            "home": side("home"), "away": side("away"),
+            "state": state if state in ("pre", "in", "post") else "pre", "done": done,
+            "detail": stype.get("shortDetail") or "",
+            "tv": tv, "venue": venue.get("fullName") or "",
+            "city": ", ".join(v for v in (addr.get("city"), addr.get("state")) if v),
+            "spread": ((c.get("odds") or [{}])[0] or {}).get("details") or "",
+            "possession": possession(c) if state == "in" else None,
+        })
+    return sorted(out, key=lambda g: (g["date"], g["id"]))
 
 
 def get_or_none(url):
@@ -431,9 +497,12 @@ def live_ids(data):
     """live-ids.json for Title Paths' live-scores worker, which asks ESPN only about games some
     site lists: every FBS game this week and next that isn't over."""
     week = data["week"]
+    po = [g["id"] for g in (data.get("playoff") or {}).get("games") or []
+          if not g.get("done") and (g.get("home") or {}).get("id") and (g.get("away") or {}).get("id")]
     return {"fbs": sorted({g["id"] for g in data["games"]
                            if week <= g["week"] <= week + 1 and not g["done"] and not g.get("canceled")
-                           and re.fullmatch(r"\d{1,12}", str(g["id"]))})}
+                           and re.fullmatch(r"\d{1,12}", str(g["id"]))}
+                          | {i for i in po if re.fullmatch(r"\d{1,12}", str(i))})}
 
 
 def records(games):
@@ -590,13 +659,14 @@ def main():
     # too (flagged "title"), so it counts in records and shows on every page that week.
     titles = sorted((t for _, ts in read for t in ts), key=lambda t: (t["date"], t["id"]))
 
-    prev_games, prev_hist = {}, {}
+    prev_games, prev_hist, prev_po = {}, {}, {}
     if args.prev:
         try:
             with open(args.prev) as f:
                 prev = json.load(f)
             prev_games = {g["id"]: g for g in prev.get("games", [])}
             prev_hist = prev.get("history") or {}
+            prev_po = {g["id"]: g for g in (prev.get("playoff") or {}).get("games") or []}
         except (OSError, ValueError) as e:
             print(f"  previous data unreadable: {e}", file=sys.stderr)
 
@@ -623,6 +693,30 @@ def main():
         if wp and len(wp["pts"]) >= 2:
             g["wp"] = wp
 
+    # The playoff, once the regular season's over: its games, ESPN's pre-game odds for those with
+    # both teams placed (kept from the last run once they kick off, like the line), and the win-
+    # probability charts of those under way or over (a finished one's fetched once).
+    playoff = []
+    if titles and week >= max(t["week"] for t in titles):  # from title weekend on
+        try:
+            playoff = fetch_playoff(season)
+        except Exception as e:  # noqa: BLE001 - the page reads ESPN itself too
+            print(f"  playoff games unavailable: {e}", file=sys.stderr)
+            playoff = list(prev_po.values())
+    set_ = [g for g in playoff if g["home"]["id"] and g["away"]["id"]]
+    po_preds = dict(pmap(fetch_prediction, [g["id"] for g in set_ if not g["done"] and g["state"] != "in"]))
+    po_wp = {gid: g["wp"] for gid, g in prev_po.items() if (g.get("wp") or {}).get("final") and "sc" in g["wp"]}
+    po_started = [g for g in set_ if g["state"] == "in" or g["done"]]
+    po_wps = dict(pmap(fetch_winprob, [g["id"] for g in po_started if g["id"] not in po_wp]))
+    for g in playoff:
+        old = prev_po.get(g["id"]) or {}
+        g["pHome"] = po_preds.get(g["id"]) if g["id"] in po_preds else old.get("pHome")
+        if not g["spread"] and old.get("spread"):
+            g["spread"] = old["spread"]
+        wp = po_wp.get(g["id"]) or po_wps.get(g["id"])
+        if wp and len(wp["pts"]) >= 2:
+            g["wp"] = wp
+
     fpi, sor = fetch_fpi(season)
     rankings = fetch_rankings(season)
     conf_odds = fetch_title_paths()
@@ -645,7 +739,8 @@ def main():
         "fetchedAt": iso(now), "espnCalls": calls,
         "calendar": calendar,
         "confs": {k: {"name": v[0], "p4": v[1]} for k, v in CONFS.items()},
-        "poll": {k: v for k, v in rankings.items() if k != "ranks"},
+        "poll": {k: v for k, v in rankings.items() if k not in ("ranks", "seeds")},
+        "playoff": {"seeds": rankings.get("seeds") or [], "games": playoff},
         "teams": sorted(teams.values(), key=lambda t: t["name"] or ""),
         "games": sorted(games, key=lambda g: (g["date"], g["id"])),
         "confOdds": conf_odds,
