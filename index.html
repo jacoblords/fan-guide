@@ -1859,16 +1859,20 @@ function playoffBracket() {
     const g = m && m.game;
     if (g && g.done) return g.home.winner ? g.home.id : g.away.winner ? g.away.id : null;
     const mode = poMode();
+    // Yours: a game you've picked goes to your pick, even before its opponent is decided (then it
+    // has no odds); one you haven't picked stays open.
+    if (mode === "picks") {
+      const id = poPicks()[m.key];
+      if (!id || (id !== m.top.id && id !== m.bot.id)) return null;
+      const both = m.top.id && m.bot.id;
+      const pq = both && g && g.pHome != null && g.home.id && g.away.id ? (g.home.id === m.top.id ? g.pHome : g.away.id === m.top.id ? 1 - g.pHome : null) : null;
+      const pt = !both ? null : pq != null ? pq : poWinP(m.top.id, m.bot.id, m.round === 1 ? -1 : 0);
+      m.pick = { id, p: pt == null ? null : id === m.top.id ? pt : 1 - pt };
+      return id;
+    }
     if (mode === "real" || !m.top.id || !m.bot.id) return null;
     const pg = g && g.pHome != null && g.home.id && g.away.id ? (g.home.id === m.top.id ? g.pHome : g.away.id === m.top.id ? 1 - g.pHome : null) : null;
     const p = pg != null ? pg : poWinP(m.top.id, m.bot.id, m.round === 1 ? -1 : 0);
-    // Yours: a game you've picked goes to your pick; one you haven't stays open.
-    if (mode === "picks") {
-      const id = poPicks()[m.key];
-      if (id !== m.top.id && id !== m.bot.id) return null;
-      m.pick = { id, p: id === m.top.id ? p : 1 - p };
-      return id;
-    }
     // Your team wins every game it plays, so you see its odds at each step of the run.
     const me = poMe();
     if (mode === "team" && me && (m.top.id === me || m.bot.id === me)) { m.pick = { id: me, p: m.top.id === me ? p : 1 - p, forced: true }; return me; }
@@ -1932,9 +1936,9 @@ function muRow(m, s, which) {
     return `<span class="mt tbd"><span class="disc"></span><span class="nm">TBD</span><span></span></span>`;
   }
   const sc = g && (g.state === "in" || fin) && sd && sd.score != null ? sd.score : "";
-  const pk = !fin && m.pick && m.pick.id === s.id ? `<span class="pk${m.pick.p < 0.5 ? " low" : ""}">${FanScore.pct(m.pick.p)}</span>` : "";
+  const pk = !fin && m.pick && m.pick.id === s.id && m.pick.p != null ? `<span class="pk${m.pick.p < 0.5 ? " low" : ""}">${FanScore.pct(m.pick.p)}</span>` : "";
   const out = !fin && m.pick && m.pick.id !== s.id;
-  const can = poMode() === "picks" && !state.shared && !fin && m.top.id && m.bot.id;
+  const can = poMode() === "picks" && !state.shared && !fin;
   return `<span class="mt${lost || out ? " lost" : ""}${s.proj ? " proj" : ""}${s.picked ? " picked" : ""}${s.id === me ? " you" : ""}${can ? " can" : ""}"${can ? ` data-s="${which}" title="Pick ${esc(poName(s.id))}"` : ""}><span class="disc">${poLogo(s.id)}</span><span class="nm">${s.seed ? `<span class="n">${s.seed}</span>` : ""}${esc(poName(s.id))}${g ? ball(chartGame(g), s.id) : ""}</span><span class="sc">${PO_TAGS.get(s.id) || ""}${esc(sc)}${pk}</span></span>`;
 }
 function muHTML(m) {
@@ -2038,18 +2042,22 @@ function poPath(B, me) {
   const mineIn = B.all.filter((m) => m.top.id === me || m.bot.id === me).sort((a, b) => a.round - b.round);
   const vs = (m) => { const o = m.top.id === me ? m.bot : m.top; const t = `${o.seed ? `<span class="sn" title="No. ${o.seed} seed">${o.seed}</span>&nbsp;` : ""}${esc(poName(o.id))}`; return o.picked ? `<i>${t}</i>` : t; };
   const step = (m, verb, pr) => `<li title="${esc(muProse(m))}"><span class="v">${verb}</span> ${vs(m)}${pr == null ? "" : ` <span class="p">(${FanScore.pct(pr)})</span>`}</li>`;
+  // Against an opponent still to be decided there's no one to name: the game itself, and no odds.
+  const open = (m, won) => `<li><span class="v">${won ? "Win" : "Out in"}</span> the ${esc(muProse(m))}</li>`;
   const items = []; let run = 1, alive = true;
   for (const m of mineIn) {
     const g = m.game, sd = g && g.done && sideOf(g, me);
     if (sd) { items.push(step(m, sd.winner ? "Beat" : "Lost to")); if (!sd.winner) { alive = false; break; } continue; }
     // Not picked yet: name the opponent if your picks have set one; else the path stops here.
     if (!m.pick) { if ((m.top.id === me ? m.bot : m.top).id) items.push(step(m, "Pick vs")); alive = false; break; }
-    if (m.pick.id === me) { items.push(step(m, "Beat", m.pick.p)); run *= m.pick.p; }
-    else { items.push(step(m, "Out to", 1 - m.pick.p)); alive = false; break; }
+    const known = m.pick.p != null;
+    const opp = (m.top.id === me ? m.bot : m.top).id;
+    if (m.pick.id === me) { items.push(opp ? step(m, "Beat", known ? m.pick.p : null) : open(m, true)); run = known && run != null ? run * m.pick.p : null; }
+    else { items.push(step(m, "Out to", known ? 1 - m.pick.p : null)); alive = false; break; }
   }
   if (!items.length) return "";
   const champ = alive && B.champ && B.champ.id === me;
-  return `<div class="path"><ul class="steps">${items.join("")}</ul>${champ ? `<p class="hint"><b>${FanScore.pct(run)}</b> to win it all</p>` : ""}</div>`;
+  return `<div class="path"><ul class="steps">${items.join("")}</ul>${champ && run != null ? `<p class="hint"><b>${FanScore.pct(run)}</b> to win it all</p>` : ""}</div>`;
 }
 
 function segHTML(me) {
@@ -2125,7 +2133,7 @@ function matchupHTML(m) {
     }
     const sd = sideOf(g, s.id), t = T(s.id);
     const champ = (DATA.titles || []).some((x) => { const tg = DATA.games.find((y) => y.id === x.id); return finalOf(tg) && tg.winner === s.id; });
-    const beat = s.picked && (m.feeds || [])[which] && (m.feeds || [])[which].pick;
+    const beat = s.picked && (m.feeds || [])[which] && (m.feeds || [])[which].pick && (m.feeds || [])[which].pick.p != null ? m.feeds[which].pick : null;
     const sub = [beat ? `Projected: ${FanScore.pct(beat.p)} to get here` : "", s.seed ? `No. ${s.seed} seed${s.proj ? " (projected)" : ""}` : "", rec(s.id), champ ? `${confName(t.conf)} champion` : t.conf ? confName(t.conf) : ""].filter(Boolean).join(" · ");
     const score = (live || fin) && sd && sd.score != null ? `<span class="big">${esc(sd.score)}</span>` : "";
     return `<div class="side-t${fin && sd && !sd.winner ? " lost" : ""}" style="--team:${esc(safeColor(t.color))}">${IX.teams.has(s.id) ? logo(s.id, "lg") : poLogo(s.id)}<b>${teamLink(s.id, esc(poName(s.id)))}</b><span class="s">${esc(sub)}</span>${score}</div>`;

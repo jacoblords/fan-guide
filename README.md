@@ -137,8 +137,9 @@ as ESPN posts them during the selection show rather than at the next half-hourly
 title-weekend projection and marked.
 
 **Filling in the bracket** is a two-way switch over it: **As it stands** (the default: only what's
-happened) and **Picks** (yours). In Picks you tap a team on a card to advance it (tap again to take
-it back; later picks that no longer fit clear with it), or start from a preset: **Favorites** (every
+happened) and **Picks** (yours). In Picks you tap a team on a card to advance it, even before its
+opponent is decided (that pick shows no odds until it is; tap again to take it back; later picks
+that no longer fit clear with it), or start from a preset: **Favorites** (every
 game left to the favorite) or, with a team still alive picked, **<Team> wins out** (it wins every
 game it plays, favorites the rest). A preset or Clear replaces your picks, with Undo until you pick
 by hand again. Your team's way through your picks, with its odds at each step, sits under the
