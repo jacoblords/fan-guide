@@ -327,8 +327,22 @@
   .sd .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .sd .tag { font-size: 11px; font-weight: 650; color: var(--warn); text-transform: uppercase; letter-spacing: 0.05em; }
   .sd.me .nm { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; }
-  .pair { display: grid; gap: 2px; padding: 4px 0 6px; border-bottom: 1px dotted var(--line); }
-  .pair:last-child { border-bottom: 0; }
+  .field .cols:has(.brk) { grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 960px) { .field .cols:has(.brk) { grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr); gap: 14px 36px; } }
+  .brk-head { display: grid; grid-template-columns: minmax(0, 1fr) 18px minmax(0, 1fr); font-size: 11px; font-weight: 650; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin: 2px 0 4px; }
+  .half { display: grid; gap: 8px; padding: 6px 0 10px; }
+  .half + .half { border-top: 1px dotted var(--line); padding-top: 10px; }
+  .br { display: grid; grid-template-columns: minmax(0, 1fr) 18px minmax(0, 1fr); align-items: center; }
+  /* A first-round game is a bracket line on the right; its winner runs across to the bye seed. */
+  .fr { display: grid; gap: 2px; padding: 3px 8px 3px 0; border: 1.5px solid var(--line); border-left: 0; border-radius: 0 8px 8px 0; }
+  .br .ln { display: block; height: 0; border-top: 1.5px solid var(--line); }
+  .qf { padding: 5px 8px 5px 2px; border-radius: 8px; background: var(--chip); }
+  .br .sd { font-size: 13.5px; grid-template-columns: 1.7em 20px minmax(0, 1fr) auto; gap: 6px; }
+  .br .sd img.logo { width: 20px; height: 20px; }
+  @media (max-width: 520px) {
+    .br .sd .tag { font-size: 0; } .br .sd .tag:not(:empty)::after { content: "★"; font-size: 12px; }
+    .br .sd .nm { white-space: normal; line-height: 1.15; } .br { grid-template-columns: minmax(0, 1fr) 12px minmax(0, 1fr); } .brk-head { grid-template-columns: minmax(0, 1fr) 12px minmax(0, 1fr); }
+  }
   .bub { display: grid; grid-template-columns: 22px minmax(0, 7.5em) minmax(60px, 1fr) 3.2em; gap: 3px 8px; align-items: center; font-size: 13.5px; }
   .bub img.logo { width: 22px; height: 22px; }
   .bub .nm { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1279,14 +1293,22 @@ function posterHTML(entry, nat, model, fb) {
     <div class="cfoot">${why}${linksHTML(g)}</div>${whyBody}</div></article>`;
 }
 
-// The field if every favorite wins: byes, then the first round (the higher seed at home).
+// The field if every favorite wins, as a bracket, and the teams on its edge.
 function fieldHTML(model, fb) {
   if (!model) return "";
   const me = fanTeam();
   const seed = (x) => `<div class="sd${x.id === me ? " me" : ""}"><span class="n">${x.seed}</span>${logo(x.id, "sm")}<span class="nm">${teamLink(x.id, esc(short(x.id)))}</span><span class="tag">${x.champ ? "Champ" : ""}</span></div>`;
   const c = model.chalk, at = (s) => c.find((x) => x.seed === s);
-  const byes = c.filter((x) => x.seed <= FanScore.FIELD.byes).map(seed).join("");
-  const firstRound = [[5, 12], [6, 11], [7, 10], [8, 9]].filter(([h, v]) => at(h) && at(v)).map(([h, v]) => `<div class="pair">${seed(at(v))}${seed(at(h))}</div>`).join("");
+  // The bracket as the committee draws it: each first-round game feeds the bye seed it plays in
+  // the quarterfinal, 1 and 4 in one half, 2 and 3 in the other, so the halves meet in the semis.
+  const branch = (bye) => {
+    const h = 9 - bye, v = 17 - h; // 1 plays 8 or 9, 2 plays 7 or 10, 3 6 or 11, 4 5 or 12
+    const top = at(bye);
+    if (!top) return "";
+    const fr = at(h) && at(v) ? `${seed(at(v))}${seed(at(h))}` : `<p class="note">Not set</p>`;
+    return `<div class="br"><div class="fr">${fr}</div><i class="ln" aria-hidden="true"></i><div class="qf">${seed(top)}</div></div>`;
+  };
+  const halves = [[1, 4], [2, 3]].map((hf) => `<div class="half">${hf.map(branch).join("")}</div>`).join("");
   // The bubble: every team neither in nor out, and the title game its spot hangs on most.
   const swingFor = (id) => {
     let best = null;
@@ -1307,8 +1329,9 @@ function fieldHTML(model, fb) {
   const out = model.out.length ? `<p class="note">First out if the favorites win: ${model.out.map((id) => esc(short(id))).join(", ")}.</p>` : "";
   const pending = model.pending ? ` ${model.pending} title game${model.pending > 1 ? "s aren't" : " isn't"} set yet; ${model.pending > 1 ? "their champions aren't" : "its champion isn't"} counted until ${model.pending > 1 ? "they are" : "it is"}.` : "";
   return `<h2>The playoff field</h2><section class="field" aria-label="The playoff field">
-    <div class="cols"><div><h3>If every favorite wins</h3><div class="seeds">${byes}</div><p class="note" style="margin-top:6px">Seeds 1 to 4 get first-round byes.</p></div>
-      <div><h3>First round</h3><div>${firstRound}</div>${out}</div>
+    <div class="cols"><div class="brk"><h3>If every favorite wins</h3>
+        <div class="brk-head" aria-hidden="true"><span>First round</span><span></span><span>Quarterfinal</span></div>
+        ${halves}<p class="note">The first round is at the higher seed's home. Seeds 1 to 4 skip it and play its winners in the quarterfinals; the two quarterfinal winners in each half meet in a semifinal.</p>${out}</div>
       ${bubble ? `<div><h3>On the bubble</h3><div class="seeds">${bubble}</div></div>` : ""}</div>
     <p class="note">Odds to make the 12-team field: the five highest-ranked conference champions get in, then the highest-ranked others, seeded by ranking. An estimate from the current ${esc(DATA.poll.poll || "rankings")}, how a win or a loss usually moves a team, and some room for the committee's judgment, over every combination of title-game results.${pending}</p></section>`;
 }
