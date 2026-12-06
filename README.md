@@ -110,8 +110,12 @@ meet in the semifinals. Which semifinal bowl hosts which half changes every year
 both semifinals as TBD vs TBD until teams reach them, so `SEMI_BOWLS` in `index.html` takes it
 from the CFP's bracket: **add each new season there in December** (2026: the 1/4 half in the Orange
 Bowl, the 2/3 half in the Sugar Bowl). Without an entry the semifinals read "Semifinal" until a
-team lands in one. Tapping any matchup opens it: when and where, each team's seed, record
-and title, who the winner plays next, and the tale of the tape.
+team lands in one. The matchup below the bracket shows one game in full: when and where, each team's seed, record
+and title, who the winner plays next, ESPN's odds and chart, and the tale of the tape. It starts on
+your team's next game, or the next game to kick off; tapping a card swaps it in (and on a phone,
+scrolls down to it). The pick is in the address, `#playoffs/peach` or `#playoffs/UTAH/at-byu`
+(a bowl, `at-<host>` for a first-round game, or `championship`), so a link opens straight to it;
+picking rewrites the address rather than adding to history, so Back leaves the page.
 
 **Your team is a lens, not a destination.** Picking a team in Playoffs keeps you on the
 bracket and re-centers it (`#playoffs/UTAH`); the team's regular season is a click on Regular Season. With no team picked the
