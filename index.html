@@ -400,6 +400,10 @@
   .seg button[aria-pressed="true"] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / 0.14); }
   .seg button[aria-pressed="true"].you { background: var(--you); color: #fff; }
   .seg button .logo { width: 16px; height: 16px; }
+  /* On the team-color fill a same-color logo vanishes: seat it on a white disc, light-background art. */
+  .seg button[aria-pressed="true"].you .logo { box-sizing: content-box; padding: 2px; margin: -2px 0; background: #fff; border-radius: 50%; object-fit: contain; }
+  :root .seg button[aria-pressed="true"].you img.logo-light { display: inline; }
+  :root .seg button[aria-pressed="true"].you img.logo-dark { display: none; }
   .yours .hint button { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; }
   @media (max-width: 520px) { #live .seg { margin-left: 0; width: 100%; } #live .seg button { flex: 1; justify-content: center; padding: 6px 6px; font-size: 12.5px; } }
   .po-champ { display: inline-flex; gap: 10px; align-items: center; padding: 8px 14px; border-radius: 12px; background: color-mix(in srgb, var(--star) 14%, var(--card)); border: 1px solid color-mix(in srgb, var(--star) 50%, transparent); margin-bottom: 10px; }
