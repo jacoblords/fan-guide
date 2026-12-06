@@ -465,9 +465,29 @@
   .mt .tg.rv { color: #b8322a; }
   .mt .tg img { width: 14px; height: 14px; display: block; }
   .mt .tg.cf { padding: 1px; }
+  /* One row across the page (wrapping only when it must), so picking a fill nudges the bracket down by a line, not a list. */
+  .po-run { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 18px; margin: 0 0 14px; padding: 8px 14px; border-radius: 12px; background: color-mix(in srgb, var(--you) 8%, var(--card)); border-left: 3px solid var(--you); }
+  .po-run .steps { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px 0; font-size: 14px; }
+  .po-run .steps li { white-space: nowrap; }
+  .po-run .lbl { font-family: var(--display); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); white-space: nowrap; }
+  .po-run .steps { flex: 1; }
+  .po-run .steps li + li::before { content: "→"; margin: 0 10px; color: var(--muted); }
+  .po-run .steps .v { font-weight: 600; }
+  .po-run .steps .p { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .po-run .steps .sn { font-weight: 700; } .po-run .steps i .sn { font-weight: 600; }
+  .po-run .hint { font-size: 14px; color: var(--muted); margin: 0; white-space: nowrap; }
+  .po-run .hint b { color: var(--ink); font-size: 16px; }
+  @media (max-width: 620px) { .po-run .steps { display: grid; gap: 3px; } .po-run .steps li + li::before { content: none; } }
   .yours .steps { margin: 4px 0 0; padding: 0; list-style: none; display: grid; gap: 3px; font-size: 14px; }
   .yours .steps .p { font-weight: 700; font-variant-numeric: tabular-nums; }
   .yours .hint { font-size: 13.5px; color: var(--muted); margin: 0; }
+  .yours .when { font-size: 14px; color: var(--muted); }
+  .yours .lgw { position: relative; flex: none; display: inline-flex; }
+  .yours .seedb { position: absolute; right: -7px; bottom: -5px; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px; display: grid; place-items: center;
+    background: var(--you); color: #fff; font-family: var(--display); font-weight: 700; font-size: 14px; line-height: 1; border: 2px solid var(--card); }
+  .yours .seedb.proj { background: var(--card); color: var(--you); border: 2px dashed var(--you); }
+  .yours .steps .sn { font-weight: 700; }
+  .yours .steps i .sn { font-weight: 600; }
   /* How to fill the bracket: what's happened, the favorites, or your team all the way */
   #live > h2:first-child { flex-wrap: wrap; }
   .seg { margin-left: auto; display: inline-flex; padding: 3px; gap: 2px; border-radius: 999px; background: var(--chip); border: 1px solid var(--line); }
@@ -487,7 +507,6 @@
   .po-champ > span { display: grid; }
   .po-champ .s { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 650; }
   .po-champ b { font-size: 17px; }
-  .po-champ.picked b { font-style: italic; }
   /* The title game: the same poster, framed in gold. */
   .pbk .sl.r4 .mu { outline: 3px solid #d3a52a; outline-offset: 2px; box-shadow: 0 6px 24px rgb(211 165 42 / 0.35); }
   .pbk .sl.r4 .mu .mh { color: #ffe08a; }
@@ -1900,8 +1919,10 @@ function poTags(B, me) {
 function poYours(B, me) {
   if (!me) return `<p class="po-status">Pick a team at the top to follow its path.</p>`;
   const color = esc(safeColor(T(me).color)), n = esc(short(me));
-  const box = (body) => `<div class="yours" style="--you:${color}"><div class="top">${logo(me, "lg")}<div>${body}</div></div></div>`;
   const seed = [...B.bySeed].find(([, id]) => id === me);
+  // The seed rides on the logo, so the copy doesn't have to say it (a projected seed is dashed).
+  const badge = seed ? `<span class="seedb${B.proj.has(seed[0]) ? " proj" : ""}" title="${B.proj.has(seed[0]) ? "Projected" : "The"} No. ${seed[0]} seed">${seed[0]}</span>` : "";
+  const box = (body) => `<div class="yours" style="--you:${color}"><div class="top"><span class="lgw">${logo(me, "lg")}${badge}</span><div>${body}</div></div></div>`;
   if (!seed) {
     const bowl = bowlsNow().find((g) => g.home.id === me || g.away.id === me);
     const lines = [];
@@ -1923,31 +1944,46 @@ function poYours(B, me) {
   const out = mineIn.find((m) => m.game && m.game.done && sideOf(m.game, me) && !sideOf(m.game, me).winner);
   const now = mineIn.find((m) => !(m.game && m.game.done)) || null;
   const opp = now && (now.top.id === me ? now.bot : now.top);
+  // An opponent still to be decided: "Texas Tech or Miami", or the game it comes from.
+  const either = (f) => (!f ? "TBD" : f.round === 1 ? f.top.cands.concat(f.bot.cands).filter(Boolean).map((id) => esc(poName(id))).join(" or ") : `the ${feedName(f)}`);
   const head = out ? `${n}'s season ended in the ${esc(muProse(out))}.`
     : !now ? `${n} won the national championship.`
-    : `${n}${B.proj.has(seed[0]) ? " projects as" : " is"} the No. ${seed[0]} seed${seed[0] <= 4 && now.round === 2 ? ", with a first-round bye" : ""}. Next: ${opp && opp.id && !opp.picked ? `<b>${esc(poName(opp.id))}</b>` : `the ${feedName((now.feeds || [])[now.top.id === me ? 1 : 0] || now)}`} in the ${esc(muProse(now))}${now.game ? `, ${esc(poWhen(now.game, true))}${now.game.tv ? ` on ${esc(now.game.tv)}` : ""}` : ""}.`;
-  if (out || !now) return box(`<p class="big">${head}</p>`);
-  const mode = poMode(), runBtn = `<button data-proj="team">${n} wins it all</button>`;
-  const won = mineIn.filter((m) => m.game && m.game.done);
-  const vs = (m) => { const o = m.top.id === me ? m.bot : m.top; return `${esc(poName(o.id))}${o.seed ? ` (No. ${o.seed})` : ""}${o.picked ? "*" : ""}`; };
-  const beat = won.map((m) => `<li>Beat ${vs(m)} in the ${esc(muProse(m))}</li>`).join("");
-  if (mode === "real") return box(`<p class="big">${head}</p><p class="hint">See ${n}'s odds at every step: ${runBtn}.</p>`);
+    : `Next: ${opp && opp.id && !opp.picked ? esc(poName(opp.id)) : either((now.feeds || [])[now.top.id === me ? 1 : 0])} in the ${esc(muProse(now))}`;
+  // When and where, on a quieter line under the headline.
+  const when = now && !out && now.game ? `<p class="when">${esc(poWhen(now.game, true))}${now.game.tv ? ` · ${esc(now.game.tv)}` : ""}</p>` : "";
+  return box(`<p class="big">${head}</p>${when}`);
+}
+
+// Under the switch: what the fill you picked means for your team, so changing it changes nothing
+// above. Empty for "as it stands", and for a team that's out or already champion.
+function poRun(B, me) {
+  if (!me || ![...B.bySeed.values()].includes(me)) return "";
+  const n = esc(short(me));
+  const mineIn = B.all.filter((m) => m.top.id === me || m.bot.id === me).sort((a, b) => a.round - b.round);
+  if (mineIn.some((m) => m.game && m.game.done && sideOf(m.game, me) && !sideOf(m.game, me).winner)) return "";
+  if (!mineIn.some((m) => !(m.game && m.game.done))) return "";
+  const mode = poMode();
+  if (mode === "real") return "";
+  const vs = (m) => { const o = m.top.id === me ? m.bot : m.top; const t = `${o.seed ? `<span class="sn">${o.seed}</span> ` : ""}${esc(poName(o.id))}`; return o.picked ? `<i title="Where the favorites put them">${t}</i>` : t; };
+  // Each step reads "Beat 7 Miami (37%)", the bowl in its tooltip; games already won carry no odds.
+  const step = (m, verb, p) => `<li title="${esc(muProse(m))}"><span class="v">${verb}</span> ${vs(m)}${p == null ? "" : ` <span class="p">(${FanScore.pct(p)})</span>`}</li>`;
+  const beat = mineIn.filter((m) => m.game && m.game.done).map((m) => step(m, "Beat")).join("");
+  const wrap = (label, items, foot) => `<div class="po-run" style="--you:${esc(safeColor(T(me).color))}"><span class="lbl">${label}</span><ul class="steps">${beat}${items}</ul>${foot ? `<p class="hint">${foot}</p>` : ""}</div>`;
   if (mode === "fav") {
     // The favorites' bracket, as it goes for your team: each game it's favored in, then the one it isn't.
     const items = [];
     for (const m of mineIn.filter((x) => x.pick)) {
-      if (m.pick.id === me) items.push(`<li><span class="p">${FanScore.pct(m.pick.p)}</span> favored vs ${vs(m)} in the ${esc(muProse(m))}</li>`);
-      else { items.push(`<li><span class="p">${FanScore.pct(1 - m.pick.p)}</span> the underdog vs ${vs(m)} in the ${esc(muProse(m))}: out, if the favorites hold</li>`); break; }
+      if (m.pick.id === me) items.push(step(m, "Beat", m.pick.p));
+      else { items.push(step(m, "Out to", 1 - m.pick.p)); break; }
     }
     const champ = B.champ && B.champ.id === me;
-    return box(`<p class="big">${head}</p><ul class="steps">${beat}${items.join("")}</ul><p class="hint">${champ ? `The favorites take ${n} all the way.` : `With every favorite winning, ${n} goes out there.`} To see its odds all the way: ${runBtn}.</p>`);
+    return wrap("If the favorites win", items.join(""), champ ? `${n} wins it all` : "");
   }
   // Your team wins every game it plays: each step is its chance against the opponent the favorites
   // give it, and the whole run is their product.
   const steps = mineIn.filter((m) => m.pick && m.pick.forced);
   const run = steps.reduce((p, m) => p * m.pick.p, 1);
-  return box(`<p class="big">${head}</p><ul class="steps">${beat}${steps.map((m) => `<li><span class="p">${FanScore.pct(m.pick.p)}</span> vs ${vs(m)} in the ${esc(muProse(m))}</li>`).join("")}</ul>
-    <p class="hint">To win it all, ${n} has to win ${steps.length === 1 ? "this one" : `all ${steps.length}`}: <b>${FanScore.pct(run)}</b> against these opponents (* where the favorites put them).</p>`);
+  return wrap("Path to the championship", steps.map((m) => step(m, "Beat", m.pick.p)).join(""), `<b>${FanScore.pct(run)}</b> to win it all`);
 }
 
 function segHTML(me) {
@@ -1982,8 +2018,9 @@ function renderPlayoff() {
   const yours = poYours(B, me);
   $("#hero").innerHTML = `<div class="twh"><span class="eyebrow">${esc(DATA.season)} season · College Football Playoff</span>
     <div class="row"><h1>The Playoff</h1></div>${playoffStatus(B)}${yours}</div>`;
-  const champ = B.champ ? `<div class="po-champ${B.champ.picked ? " picked" : ""}">${poLogo(B.champ.id)}<span><span class="s">${!B.champ.picked ? "National champion" : poMode() === "team" && B.champ.id === me ? `If ${esc(short(me))} wins it all` : "If the favorites win"}</span><b>${esc(poName(B.champ.id))}</b></span></div>` : "";
-  $("#live").innerHTML = `<h2>The bracket ${segHTML(me)}</h2>${champ}<div class="pbk-wrap"><div class="pbk-h" aria-hidden="true">${["First round", "Quarterfinals", "Semifinals", "Championship"].map((x) => `<span class="lin">${x}</span>`).join("")}${["First round", "Quarterfinals", "Semifinals & title", "Quarterfinals", "First round"].map((x, i) => `<span class="mir${i === 2 ? " c" : ""}">${x}</span>`).join("")}</div><div class="pbk">${cells}</div></div>${poNote(me)}`;
+  // Only a real champion gets the banner: a projected one is already in the filled-in bracket.
+  const champ = B.champ && !B.champ.picked ? `<div class="po-champ">${poLogo(B.champ.id)}<span><span class="s">National champion</span><b>${esc(poName(B.champ.id))}</b></span></div>` : "";
+  $("#live").innerHTML = `<h2>The bracket ${segHTML(me)}</h2>${champ}${poRun(B, me)}<div class="pbk-wrap"><div class="pbk-h" aria-hidden="true">${["First round", "Quarterfinals", "Semifinals", "Championship"].map((x) => `<span class="lin">${x}</span>`).join("")}${["First round", "Quarterfinals", "Semifinals & title", "Quarterfinals", "First round"].map((x, i) => `<span class="mir${i === 2 ? " c" : ""}">${x}</span>`).join("")}</div><div class="pbk">${cells}</div></div>${poNote(me)}`;
   $("#groups").innerHTML = "";
   $("#final").innerHTML = "";
   PO = B;
