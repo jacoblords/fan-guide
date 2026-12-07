@@ -2510,7 +2510,8 @@ function renderBowls() {
   const parts = [];
   if (liveNow.length) parts.push(`<h2><span class="dot"></span>Live now</h2>${block(liveNow, "")}`);
   if (justDone.length) parts.push(`<h2>Final</h2>${block(justDone, "")}`);
-  if (ahead.length) parts.push(`<h2>${liveNow.length || justDone.length || older.length ? "Still to play" : "The schedule"}</h2>${ahead.map((d) => dayHTML(d, true)).join("")}`);
+  // "Still to play" only under something else; alone, the days need no heading.
+  if (ahead.length) parts.push(`${liveNow.length || justDone.length || older.length ? "<h2>Still to play</h2>" : ""}${ahead.map((d) => dayHTML(d, true)).join("")}`);
   if (older.length) parts.push(`<h2 class="bowl-res">Results</h2>${older.map((d) => dayHTML(d)).join("")}`);
   const list = shown.length ? parts.join("")
     : `<p class="po-status">${all.length ? "No bowls here." : "The bowls show up here once ESPN places both teams."}</p>`;
