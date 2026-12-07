@@ -265,10 +265,6 @@
   .sib[hidden] { display: none; }
   .sib[aria-current="page"] { color: var(--card); background: var(--ink); border-color: var(--ink); }
   .sib .short { display: none; }
-  .filters { display: flex; flex-wrap: wrap; gap: 6px; margin: -2px 0 12px; }
-  .filters a { font-size: 13px; font-weight: 600; text-decoration: none; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; background: var(--card); white-space: nowrap; }
-  .filters a:hover { color: var(--ink); border-color: var(--muted); }
-  .filters a[aria-current="page"] { background: var(--ink); color: var(--card); border-color: var(--ink); }
   a.tlink { color: inherit; text-decoration: none; }
   a.tlink:hover { text-decoration: underline; text-underline-offset: 2px; }
   .verdict.nat { --pick: var(--accent); }
@@ -544,15 +540,16 @@
   .bowl-grid .mu.me { box-shadow: 0 0 0 2px var(--card), 0 0 0 5px var(--accent); }
   .bowl-day .mu-panel { margin-top: 14px; }
   #live h2.bowl-res { margin-top: 30px; }
-  /* Which bowls: All | Top 25 | a conference, one connected selector like As it stands | Picks. */
-  .seg.bf { margin: 0; justify-self: start; }
-  .seg.bf a { display: inline-flex; align-items: center; color: var(--muted); font: 600 13px var(--body); padding: 5px 12px; border-radius: 999px; text-decoration: none; white-space: nowrap; }
-  .seg.bf a:hover, .seg.bf select:hover { color: var(--ink); }
-  .seg.bf .fsel { position: relative; display: inline-flex; }
-  .seg.bf select { appearance: none; -webkit-appearance: none; border: 0; background: none; color: var(--muted); font: 600 13px var(--body); padding: 5px 22px 5px 12px; border-radius: 999px; cursor: pointer; }
-  .seg.bf .fsel::after { content: "▾"; position: absolute; right: 9px; top: 50%; transform: translateY(-50%); font-size: 10px; color: var(--muted); pointer-events: none; }
-  .seg.bf a[aria-current="page"], .seg.bf .fsel.on select { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / 0.14); }
-  .seg.bf .fsel.on::after { color: var(--ink); }
+  /* Which games: All | Top 25 | a conference, one connected selector like As it stands | Picks. */
+  .seg.fl { margin: 0; justify-self: start; }
+  #hero > .seg.fl { margin: 2px 0 12px; }
+  .seg.fl a { display: inline-flex; align-items: center; color: var(--muted); font: 600 13px var(--body); padding: 5px 12px; border-radius: 999px; text-decoration: none; white-space: nowrap; }
+  .seg.fl a:hover, .seg.fl select:hover { color: var(--ink); }
+  .seg.fl .fsel { position: relative; display: inline-flex; }
+  .seg.fl select { appearance: none; -webkit-appearance: none; border: 0; background: none; color: var(--muted); font: 600 13px var(--body); padding: 5px 22px 5px 12px; border-radius: 999px; cursor: pointer; }
+  .seg.fl .fsel::after { content: "▾"; position: absolute; right: 9px; top: 50%; transform: translateY(-50%); font-size: 10px; color: var(--muted); pointer-events: none; }
+  .seg.fl a[aria-current="page"], .seg.fl .fsel.on select { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / 0.14); }
+  .seg.fl .fsel.on::after { color: var(--ink); }
   /* The header: title, filters and your team on the left; the leagues' postseason records on the right. */
   .bh { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 12px 22px; align-items: start; }
   .bh-main { display: grid; gap: 8px; min-width: 0; }
@@ -1191,6 +1188,14 @@ const NAT_TIP = "how much this game matters to the season";
 const confSlug = (c) => (c === "18" ? "independents" : fold(confName(c)).replace(/ /g, "-"));
 const filterSlug = (f) => (f === "all" ? "" : f === "top25" ? "top25" : confSlug(f));
 const aroundHash = (f) => "#around" + (filterSlug(f) ? "/" + filterSlug(f) : "");
+// The filter as one connected selector: All | Top 25 | a conference from a dropdown (confs), each
+// link going where href(f) says. Used by Around the country and the Bowls page.
+function filterSeg(f, allLabel, confs, href) {
+  const isConf = f !== "all" && f !== "top25";
+  return `<nav class="seg fl" aria-label="Which games">${["all", "top25"].map((x) => `<a href="${esc(href(x))}"${x === f ? ' aria-current="page"' : ""}>${x === "all" ? allLabel : "Top 25"}</a>`).join("")}`
+    + `<span class="fsel${isConf ? " on" : ""}"><select data-conf aria-label="Conference"><option value=""${isConf ? "" : " selected"}>Conference</option>`
+    + `${confs.map((c) => `<option value="${esc(c)}"${c === f ? " selected" : ""}>${esc(confName(c))}</option>`).join("")}</select></span></nav>`;
+}
 const filterName = (f) => (f === "all" ? "Around the country" : f === "top25" ? "Top 25" : confName(f));
 function filterList() {
   const cs = Object.keys(DATA.confs).filter((c) => c !== "18");
@@ -1332,7 +1337,7 @@ function renderAround() {
   const cal = (DATA.calendar || []).find((c) => c.week === state.week);
   const range = cal ? new Date(cal.start.replace("Z", ":00Z")).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : "";
   const chips = weekChips();
-  const filters = filterList().map((f) => `<a href="${aroundHash(f)}"${f === state.filter ? ' aria-current="page"' : ""}>${esc(f === "all" ? "All FBS" : f === "top25" ? "Top 25" : confName(f))}</a>`).join("");
+  const filters = filterSeg(state.filter, "All FBS", filterList().filter((x) => x !== "all" && x !== "top25"), aroundHash);
   const upsets = done.filter((r) => r.upset).sort((a, b) => a.upset.pre - b.upset.pre);
   const big = ahead[0] && ahead[0].preStars >= 2 ? ahead[0] : null;
   let pull;
@@ -1344,7 +1349,7 @@ function renderAround() {
   else pull = rows.length ? "Nothing big left this week." : "No games here this week.";
   const tally = [live.length ? `${live.length} on now` : "", upsets.length ? `${upsets.length} big upset${upsets.length > 1 ? "s" : ""} so far, the biggest ${esc(nm(upsets[0].upset.winner))} as a ${FanScore.pct(upsets[0].upset.pre)} underdog` : ""].filter(Boolean).join(" · ");
   $("#hero").innerHTML = `<div class="weeknav" role="group" aria-label="Week"><span class="wk-l">Week</span>${chips}<span class="wk-d">${range ? "from " + esc(range) : ""}</span></div>
-    <nav class="filters" aria-label="Which games">${filters}</nav>
+    ${filters}
     <div class="top"><div><p class="stake">${esc(filterName(state.filter))}: the games that shape the season</p><p class="pull">${pull}</p></div></div>
     <p class="talk">Ranked by what each game can change (the title races and the playoff lines), weighted toward close games and surprises. Tap a team to see the games that matter to them.</p>
     ${tally ? `<span class="tally">${tally}</span>` : ""}`;
@@ -2404,10 +2409,7 @@ function renderBowls() {
   const confs = new Set(all.flatMap((g) => [T(g.home.id).conf, T(g.away.id).conf]).filter(Boolean));
   if (f !== "all" && f !== "top25") confs.add(f);
   const confOpts = filterList().filter((x) => confs.has(x));
-  const isConf = f !== "all" && f !== "top25";
-  const filters = ["all", "top25"].map((x) => `<a href="${esc(bowlsHash(me, x))}"${x === f ? ' aria-current="page"' : ""}>${x === "all" ? "All bowls" : "Top 25"}</a>`).join("")
-    + `<span class="fsel${isConf ? " on" : ""}"><select data-bowlconf aria-label="Conference">`
-    + `<option value=""${isConf ? "" : " selected"}>Conference</option>${confOpts.map((c) => `<option value="${esc(c)}"${c === f ? " selected" : ""}>${esc(confName(c))}</option>`).join("")}</select></span>`;
+  const filters = filterSeg(f, "All bowls", confOpts, (x) => bowlsHash(me, x));
   // The bowl open below its day: the one in the address, else your team's (or none, once closed).
   const bySlug = (x) => all.find((g) => bowlSlug(g) === x);
   const sel = state.bowl === "-" ? null : (state.bowl && bySlug(state.bowl)) || (!state.bowl && me && all.find((g) => g.home.id === me || g.away.id === me)) || null;
@@ -2415,7 +2417,7 @@ function renderBowls() {
     : f === "top25" ? `${shown.length} bowls with a ranked team.`
     : `${shown.length} ${esc(confName(f))} bowl${shown.length === 1 ? "" : "s"}.${recs[f] && recs[f].w + recs[f].l ? ` In the postseason, playoff included: <b>${recText(recs[f])}</b>${recs[f].left ? `, ${recs[f].left} to play` : ""}.` : ""}`;
   $("#hero").innerHTML = `<div class="twh"><span class="eyebrow">${esc(DATA.season)} season · Bowl season</span>
-    <div class="bh"><div class="bh-main"><div class="row"><h1>The Bowls</h1></div><nav class="seg bf" aria-label="Which bowls">${filters}</nav><p class="lede">${lede}</p>${bowlYours(me, all, recs)}</div>${bowlRecsHTML(recs, me, all)}</div></div>`;
+    <div class="bh"><div class="bh-main"><div class="row"><h1>The Bowls</h1></div>${filters}<p class="lede">${lede}</p>${bowlYours(me, all, recs)}</div>${bowlRecsHTML(recs, me, all)}</div></div>`;
   const tags = bowlTags(all.flatMap((g) => [g.home.id, g.away.id]), me);
   // Day by day, in local time: the days still to come first (today on top), then the results, latest first.
   const dayKey = (g) => new Date(g.date).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
@@ -2439,11 +2441,12 @@ function renderBowls() {
   $("#must").innerHTML = ""; $("#groups").innerHTML = ""; $("#final").innerHTML = "";
   PO = null;
 }
-// Picking a conference from the dropdown filters to it (the blank choice goes back to all bowls).
+// Picking a conference from the dropdown filters to it (the blank choice goes back to all games).
 document.addEventListener("change", (e) => {
-  const sel = e.target.closest && e.target.closest("[data-bowlconf]");
-  if (!sel || state.view !== "bowls") return;
-  location.hash = bowlsHash(poMe(), sel.value || "all");
+  const sel = e.target.closest && e.target.closest("[data-conf]");
+  if (!sel) return;
+  if (state.view === "bowls") location.hash = bowlsHash(poMe(), sel.value || "all");
+  else if (state.view === "around") location.hash = aroundHash(sel.value || "all");
 });
 // Tapping a bowl opens its matchup under its day (tapping it again closes it); the address keeps it
 // without adding to history, so Back leaves the page.

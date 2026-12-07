@@ -43,8 +43,8 @@ they picked last. Once the playoff starts, the site opens on Playoffs. Old addre
 ## Around the country
 
 Every game of the week for no team in particular (`scoreNationalWeek()` in `score.js`): Everyone
-in the Regular Season, with filters for the Top 25 and each conference (`#around/top25`,
-`#around/sec`). Team names link to that team's page, and Back returns.
+in the Regular Season, filtered by one connected selector, All FBS | Top 25 | Conference ▾
+(`#around/top25`, `#around/sec`), the same one the Bowls page uses. Team names link to that team's page, and Back returns.
 
 A game's stakes are what it can change for the season: the title-game odds that change hands
 across the conference races (**exact**, from Title Paths) and the chance the result carries a
