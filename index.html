@@ -760,6 +760,9 @@
   .seg.phase[hidden] { display: none; }
   .seg .short { display: none; }
   .picker-wrap { margin-left: auto; }
+  /* The picker sits at the header's right edge, so its list opens leftward: anchored on the left it
+     ran past the window, and the sideways scrollbar that made jumped the page. */
+  .picker-wrap .pop { left: auto; right: 0; }
   .picker-wrap + .icon-btn { margin-left: 0; }
   .picker .globe { width: 20px; height: 20px; display: grid; place-items: center; font-size: 15px; }
   .opt .globe { width: 22px; height: 22px; display: grid; place-items: center; font-size: 17px; }
@@ -771,7 +774,7 @@
     .sib { padding: 5px 9px; }
     .sib.tp { display: none; } /* no room beside the national link; the footer links Title Paths */
     .rowg .whybody:not(.card *) { padding-left: 0; }
-    .pop { position: fixed; left: 8px; right: 8px; top: 56px; width: auto; }
+    .pop, .picker-wrap .pop { position: fixed; left: 8px; right: 8px; top: 56px; width: auto; }
     .brand span { display: none; }
     .stake { font-size: 17px; }
     .cfb-rec { display: none; }
