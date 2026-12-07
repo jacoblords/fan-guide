@@ -269,13 +269,6 @@
   .filters a { font-size: 13px; font-weight: 600; text-decoration: none; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; background: var(--card); white-space: nowrap; }
   .filters a:hover { color: var(--ink); border-color: var(--muted); }
   .filters a[aria-current="page"] { background: var(--ink); color: var(--card); border-color: var(--ink); }
-  /* A dropdown in the filter row, drawn as one more pill: filled once a choice is made. */
-  .filters .fsel { position: relative; display: inline-flex; }
-  .filters .fsel select { appearance: none; -webkit-appearance: none; font: 600 13px var(--body); color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 2px 24px 2px 10px; background: var(--card); cursor: pointer; }
-  .filters .fsel::after { content: "▾"; position: absolute; right: 9px; top: 50%; transform: translateY(-50%); font-size: 10px; color: var(--muted); pointer-events: none; }
-  .filters .fsel select:hover { color: var(--ink); border-color: var(--muted); }
-  .filters .fsel.on select { background: var(--ink); color: var(--card); border-color: var(--ink); }
-  .filters .fsel.on::after { color: var(--card); }
   a.tlink { color: inherit; text-decoration: none; }
   a.tlink:hover { text-decoration: underline; text-underline-offset: 2px; }
   .verdict.nat { --pick: var(--accent); }
@@ -551,18 +544,38 @@
   .bowl-grid .mu.me { box-shadow: 0 0 0 2px var(--card), 0 0 0 5px var(--accent); }
   .bowl-day .mu-panel { margin-top: 14px; }
   #live h2.bowl-res { margin-top: 30px; }
+  /* Which bowls: All | Top 25 | a conference, one connected selector like As it stands | Picks. */
+  .seg.bf { margin: 0; justify-self: start; }
+  .seg.bf a { display: inline-flex; align-items: center; color: var(--muted); font: 600 13px var(--body); padding: 5px 12px; border-radius: 999px; text-decoration: none; white-space: nowrap; }
+  .seg.bf a:hover, .seg.bf select:hover { color: var(--ink); }
+  .seg.bf .fsel { position: relative; display: inline-flex; }
+  .seg.bf select { appearance: none; -webkit-appearance: none; border: 0; background: none; color: var(--muted); font: 600 13px var(--body); padding: 5px 22px 5px 12px; border-radius: 999px; cursor: pointer; }
+  .seg.bf .fsel::after { content: "▾"; position: absolute; right: 9px; top: 50%; transform: translateY(-50%); font-size: 10px; color: var(--muted); pointer-events: none; }
+  .seg.bf a[aria-current="page"], .seg.bf .fsel.on select { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / 0.14); }
+  .seg.bf .fsel.on::after { color: var(--ink); }
+  /* The header: title, filters and your team on the left; the leagues' postseason records on the right. */
+  .bh { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 12px 22px; align-items: start; }
+  .bh-main { display: grid; gap: 8px; min-width: 0; }
+  @media (max-width: 760px) { .bh { grid-template-columns: minmax(0, 1fr); } }
+  .lg-box { border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px 10px; font-size: 13.5px; }
+  .lg-box .lg-h { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; }
+  .lg-box .lg-h span:first-child { font-family: var(--display); font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; font-size: 12.5px; color: var(--muted); }
+  .lg-box .lg-h .k { font-size: 11.5px; color: var(--muted); }
+  .lg-row { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto 26px; gap: 8px; align-items: center; padding: 3px 6px; margin: 0 -6px; border-radius: 7px; color: var(--ink); text-decoration: none; }
+  .lg-row img { width: 16px; height: 16px; object-fit: contain; }
+  .lg-row .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lg-row b { font-variant-numeric: tabular-nums; }
+  .lg-row .lf { color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+  .lg-row:hover { background: var(--chip); }
+  .lg-row.mine { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+  .lg-row.on { background: var(--ink); color: var(--card); }
+  .lg-row.on .lf { color: inherit; opacity: 0.75; }
+  .lg-box .lg-f { margin: 6px 0 0; font-size: 12px; color: var(--muted); }
+  .lg-box details summary { list-style: none; cursor: pointer; color: var(--muted); font-size: 12.5px; padding: 3px 0 0; }
+  .lg-box details summary::-webkit-details-marker { display: none; }
+  .lg-box details[open] summary { display: none; }
+  .lg-row img.logo-light { display: block; } .lg-row img.logo-dark { display: none; }
   .bowl-grid .mt .tg img.logo-light { display: block; } .bowl-grid .mt .tg img.logo-dark { display: none; }
-  .lg-recs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; min-width: 0; }
-  @media (max-width: 620px) { .lg-recs { flex-wrap: nowrap; overflow-x: auto; margin-inline: -16px; padding: 2px 16px 6px; scrollbar-width: none; } .lg-recs .lbl { flex: none; } }
-  .lg-recs .lbl { font-family: var(--display); font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; font-size: 12px; color: var(--muted); margin-right: 4px; }
-  .lg-rec { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; text-decoration: none; color: var(--ink); border: 1px solid var(--line); border-radius: 999px; padding: 2px 9px 2px 5px; background: var(--card); white-space: nowrap; }
-  .lg-rec img { width: 16px; height: 16px; object-fit: contain; }
-  .lg-rec b { font-variant-numeric: tabular-nums; }
-  .lg-rec .lf { color: var(--muted); font-size: 12px; }
-  .lg-rec:hover { border-color: var(--muted); }
-  .lg-rec.mine { border-color: var(--accent); }
-  .lg-rec.on { background: var(--ink); color: var(--card); border-color: var(--ink); }
-  .lg-rec.on .lf { color: inherit; opacity: 0.75; }
   .mu-panel { margin-top: 22px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; scroll-margin-top: 70px; }
   .mu-panel::before { content: ""; display: block; height: 5px; background: linear-gradient(90deg, var(--c1) 0 50%, var(--c2) 50%); }
   .mu-panel .back { display: none; }
@@ -2340,14 +2353,20 @@ function bowlCard(g, tags, sel) {
   return `<button class="mu${live ? " live" : ""}${mine ? " me" : ""}${sel ? " sel" : ""}" style="--c1:${poColor(g.away.id)};--c2:${poColor(g.home.id)}" data-bowl="${esc(bowlSlug(g))}" aria-expanded="${sel}"${sel ? ' aria-controls="muPanel"' : ""} title="${esc([g.name, g.venue, g.city].filter(Boolean).join(" · "))}"><span class="mh">${esc(g.name)}</span>${row(g.away)}${row(g.home)}${won ? `<span class="crown">${esc(poName(won))} wins</span>` : ""}${foot}</button>`;
 }
 // The leagues' bowl records, as chips that filter to that league: the best record first.
-function bowlRecsHTML(recs, me) {
+function bowlRecsHTML(recs, me, all) {
   const cs = Object.keys(recs).filter((c) => DATA.confs[c]);
   if (!cs.length) return "";
   const pct = (r) => (r.w + r.l ? r.w / (r.w + r.l) : 0.5); // none played yet: between a winning and a losing record
-  cs.sort((a, b) => (b === state.bowlFilter) - (a === state.bowlFilter) || pct(recs[b]) - pct(recs[a]) || recs[b].w - recs[a].w || (recs[b].w + recs[b].l + recs[b].left) - (recs[a].w + recs[a].l + recs[a].left) || confName(a).localeCompare(confName(b)));
+  const n = (r) => r.w + r.l + r.left;
+  cs.sort((a, b) => pct(recs[b]) - pct(recs[a]) || recs[b].w - recs[a].w || n(recs[b]) - n(recs[a]) || confName(a).localeCompare(confName(b)));
   const played = cs.some((c) => recs[c].w + recs[c].l);
-  const chip = (c) => { const r = recs[c], on = state.bowlFilter === c; return `<a href="${esc(bowlsHash(me, on ? "all" : c))}" class="lg-rec${on ? " on" : ""}${me && T(me).conf === c ? " mine" : ""}"${on ? ' aria-current="page"' : ""}>${confLogo(c) || ""}<span class="nm">${esc(confName(c))}</span>${played ? `<b>${recText(r)}</b>` : ""}${r.left ? `<span class="lf">${r.left} to play</span>` : ""}</a>`; };
-  return `<div class="lg-recs"><span class="lbl" title="Every bowl and playoff game between two leagues. Tap a league for its bowls.">Postseason records</span>${cs.map(chip).join("")}</div>`;
+  const row = (c) => { const r = recs[c], on = state.bowlFilter === c; return `<a href="${esc(bowlsHash(me, on ? "all" : c))}" class="lg-row${on ? " on" : ""}${me && T(me).conf === c && !on ? " mine" : ""}"${on ? ' aria-current="page"' : ""} title="${esc(confName(c))}: ${on ? "back to all bowls" : "its bowls"}"><span>${confLogo(c) || ""}</span><span class="nm">${esc(confName(c))}</span><b>${played ? recText(r) : ""}</b><span class="lf">${played ? r.left || "" : n(r)}</span></a>`; };
+  // Before any bowl is played there are no records yet: the leagues by how many games they have.
+  const first = all.map((g) => g.date).sort()[0];
+  const head = `<span>Postseason</span><span class="k">${played ? "W-L · left" : "games"}</span>`;
+  const foot = !played && first ? `<p class="lg-f">Records start ${esc(new Date(first).toLocaleDateString(undefined, { month: "short", day: "numeric" }))}</p>` : "";
+  const TOP = matchMedia("(max-width: 760px)").matches ? 4 : 6, more = cs.slice(TOP); // on a phone the box sits above the schedule: keep it short
+  return `<aside class="lg-box" aria-label="Postseason records" title="Every bowl and playoff game between two leagues. Tap a league for its bowls."><div class="lg-h">${head}</div>${cs.slice(0, TOP).map(row).join("")}${more.length ? `<details${more.includes(state.bowlFilter) ? " open" : ""}><summary>+ ${more.length} more</summary>${more.map(row).join("")}</details>` : ""}${foot}</aside>`;
 }
 // The panel for the team you picked: its bowl (or that it's in the playoff), its league's record, and your rivals' bowls.
 function bowlYours(me, bowls, recs) {
@@ -2387,8 +2406,8 @@ function renderBowls() {
   const confOpts = filterList().filter((x) => confs.has(x));
   const isConf = f !== "all" && f !== "top25";
   const filters = ["all", "top25"].map((x) => `<a href="${esc(bowlsHash(me, x))}"${x === f ? ' aria-current="page"' : ""}>${x === "all" ? "All bowls" : "Top 25"}</a>`).join("")
-    + `<label class="fsel${isConf ? " on" : ""}"><select data-bowlconf aria-label="Conference">`
-    + `<option value=""${isConf ? "" : " selected"}>Conference</option>${confOpts.map((c) => `<option value="${esc(c)}"${c === f ? " selected" : ""}>${esc(confName(c))}</option>`).join("")}</select></label>`;
+    + `<span class="fsel${isConf ? " on" : ""}"><select data-bowlconf aria-label="Conference">`
+    + `<option value=""${isConf ? "" : " selected"}>Conference</option>${confOpts.map((c) => `<option value="${esc(c)}"${c === f ? " selected" : ""}>${esc(confName(c))}</option>`).join("")}</select></span>`;
   // The bowl open below its day: the one in the address, else your team's (or none, once closed).
   const bySlug = (x) => all.find((g) => bowlSlug(g) === x);
   const sel = state.bowl === "-" ? null : (state.bowl && bySlug(state.bowl)) || (!state.bowl && me && all.find((g) => g.home.id === me || g.away.id === me)) || null;
@@ -2396,7 +2415,7 @@ function renderBowls() {
     : f === "top25" ? `${shown.length} bowls with a ranked team.`
     : `${shown.length} ${esc(confName(f))} bowl${shown.length === 1 ? "" : "s"}.${recs[f] && recs[f].w + recs[f].l ? ` In the postseason, playoff included: <b>${recText(recs[f])}</b>${recs[f].left ? `, ${recs[f].left} to play` : ""}.` : ""}`;
   $("#hero").innerHTML = `<div class="twh"><span class="eyebrow">${esc(DATA.season)} season · Bowl season</span>
-    <div class="row"><h1>The Bowls</h1></div><nav class="filters" aria-label="Which bowls">${filters}</nav><p class="lede">${lede}</p>${bowlYours(me, all, recs)}${bowlRecsHTML(recs, me)}</div>`;
+    <div class="bh"><div class="bh-main"><div class="row"><h1>The Bowls</h1></div><nav class="seg bf" aria-label="Which bowls">${filters}</nav><p class="lede">${lede}</p>${bowlYours(me, all, recs)}</div>${bowlRecsHTML(recs, me, all)}</div></div>`;
   const tags = bowlTags(all.flatMap((g) => [g.home.id, g.away.id]), me);
   // Day by day, in local time: the days still to come first (today on top), then the results, latest first.
   const dayKey = (g) => new Date(g.date).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
