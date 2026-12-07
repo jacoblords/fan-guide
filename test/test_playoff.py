@@ -60,6 +60,9 @@ class Games(unittest.TestCase):
         self.assertEqual([b["id"] for b in post["bowls"]], ["5"], "a bowl waits until both teams are placed")
         self.assertEqual((post["bowls"][0]["name"], post["bowls"][0]["home"]["id"]), ("Bad Boy Mowers Pinstripe Bowl", "127"))
         self.assertEqual([g["id"] for g in post["games"]], ["7"])
+        b = post["bowls"][0]
+        self.assertEqual((b["venue"], b["city"], b["tv"], b["possession"]), ("Stadium", "Provo, UT", "ESPN", None),
+                         "a bowl carries its site, like a playoff game")
 
 
 class LiveIds(unittest.TestCase):
@@ -69,6 +72,12 @@ class LiveIds(unittest.TestCase):
             {"id": "12", "done": False, "home": {"id": None}, "away": {"id": None}},
             {"id": "13", "done": True, "home": {"id": "1"}, "away": {"id": "2"}}]}}
         self.assertEqual(fetch.live_ids(data), {"fbs": ["11"]})
+
+    def test_placed_bowls_not_over_go_to_the_worker_too(self):
+        data = {"week": 15, "games": [], "playoff": {"games": [], "bowls": [
+            {"id": "21", "done": False, "home": {"id": "127"}, "away": {"id": "103"}},
+            {"id": "22", "done": True, "home": {"id": "5"}, "away": {"id": "6"}}]}}
+        self.assertEqual(fetch.live_ids(data), {"fbs": ["21"]})
 
     def test_data_without_a_playoff_still_works(self):
         self.assertEqual(fetch.live_ids({"week": 3, "games": []}), {"fbs": []})

@@ -426,9 +426,14 @@ def read_bowl(e, c, note):
     if set(sides) != {"home", "away"} or not note:
         return None
     tv = ", ".join(dict.fromkeys(n for b in c.get("broadcasts") or [] for n in b.get("names") or []))
+    venue = c.get("venue") or {}
+    addr = venue.get("address") or {}
     return {"id": str(e["id"]), "name": note, "date": e["date"], "timeValid": c.get("timeValid", True) is not False,
             "home": sides["home"], "away": sides["away"], "state": state if state in ("pre", "in", "post") else "pre",
-            "done": done, "detail": stype.get("shortDetail") or "", "tv": tv}
+            "done": done, "detail": stype.get("shortDetail") or "", "tv": tv,
+            "venue": venue.get("fullName") or "", "city": ", ".join(v for v in (addr.get("city"), addr.get("state")) if v),
+            "spread": ((c.get("odds") or [{}])[0] or {}).get("details") or "",
+            "possession": possession(c) if state == "in" else None}
 
 
 def get_or_none(url):
@@ -528,9 +533,11 @@ def live_url():
 
 def live_ids(data):
     """live-ids.json for Title Paths' live-scores worker, which asks ESPN only about games some
-    site lists: every FBS game this week and next that isn't over."""
+    site lists: every FBS game this week and next that isn't over, and every placed playoff and
+    bowl game that isn't over."""
     week = data["week"]
-    po = [g["id"] for g in (data.get("playoff") or {}).get("games") or []
+    post = (data.get("playoff") or {})
+    po = [g["id"] for g in (post.get("games") or []) + (post.get("bowls") or [])
           if not g.get("done") and (g.get("home") or {}).get("id") and (g.get("away") or {}).get("id")]
     return {"fbs": sorted({g["id"] for g in data["games"]
                            if week <= g["week"] <= week + 1 and not g["done"] and not g.get("canceled")
@@ -692,7 +699,7 @@ def main():
     # too (flagged "title"), so it counts in records and shows on every page that week.
     titles = sorted((t for _, ts in read for t in ts), key=lambda t: (t["date"], t["id"]))
 
-    prev_games, prev_hist, prev_po, prev_bowls = {}, {}, {}, []
+    prev_games, prev_hist, prev_po, prev_bowls = {}, {}, {}, {}
     if args.prev:
         try:
             with open(args.prev) as f:
@@ -700,7 +707,7 @@ def main():
             prev_games = {g["id"]: g for g in prev.get("games", [])}
             prev_hist = prev.get("history") or {}
             prev_po = {g["id"]: g for g in (prev.get("playoff") or {}).get("games") or []}
-            prev_bowls = (prev.get("playoff") or {}).get("bowls") or []
+            prev_bowls = {g["id"]: g for g in (prev.get("playoff") or {}).get("bowls") or []}
         except (OSError, ValueError) as e:
             print(f"  previous data unreadable: {e}", file=sys.stderr)
 
@@ -727,9 +734,9 @@ def main():
         if wp and len(wp["pts"]) >= 2:
             g["wp"] = wp
 
-    # The playoff, once the regular season's over: its games, ESPN's pre-game odds for those with
-    # both teams placed (kept from the last run once they kick off, like the line), and the win-
-    # probability charts of those under way or over (a finished one's fetched once).
+    # The playoff and the other bowls, once the regular season's over: their games, ESPN's pre-game
+    # odds for those with both teams placed (kept from the last run once they kick off, like the
+    # line), and the win-probability charts of those under way or over (a finished one's fetched once).
     playoff, bowls = [], []
     if titles and week >= max(t["week"] for t in titles):  # from title weekend on
         try:
@@ -737,16 +744,17 @@ def main():
             playoff, bowls = post["games"], post["bowls"]
         except Exception as e:  # noqa: BLE001 - the page reads ESPN itself too
             print(f"  playoff games unavailable: {e}", file=sys.stderr)
-            playoff, bowls = list(prev_po.values()), prev_bowls
-    set_ = [g for g in playoff if g["home"]["id"] and g["away"]["id"]]
+            playoff, bowls = list(prev_po.values()), list(prev_bowls.values())
+    prev_post = {**prev_bowls, **prev_po}
+    set_ = [g for g in playoff + bowls if g["home"]["id"] and g["away"]["id"]]
     po_preds = dict(pmap(fetch_prediction, [g["id"] for g in set_ if not g["done"] and g["state"] != "in"]))
-    po_wp = {gid: g["wp"] for gid, g in prev_po.items() if (g.get("wp") or {}).get("final") and "sc" in g["wp"]}
+    po_wp = {gid: g["wp"] for gid, g in prev_post.items() if (g.get("wp") or {}).get("final") and "sc" in g["wp"]}
     po_started = [g for g in set_ if g["state"] == "in" or g["done"]]
     po_wps = dict(pmap(fetch_winprob, [g["id"] for g in po_started if g["id"] not in po_wp]))
-    for g in playoff:
-        old = prev_po.get(g["id"]) or {}
+    for g in playoff + bowls:
+        old = prev_post.get(g["id"]) or {}
         g["pHome"] = po_preds.get(g["id"]) if g["id"] in po_preds else old.get("pHome")
-        if not g["spread"] and old.get("spread"):
+        if not g.get("spread") and old.get("spread"):
             g["spread"] = old["spread"]
         wp = po_wp.get(g["id"]) or po_wps.get(g["id"])
         if wp and len(wp["pts"]) >= 2:

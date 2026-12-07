@@ -988,6 +988,28 @@
     return H.conf === f || A.conf === f;
   }
 
+  /** Each conference's bowl record, the playoff's games included: { conf: { w, l, left } } from
+   * postseason games in data.json's playoff shape ({ home: { id, winner }, away, done }). A game
+   * between two teams of one league counts for neither; independents count as conference "18". */
+  function bowlRecords(ix, games) {
+    const out = {};
+    for (const g of games || []) {
+      const h = g && g.home && g.home.id, a = g && g.away && g.away.id;
+      if (!h || !a) continue;
+      const ch = (ix.teams.get(h) || {}).conf, ca = (ix.teams.get(a) || {}).conf;
+      if (!ch || !ca || ch === ca) continue;
+      for (const [c, side] of [[ch, g.home], [ca, g.away]]) {
+        const r = out[c] || (out[c] = { w: 0, l: 0, left: 0 });
+        if (!g.done) r.left++;
+        else if (side.winner) r.w++;
+        else if ((side === g.home ? g.away : g.home).winner) r.l++;
+      }
+    }
+    return out;
+  }
+  /** A postseason game ({ home: { id }, away: { id } }) in a filter: inFilter for that shape. */
+  const postInFilter = (ix, g, f) => inFilter(ix, { home: g.home.id, away: g.away.id }, f);
+
   /** Who a team is, for a reader who doesn't follow it: record, title-race standing, and its
    * last result before game g. [strings]. */
   function about(ix, tid, g) {
@@ -1186,7 +1208,7 @@
     return ((t && rivalsJson[t.abbr]) || []).map((a) => ix.byAbbr.get(a)).filter(Boolean);
   }
 
-  const api = { SIGNALS, DEFAULT_WEIGHTS, STAR_STEPS, lines, toStars, index, pHome, liveP, name, scoreGame, scoreWeek, headline, liveInterest, defaultRivals, pct, aftermath, NAT_STEPS, scoreNational, scoreNationalWeek, inFilter, about, FIELD, bracket, bracketImpact, bracketReason, fanBracket, titleGames };
+  const api = { SIGNALS, DEFAULT_WEIGHTS, STAR_STEPS, lines, toStars, index, pHome, liveP, name, scoreGame, scoreWeek, headline, liveInterest, defaultRivals, pct, aftermath, NAT_STEPS, scoreNational, scoreNationalWeek, inFilter, postInFilter, bowlRecords, about, FIELD, bracket, bracketImpact, bracketReason, fanBracket, titleGames };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.FanScore = api;
 })(typeof self !== "undefined" ? self : this);
