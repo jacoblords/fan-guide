@@ -160,11 +160,13 @@ FPI with home field for the higher seed in the first round; finished games keep 
 
 ## The bowls
 
-Every bowl outside the playoff at `#bowls`, day by day in kickoff order (the days still to come
-first, then the results, latest first), each a card in its two teams' colors with ranks, kickoff,
-TV, ESPN's odds on the favorite, and once under way the score and the ball. Tapping one opens the
-playoff's matchup panel under its day (when and where, the line, ESPN's odds and chart, tale of the
-tape, Why <team> wins); tapping it again closes it.
+Every bowl outside the playoff at `#bowls`, each on the site's game card (`CfbUI.card`) with the
+bowl's name where the stars go and no verdict or Why: in a bowl, who plays is the point. Live now
+first, then **Final** for the bowls that finished today (or last night, until noon), then the days
+still to come, then the older results, latest first, all by day in local time. A card has ranks,
+kickoff and TV, ESPN's odds, then the score, the ball and the win-probability chart. Its
+**Matchup** button opens the playoff's matchup panel under its cards (when and where, the line,
+tale of the tape, Why <team> wins); tapping it again closes it.
 
 **All bowls | Top 25 | Conference ▾**, one connected selector like the bracket's As it stands |
 Picks; the last a dropdown of the leagues with a team in a bowl. Beside the schedule, a rail that stays in view as the days
@@ -172,9 +174,10 @@ scroll by: your team's box on top, then **Postseason**: each league's record in 
 playoff game against another league, best first, with the games it has left (before the first
 bowl, just how many it has). Six show and the rest fold under "+ N more"; tapping one filters to it
 too. On a phone the rail sits above the schedule and the records are one sideways row.
-With a team picked, its bowl opens first, its card is ringed, and the panel
-in the rail says who and when, its league's record, and which side to take in your rivals' bowls (tagged
-on their cards). The address carries all of it in any order after `#bowls`: a team, a filter
+With a team picked, its bowl opens first and its card says "you"; the panel in the rail says who
+and when, its league's record, and which side to take in your rivals' bowls. Other cards carry
+pills for what they are to you: a rival ("Rival · BYU"), a team you played this season ("Utah beat
+BYU 24-17", green or red), or else a league-mate ("Big 12"). The address carries all of it in any order after `#bowls`: a team, a filter
 (`top25` or a league's slug), and an open bowl (its name, e.g. `#bowls/UTAH/sec/las-vegas-bowl`).
 
 Bowls are live the same way as the playoff: `data.json` carries their pre-game odds, line, site
