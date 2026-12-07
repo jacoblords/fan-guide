@@ -256,8 +256,14 @@ league), the Bowls page's (every bowl, the Top 25's, a league's) and the bracket
 Each offers Apple · Outlook (a `webcal://` link), Google (its add-by-URL page) and a link to copy.
 A feed with no games left to play isn't offered (the watch feeds between seasons, a league's
 regular season once it's over). The button reads `cal/index.json` and stays hidden without it,
-as on a local copy (`node tools/calendar.js data.json rivals.json cal` writes one; `cal/` is ignored). A game whose kickoff isn't set is an
-all-day "time TBA" event; finals show the score; each event links back to the page it came from. The
+as on a local copy (`node tools/calendar.js data.json rivals.json cal` writes one; `cal/` is ignored). 
+
+An event's title leads with the teams, since a calendar's month view shows only its first 20-odd
+characters: at most a short tag first (`CFP`, `CFP QF`, `CFP semi`, `CFP final`, `Big 12 title`),
+then the stars or the bowl's name after (`CFP: Boise St at Texas`, `CFP QF: TBD vs Utah · Fiesta Bowl`,
+`Texas Tech at Baylor ★★★★½`, `Minnesota vs UCF · Cactus Bowl`). Seeds, ranks and the full
+name of the round or title game are in the description. A game whose kickoff isn't set is an
+all-day event marked `(TBA)`; a final shows the score; each event links back to the page it came from. The
 feeds ask to be refreshed hourly, but each calendar decides: Google re-reads a subscription every 8
 to 24 hours, so a flexed kickoff or a newly placed playoff team can reach it a day late. Reminders
 are the subscriber's setting (Google ignores the feed's own).

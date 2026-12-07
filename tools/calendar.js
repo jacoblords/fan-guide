@@ -135,18 +135,27 @@ function makeEventOf(ix, site, now) {
   // A playoff team goes by its seed, everyone else by the poll.
   const seeds = new Map(((ix.data.playoff || {}).seeds || []).map((x) => [x.id, x.seed]));
   const rk = (id, g) => (g.done || !team(id) ? "" : g.cfp && seeds.has(id) ? `(${seeds.get(id)}) ` : !g.cfp && team(id).rank ? `No. ${team(id).rank} ` : "") + nm(id);
-  const matchup = (g) => `${rk(g.away, g)} ${g.neutral ? "vs" : "at"} ${rk(g.home, g)}`;
+  const vs = (g) => (g.neutral ? "vs" : "at");
+  const matchup = (g) => `${nm(g.away)} ${vs(g)} ${nm(g.home)}`;
+  const ranked = (g) => !g.done && [g.home, g.away].some((id) => team(id) && (g.cfp ? seeds.has(id) : team(id).rank));
+  // A calendar's month view shows a title's first 20-odd characters, so the teams come first, after
+  // at most a short tag; the bowl's name and the stars go last, seeds and ranks to the description.
+  const CFP_TAG = { 1: "CFP", 2: "CFP QF", 3: "CFP semi", 4: "CFP final" };
+  const tagOf = (g) => (g.cfp ? CFP_TAG[g.round] || "CFP" : g.title && ix.data.confs[g.title] ? `${ix.data.confs[g.title].name} title` : null);
+  const trailOf = (g) => (g.cfp ? (g.round === 2 || g.round === 3) && g.bowl ? g.bowl : null : g.post ? g.label : null);
   const result = (g) => {
     const [w, l] = g.homeScore >= g.awayScore ? [g.home, g.away] : [g.away, g.home];
     const [ws, ls] = g.homeScore >= g.awayScore ? [g.homeScore, g.awayScore] : [g.awayScore, g.homeScore];
     return `${nm(w)} ${ws}, ${nm(l)} ${ls}`;
   };
-  /** extra = { tag (for the uid), prefix, lines, url } */
+  /** extra = { tag (for the uid), stars, lines, url } */
   return (g, extra = {}) => {
-    const head = g.done && g.homeScore != null ? `${result(g)} (final)` : matchup(g);
-    const summary = (extra.prefix || "") + (g.label && g.headline ? `${g.label}: ` : "") + head + (g.timeValid === false && !g.done ? " (time TBA)" : "");
+    const head = g.done && g.homeScore != null ? result(g) : matchup(g);
+    const tag = tagOf(g), trail = trailOf(g);
+    const summary = (tag ? `${tag}: ` : "") + head + (extra.stars ? ` ${extra.stars}` : "") + (g.timeValid === false && !g.done ? " (TBA)" : "") + (trail ? ` · ${trail}` : "");
     const lines = [...(extra.lines || [])];
-    if (g.label && !g.headline) lines.push(g.label);
+    if (ranked(g)) lines.push(`${rk(g.away, g)} ${vs(g)} ${rk(g.home, g)}`); // after who to root for
+    if (g.label && !(g.post && !g.cfp)) lines.push(g.label); // the full name: a playoff round, a title game, a note
     if (!g.done) {
       if (g.tv) lines.push(`TV: ${g.tv}`);
       if (g.spread) lines.push(`Line: ${g.spread}`);
@@ -298,7 +307,7 @@ function feeds(data, rivalsJson, opts = {}) {
           const lines = [`Root for ${S.name(ix, r.pick)} ${stars}`];
           if (r.reason) lines.push(r.reason);
           if (r.split) lines.push(r.split);
-          events.push(ev(g, { tag: `${t.abbr}-watch`, url, prefix: `${stars} `, lines }));
+          events.push(ev(g, { tag: `${t.abbr}-watch`, url, stars, lines }));
         }
       }
     }
@@ -334,7 +343,7 @@ function feeds(data, rivalsJson, opts = {}) {
       const g = reg.find((x) => x.id === r.game.id);
       if (!g || g.done || !(r.stars >= MUST_WATCH_STARS)) continue;
       const stars = "★".repeat(Math.floor(r.stars)) + (r.stars % 1 ? "½" : "");
-      must.push(ev(g, { tag: "must-watch", url: `${site}/#around`, prefix: `${stars} `, lines: r.reason ? [r.reason] : [] }));
+      must.push(ev(g, { tag: "must-watch", url: `${site}/#around`, stars, lines: r.reason ? [r.reason] : [] }));
     }
   }
   add("must-watch.ics", "Must-watch college football", "The games that matter most nationally, this week and next, from Gameday Stakes.", "must-watch", must);

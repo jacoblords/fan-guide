@@ -74,7 +74,7 @@ test("a team's feed has each of its games, finals with the score", () => {
   assert.strictEqual(evs.length, mine.length);
   const fin = mine.find((g) => g.done && g.winner && g.homeScore != null);
   const e = evs.find((x) => x.UID.startsWith(fin.id + "-"));
-  assert.match(e.SUMMARY, /\(final\)$/);
+  assert.match(e.SUMMARY, /^[^:]+ \d+\\, .+ \d+$/); // "Utah 66, Idaho 14": the score says it's final
   assert.ok(e.SUMMARY.includes(String(Math.max(fin.homeScore, fin.awayScore))));
   assert.strictEqual(e.URL, "https://gamedaystakes.com/#UTAH");
 });
@@ -84,7 +84,7 @@ test("a kickoff time not set yet is an all-day event on its Eastern date", () =>
   const t = DATA.teams.find((x) => x.id === g.home && x.abbr && DATA.confs[x.conf]) || DATA.teams.find((x) => x.id === g.away && x.abbr && DATA.confs[x.conf]);
   const e = events(F.get(`team/${t.abbr}.ics`).text).map(props).find((x) => x.UID.startsWith(g.id + "-"));
   assert.ok(e["DTSTART;VALUE=DATE"], "all-day");
-  assert.match(e.SUMMARY, /time TBA/);
+  assert.match(e.SUMMARY, / \(TBA\)$/);
   // 05:00Z on the 28th is midnight Eastern: the 28th, not the 27th.
   if (g.date === "2026-11-28T05:00Z") assert.strictEqual(e["DTSTART;VALUE=DATE"], "20261128");
 });
@@ -102,7 +102,7 @@ test("games that matter: the team's own game and three-star games, each saying w
   const own = evs.filter((e) => e.DESCRIPTION.startsWith("Utah's game"));
   assert.strictEqual(own.length, DATA.games.filter((g) => !g.done && !g.canceled && g.week >= DATA.week && (g.home === utah.id || g.away === utah.id)).length);
   for (const e of evs.filter((x) => !own.includes(x))) {
-    assert.match(e.SUMMARY, /^★{3,5}½? /);
+    assert.match(e.SUMMARY, / ★{3,5}½?$/); // the teams first, the stars after
     assert.match(e.DESCRIPTION, /^Root for /);
   }
 });
@@ -119,12 +119,15 @@ test("league feeds hold the games with one of its teams; Top 25 the games with a
 test("the playoff: seeds, a campus first round, TBD sides, the venue; the bowls feed adds the other bowls", () => {
   const evs = events(PF.get("playoff.ics").text).map(props);
   assert.strictEqual(evs.length, 3);
-  assert.match(evs[0].SUMMARY, /^CFP first round: .+ at \(8\) BYU$/);
+  // Short titles, the teams first: a calendar's month view shows about 20 characters.
+  assert.match(evs[0].SUMMARY, /^CFP: .+ at BYU$/);
+  assert.match(evs[0].DESCRIPTION, /^.+ at \(8\) BYU\\n/); // the seeds in the description
   assert.strictEqual(evs[0].LOCATION, "LaVell Edwards Stadium\\, Provo\\, UT");
-  assert.strictEqual(evs[1].SUMMARY, "Fiesta Bowl\\, CFP quarterfinal: TBD vs (2) Utah");
-  assert.match(evs[2].SUMMARY, /^CFP National Championship: TBD vs TBD \(time TBA\)$/);
+  assert.strictEqual(evs[1].SUMMARY, "CFP QF: TBD vs Utah · Fiesta Bowl");
+  assert.match(evs[1].DESCRIPTION, /^TBD vs \(2\) Utah\\nFiesta Bowl\\, CFP quarterfinal\\n/);
+  assert.strictEqual(evs[2].SUMMARY, "CFP final: TBD vs TBD (TBA)");
   assert.strictEqual(events(PF.get("bowls.ics").text).length, 4);
-  assert.match(PF.get("bowls.ics").text, /SUMMARY:Las Vegas Bowl: .+ 31\\, .+ 17 \(final\)/);
+  assert.match(PF.get("bowls.ics").text, /SUMMARY:.+ 31\\, .+ 17 · Las Vegas Bowl/);
   // A team's own feed carries its playoff game; its league's bowl feed too.
   assert.ok(PF.get("team/UTAH.ics").text.includes("UID:900002-UTAH@"));
   assert.ok(PF.get("conf/big-12-bowls.ics").text.includes("UID:900002-big-12-bowls@"));
@@ -143,7 +146,8 @@ test("the index lists every feed without its text", () => {
 
 test("a title game not set yet is in its league's feed, named, with TBD sides and its venue", () => {
   const e = events(PF.get("conf/big-12.ics").text).map(props).find((x) => x.UID.startsWith("900020-"));
-  assert.strictEqual(e.SUMMARY, "Big 12 Championship: TBD vs TBD");
+  assert.strictEqual(e.SUMMARY, "Big 12 title: TBD vs TBD");
+  assert.match(e.DESCRIPTION, /^Big 12 Championship\\n/);
   assert.strictEqual(e.LOCATION, "AT&T Stadium\\, Arlington\\, TX");
   assert.ok(!PF.get("conf/sec.ics").text.includes("UID:900020-"));
 });
@@ -178,7 +182,9 @@ function bracketData({ utahLost = false } = {}) {
 }
 const watchOf = (data, abbr) => {
   const f = Cal.feeds(data, RIVALS, { now: NOW }).find((x) => x.path === `team/${abbr}-watch.ics`);
-  return new Map(events(f.text).map(props).filter((e) => /^91/.test(e.UID)).map((e) => [e.UID.split("-")[0], e.DESCRIPTION.split("\\n").filter((l) => !/^(TV|Line):|^https:/.test(l))]));
+  // The reasons only: not the seeds, the round's name, TV or the link.
+  const why = /^(Utah's game|Its winner|Helps decide|Root for|Two )/;
+  return new Map(events(f.text).map(props).filter((e) => /^91/.test(e.UID)).map((e) => [e.UID.split("-")[0], e.DESCRIPTION.split("\\n").filter((l) => why.test(l))]));
 };
 
 test("games that matter, postseason: the team's road, the games that decide who it meets, rivals and league", () => {
