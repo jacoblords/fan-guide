@@ -248,11 +248,13 @@ a query string, so each feed is a file of its own under `cal/`:
 | Must-watch | `must-watch.ics` | The national page's four-star games, this week and next |
 
 League slugs are the page's (`big-12`, `sec`, `independents`). `cal/index.json` lists every feed
-(`path`, `name`, `kind`, `team` or `conf`, and its counts of `events` and `upcoming` games). The header's calendar button offers the feeds for the
-page on screen, each as Apple · Outlook (a `webcal://` link), Google (its add-by-URL page) and a link
-to copy: a team's page offers its games that matter, its schedule and its league; Around the country
-its league filter, Must-watch and the Top 25; Playoffs the playoff (and your team's schedule); Bowls
-the filter's bowls and every bowl. A feed with no games left to play isn't offered (the watch feeds between seasons, a league's
+(`path`, `name`, `kind`, `team` or `conf`, and its counts of `events` and `upcoming` games). The header's calendar button follows who, never which games: the team picked (its games that
+matter, its schedule, its league's season and bowls), or with Everyone the national feeds
+(Must-watch, Top 25, the playoff, the bowls). A filter has its own **Subscribe** chip beside it,
+named for what it shows: Around the country's (All FBS subscribes to Must-watch, Top 25, a
+league), the Bowls page's (every bowl, the Top 25's, a league's) and the bracket's (the playoff).
+Each offers Apple · Outlook (a `webcal://` link), Google (its add-by-URL page) and a link to copy.
+A feed with no games left to play isn't offered (the watch feeds between seasons, a league's
 regular season once it's over). The button reads `cal/index.json` and stays hidden without it,
 as on a local copy (`node tools/calendar.js data.json rivals.json cal` writes one; `cal/` is ignored). A game whose kickoff isn't set is an
 all-day "time TBA" event; finals show the score; each event links back to the page it came from. The
