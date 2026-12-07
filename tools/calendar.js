@@ -30,7 +30,11 @@ const ROUNDS = { 1: "CFP first round", 2: "CFP quarterfinal", 3: "CFP semifinal"
 
 // ---- iCalendar text -----------------------------------------------------------------------
 
-const esc = (s) => String(s).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+const esc = (s) => String(s).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n|\r/g, "\\n");
+/** A value written raw (UID, URL): no line breaks or control characters can end the property. */
+const raw = (s) => String(s).replace(/[\x00-\x1f\x7f]/g, "");
+// ESPN's data goes into file names, UIDs and URLs: only well-formed ids and abbreviations do.
+const OK_ABBR = /^[A-Z0-9][A-Z0-9&-]{0,9}$/, OK_ID = /^\d{1,12}$/;
 
 /** Folds a content line at 75 octets (RFC 5545 3.1), never inside a UTF-8 character. */
 function fold(line) {
@@ -61,7 +65,7 @@ const nextDay = (ymd) => {
 /** One VEVENT: e = { uid, date, timeValid, summary, description, location, url }. A kickoff
  * not set yet is an all-day event on its date. */
 function vevent(e, now) {
-  const L = ["BEGIN:VEVENT", `UID:${e.uid}`, `DTSTAMP:${stamp(now)}`];
+  const L = ["BEGIN:VEVENT", `UID:${raw(e.uid)}`, `DTSTAMP:${stamp(now)}`];
   if (e.timeValid === false) {
     const d = eastDate(e.date);
     L.push(`DTSTART;VALUE=DATE:${d}`, `DTEND;VALUE=DATE:${nextDay(d)}`, "TRANSP:TRANSPARENT");
@@ -72,7 +76,7 @@ function vevent(e, now) {
   L.push(`SUMMARY:${esc(e.summary)}`);
   if (e.description) L.push(`DESCRIPTION:${esc(e.description)}`);
   if (e.location) L.push(`LOCATION:${esc(e.location)}`);
-  if (e.url) L.push(`URL:${e.url}`);
+  if (e.url) L.push(`URL:${raw(e.url)}`);
   L.push("END:VEVENT");
   return L;
 }
@@ -164,7 +168,8 @@ function feeds(data, rivalsJson, opts = {}) {
   const site = (opts.site || SITE).replace(/\/$/, "");
   const now = opts.now || new Date();
   const ix = S.index(data);
-  const { reg, playoff, post } = allGames(data);
+  const all = allGames(data), okId = (g) => OK_ID.test(String(g.id));
+  const reg = all.reg.filter(okId), playoff = all.playoff.filter(okId), post = all.post.filter(okId);
   const ev = makeEventOf(ix, site, now);
   const T = (id) => (id && ix.teams.get(id)) || {};
   const has = (g, f) => f(T(g.home)) || f(T(g.away));
@@ -173,7 +178,7 @@ function feeds(data, rivalsJson, opts = {}) {
   const add = (p, name, desc, kind, events, more = {}) => out.push({ path: p, name, kind, ...more, text: ics(name, desc, events, now) });
 
   // Teams: every FBS team the data names.
-  const fbs = data.teams.filter((t) => t.abbr && t.conf && data.confs[t.conf]);
+  const fbs = data.teams.filter((t) => OK_ABBR.test(t.abbr || "") && t.conf && data.confs[t.conf]);
   for (const t of fbs) {
     const n = S.name(ix, t.id), url = `${site}/#${t.abbr}`;
     const mine = (g) => g.home === t.id || g.away === t.id;
@@ -183,7 +188,7 @@ function feeds(data, rivalsJson, opts = {}) {
 
   // Games that matter to a team: the teams a fan can pick, scored as a first visit would.
   const weeks = [...new Set(data.games.map((g) => g.week))].filter((w) => w >= data.week).sort((a, b) => a - b);
-  for (const t of data.teams.filter((x) => x.pickable && x.abbr)) {
+  for (const t of data.teams.filter((x) => x.pickable && OK_ABBR.test(x.abbr || ""))) {
     const n = S.name(ix, t.id), url = `${site}/#${t.abbr}`;
     const fan = { team: t.id, rivals: S.defaultRivals(ix, rivalsJson, t.id) };
     const events = [];
@@ -243,7 +248,9 @@ function feeds(data, rivalsJson, opts = {}) {
 /** Writes every feed under <dir>/, and <dir>/index.json listing them. */
 function write(data, rivalsJson, dir, opts) {
   const list = feeds(data, rivalsJson, opts);
+  const root = path.resolve(dir);
   for (const f of list) {
+    if (!path.resolve(root, f.path).startsWith(root + path.sep)) throw new Error(`feed path outside ${dir}: ${f.path}`);
     fs.mkdirSync(path.join(dir, path.dirname(f.path)), { recursive: true });
     fs.writeFileSync(path.join(dir, f.path), f.text);
   }

@@ -147,3 +147,12 @@ test("a title game not set yet is in its league's feed, named, with TBD sides an
   assert.strictEqual(e.LOCATION, "AT&T Stadium\\, Arlington\\, TX");
   assert.ok(!PF.get("conf/sec.ics").text.includes("UID:900020-"));
 });
+
+test("ESPN's values can't escape a file or a property: odd abbreviations and ids are skipped, breaks escaped", () => {
+  const bad = { ...DATA, teams: [...DATA.teams, { ...utah, id: "999999", abbr: "../../x", pickable: true }],
+    games: [...DATA.games, { ...DATA.games[0], id: "1\r\nX-EVIL:1", home: utah.id }] };
+  const list = Cal.feeds(bad, RIVALS, { now: NOW });
+  assert.ok(!list.some((f) => f.path.includes("..")));
+  assert.ok(!list.some((f) => f.text.includes("X-EVIL")));
+  assert.strictEqual(Cal.esc("a\rb"), "a\\nb");
+});
