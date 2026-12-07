@@ -26,13 +26,14 @@ the browser.
 
 ## Getting around
 
-The header asks two things: **when** and **who**. *When* is a Regular Season | Playoffs switch,
-shown once the season reaches title weekend. *Who* is the team picker, whose first option is
+The header asks two things: **when** and **who**. *When* is a Regular Season | Bowls | Playoffs
+switch, shown once the season reaches title weekend (Bowls once ESPN has placed a bowl's teams). *Who* is the team picker, whose first option is
 **Everyone**. Every pair has an address, and Back walks through them:
 
 | | Everyone | A team |
 |---|---|---|
 | Regular Season | `#around` (Around the country) | `#UTAH` |
+| Bowls | `#bowls` | `#bowls/UTAH` |
 | Playoffs | `#playoffs` | `#playoffs/UTAH` |
 
 Switching one keeps the other. A first visit lands on Everyone; a returning visitor gets the team
@@ -157,6 +158,25 @@ none), which opens read-only as "Shared picks" with "Make these mine". A pick a 
 against is marked on its card. Odds are ESPN's pre-game ones once a game is set, else from
 FPI with home field for the higher seed in the first round; finished games keep the real result.
 
+## The bowls
+
+Every bowl outside the playoff at `#bowls`, day by day in kickoff order (the days still to come
+first, then the results, latest first), each a card in its two teams' colors with ranks, kickoff,
+TV, ESPN's odds on the favorite, and once under way the score and the ball. Tapping one opens the
+playoff's matchup panel under its day (when and where, the line, ESPN's odds and chart, tale of the
+tape, Why <team> wins); tapping it again closes it.
+
+**All bowls** or **Top 25**, and **Postseason records**: each league's record in every bowl and
+playoff game against another league, best first, with the games it has left. Tapping a league
+filters to its bowls. With a team picked, its bowl opens first, its card is ringed, and the panel
+on top says who and when, its league's record, and which side to take in your rivals' bowls (tagged
+on their cards). The address carries all of it in any order after `#bowls`: a team, a filter
+(`top25` or a league's slug), and an open bowl (its name, e.g. `#bowls/UTAH/sec/las-vegas-bowl`).
+
+Bowls are live the same way as the playoff: `data.json` carries their pre-game odds, line, site
+and win-probability charts, `live-ids.json` lists every placed bowl not over, and the page reads
+ESPN's postseason scoreboard every 30 seconds while it's open.
+
 ## The page
 
 One page, with detail on demand, for both the casual fan and the die-hard. It's laid out like
@@ -260,7 +280,6 @@ The deploy copies `vendor/cfb-kit/ui/cfb-ui.{js,css}` and `homer.js` into the si
 
 - A committee model to replace the ranking and résumé heuristics, backtested against the CFP's weekly rankings.
 - Lead-change counts for the live amplifier.
-- Bowl weeks and the playoff itself.
 - The 2027 playoff format in the field model (it skips 2027 on until then).
 - A real name and domain.
 

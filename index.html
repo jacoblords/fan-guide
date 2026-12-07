@@ -536,6 +536,26 @@
   .po-status { font-size: 13.5px; color: var(--muted); margin: 0; }
   .po-status b { color: var(--ink); }
   /* A matchup, opened */
+  /* The bowls: a day per section, its bowls as cards in their two teams' colors, the one open below. */
+  .bowl-day { margin-top: 18px; }
+  .bowl-day h3 { margin: 0 0 8px; font-family: var(--display); font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; font-size: 14px; color: var(--muted); }
+  .bowl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 12px; }
+  .bowl-grid .mu.sel { outline: 3px solid var(--ink); outline-offset: 3px; }
+  .bowl-grid .mu.me { box-shadow: 0 0 0 2px var(--card), 0 0 0 5px var(--accent); }
+  .bowl-day .mu-panel { margin-top: 14px; }
+  #live h2.bowl-res { margin-top: 30px; }
+  .bowl-grid .mt .tg img.logo-light { display: block; } .bowl-grid .mt .tg img.logo-dark { display: none; }
+  .lg-recs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; min-width: 0; }
+  @media (max-width: 620px) { .lg-recs { flex-wrap: nowrap; overflow-x: auto; margin-inline: -16px; padding: 2px 16px 6px; scrollbar-width: none; } .lg-recs .lbl { flex: none; } }
+  .lg-recs .lbl { font-family: var(--display); font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; font-size: 12px; color: var(--muted); margin-right: 4px; }
+  .lg-rec { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; text-decoration: none; color: var(--ink); border: 1px solid var(--line); border-radius: 999px; padding: 2px 9px 2px 5px; background: var(--card); white-space: nowrap; }
+  .lg-rec img { width: 16px; height: 16px; object-fit: contain; }
+  .lg-rec b { font-variant-numeric: tabular-nums; }
+  .lg-rec .lf { color: var(--muted); font-size: 12px; }
+  .lg-rec:hover { border-color: var(--muted); }
+  .lg-rec.mine { border-color: var(--accent); }
+  .lg-rec.on { background: var(--ink); color: var(--card); border-color: var(--ink); }
+  .lg-rec.on .lf { color: inherit; opacity: 0.75; }
   .mu-panel { margin-top: 22px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; scroll-margin-top: 70px; }
   .mu-panel::before { content: ""; display: block; height: 5px; background: linear-gradient(90deg, var(--c1) 0 50%, var(--c2) 50%); }
   .mu-panel .back { display: none; }
@@ -748,6 +768,7 @@
     <a class="brand" href="./" title="Gameday Stakes"><img src="favicon.svg" alt=""><span>Gameday Stakes</span></a>
     <span class="seg phase" id="phaseSeg" role="group" aria-label="Part of the season" hidden>
       <button data-phase="season" aria-pressed="false"><span class="long">Regular Season</span><span class="short">Season</span></button>
+      <button data-phase="bowls" aria-pressed="false" hidden>Bowls</button>
       <button data-phase="playoffs" aria-pressed="false">Playoffs</button>
     </span>
     <div class="picker-wrap">
@@ -809,7 +830,7 @@ const store = {
 const params = new URLSearchParams(location.search);
 let DATA, IX, RIVALS;
 // view: "team" (one team's games) or "around" (every game, for no team in particular).
-const state = { view: null, filter: "all", team: null, game: null, week: null, open: new Set(), pulsed: new Set(), finals: null };
+const state = { view: null, filter: "all", bowlFilter: "all", bowl: null, team: null, game: null, week: null, open: new Set(), pulsed: new Set(), finals: null };
 let FRESH = new Set();
 
 const rivalsFor = (tid) => store.get("rivals." + tid, null) || FanScore.defaultRivals(IX, RIVALS, tid);
@@ -844,7 +865,7 @@ const size = (s) => { const a = Math.abs(s); return a >= 4 ? "huge" : a >= 2.5 ?
 
 // A team's name as a link to its own page (on the national page), when it has one.
 // In the playoffs it's that team's view of the bracket; in the season, its week.
-const teamLink = (id, html) => { const t = T(id); return t.pickable && t.abbr ? `<a class="tlink" href="${state.phase === "playoffs" ? "#playoffs/" : "#"}${esc(encodeURIComponent(t.abbr))}" title="${esc(nm(id))}: ${state.phase === "playoffs" ? "the playoff through their eyes" : "the games that matter to them"}">${html}</a>` : html; };
+const teamLink = (id, html) => { const t = T(id); return t.pickable && t.abbr ? `<a class="tlink" href="${state.phase === "playoffs" ? "#playoffs/" : state.phase === "bowls" ? "#bowls/" : "#"}${esc(encodeURIComponent(t.abbr))}" title="${esc(nm(id))}: ${state.phase === "playoffs" ? "the playoff through their eyes" : state.phase === "bowls" ? "the bowls through their eyes" : "the games that matter to them"}">${html}</a>` : html; };
 
 // A game in cfb-ui's model (cards.js), for this fan's card: the pregame odds the score uses,
 // and the pick tagged by its name.
@@ -1059,10 +1080,13 @@ function loadCharts(week) {
 function render() {
   loadCharts(state.week);
   const titles = state.week != null && state.week === titleWeek();
-  $("#phaseSeg").hidden = !(playoffPhase() || state.phase === "playoffs");
+  const anyBowls = bowlsNow().length > 0 || state.phase === "bowls";
+  $("#phaseSeg").hidden = !(playoffPhase() || anyBowls || state.phase === "playoffs");
+  $("#phaseSeg").querySelector('[data-phase="bowls"]').hidden = !anyBowls;
   for (const b of $("#phaseSeg").querySelectorAll("button")) b.setAttribute("aria-pressed", b.dataset.phase === (state.phase || "season"));
   $("#gear").hidden = !state.team;
   if (state.view === "playoff") { document.title = "The Playoff · Gameday Stakes"; return renderPlayoff(); }
+  if (state.view === "bowls") { document.title = "The Bowls · Gameday Stakes"; return renderBowls(); }
   document.title = titles ? "Title Weekend · Gameday Stakes" : state.view === "around" ? "Around the country · Gameday Stakes" : "Gameday Stakes";
   // Title weekend is the title games' week, for a team or for the whole country.
   if (titles) return renderTitles();
@@ -1699,11 +1723,11 @@ const CFP = { seeds: null, games: null, bowls: null, names: new Map(), sig: "", 
 // hour, with ESPN's pre-game odds and the charts), with the live worker's chart and ball on top.
 const poData = () => (DATA && DATA.playoff) || {};
 const seedsNow = () => CFP.seeds || poData().seeds || [];
-function gamesNow() {
-  const fromData = new Map((poData().games || []).map((g) => [g.id, g]));
-  return (CFP.games || poData().games || []).map((g) => {
+function withLive(list, fromList) {
+  const fromData = new Map((fromList || []).map((g) => [g.id, g]));
+  return list.map((g) => {
     const d = fromData.get(g.id) || {}, w = CFP.live.get(g.id);
-    const x = { ...g, pHome: g.pHome ?? d.pHome ?? null, wp: g.wp || d.wp || null, possession: g.possession ?? d.possession ?? null };
+    const x = { ...g, pHome: g.pHome ?? d.pHome ?? null, wp: g.wp || d.wp || null, possession: g.possession ?? d.possession ?? null, spread: g.spread || d.spread || "" };
     if (w) {
       if (!x.wp || (w.pts && w.pts.length >= ((x.wp && x.wp.pts) || []).length)) x.wp = { pts: w.pts, final: w.final, ...(w.sc ? { sc: w.sc } : {}) };
       if (w.state === "in" && !x.done) { x.state = "in"; x.possession = w.possession || null; x.detail = w.detail || x.detail; }
@@ -1711,6 +1735,9 @@ function gamesNow() {
     return x;
   });
 }
+const gamesNow = () => withLive(CFP.games || poData().games || [], poData().games);
+// The other bowls, the same way: ESPN's scoreboard, data.json's odds and charts, the worker on top.
+const bowlsNow = () => withLive(CFP.bowls || poData().bowls || [], poData().bowls);
 const isId = (x) => typeof x === "string" && /^\d{1,12}$/.test(x);
 const ROUND = [[/national championship/i, 4], [/semifinal/i, 3], [/quarterfinal/i, 2], [/first round/i, 1]];
 const BOWL = /(Rose|Sugar|Orange|Cotton|Peach|Fiesta) Bowl/i;
@@ -1734,10 +1761,14 @@ function parseBowl(e, c, note) {
   const home = side("home"), away = side("away");
   if (!home || !away || !note) return null;
   const bc = ((c.broadcasts || [])[0] || {}).names || [];
+  const v = c.venue || {}, addr = v.address || {};
+  const link = ((e.links || []).find((l) => (l.rel || []).includes("summary")) || {}).href;
   return { id: String(e.id), name: note, date: e.date, timeValid: c.timeValid !== false, home, away,
-    state: ["pre", "in", "post"].includes(st.state) ? st.state : "pre", done: !!st.completed, detail: st.shortDetail || "", tv: typeof bc[0] === "string" ? bc[0] : "" };
+    state: ["pre", "in", "post"].includes(st.state) ? st.state : "pre", done: !!st.completed, detail: st.shortDetail || "", tv: typeof bc[0] === "string" ? bc[0] : "",
+    venue: typeof v.fullName === "string" ? v.fullName : "", city: [addr.city, addr.state].filter((x) => typeof x === "string").join(", "),
+    spread: typeof (((c.odds || [])[0] || {}).details) === "string" ? c.odds[0].details : "",
+    link: typeof link === "string" && /^https:\/\/www\.espn\.com\//.test(link) ? link : `https://www.espn.com/college-football/game/_/gameId/${e.id}` };
 }
-const bowlsNow = () => CFP.bowls || poData().bowls || [];
 function parsePlayoffGames(d) {
   const out = [], bowls = [];
   for (const e of (d && d.events) || []) {
@@ -2019,7 +2050,7 @@ function poYours(B, me) {
     if (bowl) {
       const opp = bowl.home.id === me ? bowl.away.id : bowl.home.id, mine = sideOf(bowl, me), theirs = sideOf(bowl, opp);
       lines.push(bowl.done ? `${mine.winner ? "Won" : "Lost"} the <b>${esc(bowl.name)}</b> ${esc(mine.score)}-${esc(theirs.score)} vs ${esc(poName(opp))}.`
-        : `Bowl: the <b>${esc(bowl.name)}</b> vs ${esc(poName(opp))}, ${esc(poWhen(bowl, true))}${bowl.tv ? ` on ${esc(bowl.tv)}` : ""}.`);
+        : `Bowl: the <a href="${esc(bowlsHash(me, "all", bowlSlug(bowl)))}"><b>${esc(bowl.name)}</b></a> vs ${esc(poName(opp))}, ${esc(poWhen(bowl, true))}${bowl.tv ? ` on ${esc(bowl.tv)}` : ""}.`);
     }
     const inField = [...B.bySeed.values()];
     const rv = rivalsFor(me).filter((id) => inField.includes(id));
@@ -2215,7 +2246,7 @@ function matchupHTML(m) {
     const nx = m.next, other = nx.top === m || (nx.feeds || [])[0] === m ? nx.bot : nx.top;
     const who = other.id ? `<b>${esc(poName(other.id))}</b>${other.seed ? ` (No. ${other.seed})` : ""}${other.picked ? ", if the projection holds" : ""}` : other.cands.filter(Boolean).length ? other.cands.filter(Boolean).map((id) => esc(poName(id))).join(" or ") : "TBD";
     facts.push(`The winner plays ${who} in the ${esc(muProse(nx))}${nx.game ? `, ${esc(poWhen(nx.game, true))}` : ""}.`);
-  } else facts.push("The winner is the national champion.");
+  } else if (m.round === 4) facts.push("The winner is the national champion.");
   const both = m.top.id && m.bot.id && IX.teams.has(m.top.id) && IX.teams.has(m.bot.id);
   const [ca, cb] = both ? bandColors(m.top.id, m.bot.id) : [];
   // ESPN's odds before kickoff, and its win-probability chart once the game's on.
@@ -2227,9 +2258,9 @@ function matchupHTML(m) {
   const chart = real && g.wp && g.wp.pts && g.wp.pts.length >= 2 && IX.teams.has(g.home.id) && IX.teams.has(g.away.id)
     ? `<div class="mu-chart">${CfbUI.chart(FanCards.gameOf(IX, chartGame(g), { p: g.pHome ?? undefined }))}</div>` : "";
   return `<div class="mu-in"><div class="mu-top"><div><div class="eyebrow">${esc(m.label)}</div><h2>${esc(muName(m))}</h2><div class="where">${where}</div></div>
-      <button class="btn back" data-back>↑ Bracket</button></div>
+      ${m.round ? `<button class="btn back" data-back>↑ Bracket</button>` : ""}</div>
     <div class="vs">${sideHTML(m.top, 0)}<div class="mid">${mid}</div>${sideHTML(m.bot, 1)}</div>
-    <ul class="facts">${facts.map((f) => `<li>${f}</li>`).join("")}${g ? `<li><a href="${esc(g.link || `https://www.espn.com/college-football/game/_/gameId/${g.id}`)}" target="_blank" rel="noopener">ESPN game page ↗</a></li>` : ""}</ul>
+    <ul class="facts">${facts.concat(m.facts || []).map((f) => `<li>${f}</li>`).join("")}${g ? `<li><a href="${esc(g.link || `https://www.espn.com/college-football/game/_/gameId/${g.id}`)}" target="_blank" rel="noopener">ESPN game page ↗</a></li>` : ""}</ul>
     ${chart}
     ${both ? `<div>${tapeHTML(m.top.id, m.bot.id, ca, cb, g ? g.id : null, homerHTML(m))}</div>` : ""}</div>`;
 }
@@ -2264,28 +2295,154 @@ document.addEventListener("click", (e) => {
   if (c) { c.scrollIntoView({ behavior: "smooth", block: "center", inline: "center" }); c.focus({ preventScroll: true }); }
 });
 
+// ---- the bowls ----------------------------------------------------------------------------
+// Every bowl outside the playoff, day by day, for everyone or through your team's eyes, with a
+// filter (Top 25 or a conference) and each league's bowl record. Live the same way as the playoff:
+// ESPN's scoreboard every 30 seconds, data.json's odds and charts, the live worker's chart and ball.
+const bowlSlug = (g) => fold(g.name).replace(/&/g, "").replace(/ +/g, "-");
+const bowlsHash = (team, f, game) => "#bowls" + (teamHash(team) ? "/" + teamHash(team) : "") + (filterSlug(f || "all") ? "/" + filterSlug(f) : "") + (game ? "/" + game : "");
+// A bowl as a matchup for the panel (matchupHTML): the away team on top, as on its card.
+const bowlMu = (g, facts) => ({ key: "bowl-" + g.id, round: 0, label: "Bowl game", top: { id: g.away.id, cands: [g.away.id] }, bot: { id: g.home.id, cands: [g.home.id] },
+  game: { ...g, bowl: g.name }, feeds: [], next: null, facts });
+const recText = (r) => `${r.w}-${r.l}`;
+// Your rivals and your conference's teams, tagged on the cards as in the bracket.
+function bowlTags(ids, me) {
+  const out = new Map();
+  if (!me) return out;
+  const rv = new Set(rivalsFor(me));
+  for (const id of ids) {
+    if (id === me) continue;
+    if (rv.has(id)) out.set(id, `<span class="tg rv" title="Your rival">rival</span>`);
+    else if (T(id).conf && T(id).conf === T(me).conf) out.set(id, `<span class="tg cf" title="${esc(confName(T(me).conf))}, like ${esc(short(me))}">${confLogo(T(me).conf) || esc(confName(T(me).conf))}</span>`);
+  }
+  return out;
+}
+function bowlCard(g, tags, sel) {
+  const me = poMe(), live = g.state === "in" && !g.done, fin = g.done;
+  const fav = !fin && !live && g.pHome != null ? (g.pHome >= 0.5 ? g.home.id : g.away.id) : null;
+  const row = (sd) => {
+    const id = sd.id, other = sd === g.home ? g.away : g.home, rk = T(id).rank;
+    const sc = (live || fin) && sd.score != null ? sd.score : "";
+    const pk = id === fav ? `<span class="pk" title="ESPN's odds">${FanScore.pct(Math.max(g.pHome, 1 - g.pHome))}</span>` : "";
+    return `<span class="mt${fin && other.winner ? " lost" : ""}${id === me ? " you" : ""}"><span class="disc">${poLogo(id)}</span><span class="nm">${rk ? `<span class="n">${esc(rk)}</span>` : ""}${esc(poName(id))}${ball(chartGame(g), id)}</span><span class="sc">${tags.get(id) || ""}${esc(sc)}${pk}</span></span>`;
+  };
+  const won = fin && (g.home.winner ? g.home.id : g.away.winner ? g.away.id : null);
+  const foot = live ? `<span class="mf live">● ${esc(g.detail || "Live")}</span>` : fin ? `<span class="mf">Final</span>`
+    : `<span class="mf">${esc(g.timeValid ? new Date(g.date).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }) : "Time TBA")}${g.tv ? " · " + esc(g.tv) : ""}</span>`;
+  const mine = me && (g.home.id === me || g.away.id === me);
+  return `<button class="mu${live ? " live" : ""}${mine ? " me" : ""}${sel ? " sel" : ""}" style="--c1:${poColor(g.away.id)};--c2:${poColor(g.home.id)}" data-bowl="${esc(bowlSlug(g))}" aria-expanded="${sel}"${sel ? ' aria-controls="muPanel"' : ""} title="${esc([g.name, g.venue, g.city].filter(Boolean).join(" · "))}"><span class="mh">${esc(g.name)}</span>${row(g.away)}${row(g.home)}${won ? `<span class="crown">${esc(poName(won))} wins</span>` : ""}${foot}</button>`;
+}
+// The leagues' bowl records, as chips that filter to that league: the best record first.
+function bowlRecsHTML(recs, me) {
+  const cs = Object.keys(recs).filter((c) => DATA.confs[c]);
+  if (!cs.length) return "";
+  const pct = (r) => (r.w + r.l ? r.w / (r.w + r.l) : 0.5); // none played yet: between a winning and a losing record
+  cs.sort((a, b) => (b === state.bowlFilter) - (a === state.bowlFilter) || pct(recs[b]) - pct(recs[a]) || recs[b].w - recs[a].w || (recs[b].w + recs[b].l + recs[b].left) - (recs[a].w + recs[a].l + recs[a].left) || confName(a).localeCompare(confName(b)));
+  const played = cs.some((c) => recs[c].w + recs[c].l);
+  const chip = (c) => { const r = recs[c], on = state.bowlFilter === c; return `<a href="${esc(bowlsHash(me, on ? "all" : c))}" class="lg-rec${on ? " on" : ""}${me && T(me).conf === c ? " mine" : ""}"${on ? ' aria-current="page"' : ""}>${confLogo(c) || ""}<span class="nm">${esc(confName(c))}</span>${played ? `<b>${recText(r)}</b>` : ""}${r.left ? `<span class="lf">${r.left} to play</span>` : ""}</a>`; };
+  return `<div class="lg-recs"><span class="lbl" title="Every bowl and playoff game between two leagues. Tap a league for its bowls.">Postseason records</span>${cs.map(chip).join("")}</div>`;
+}
+// The panel for the team you picked: its bowl (or that it's in the playoff), its league's record, and your rivals' bowls.
+function bowlYours(me, bowls, recs) {
+  if (!me) return "";
+  const color = esc(safeColor(T(me).color)), n = esc(short(me));
+  const mine = bowls.find((g) => g.home.id === me || g.away.id === me);
+  const inPo = gamesNow().some((g) => g.home.id === me || g.away.id === me) || seedsNow().some((x) => x.id === me);
+  let head;
+  if (mine) {
+    const opp = mine.home.id === me ? mine.away.id : mine.home.id, us = sideOf(mine, me), them = sideOf(mine, opp);
+    head = mine.done ? `${n} ${us.winner ? "won" : "lost"} the ${esc(mine.name)}, ${esc(Math.max(us.score, them.score))}-${esc(Math.min(us.score, them.score))} ${us.winner ? "over" : "to"} ${esc(poName(opp))}.`
+      : mine.state === "in" ? `${n} is playing ${esc(poName(opp))} in the ${esc(mine.name)}: ${esc(us.score ?? 0)}-${esc(them.score ?? 0)}.`
+      : `${n} plays ${esc(poName(opp))} in the ${esc(mine.name)}`;
+  } else head = inPo ? `${n} is in the playoff.` : `${n} isn't in a bowl.`;
+  const when = mine && !mine.done && mine.state !== "in" ? `<p class="when">${esc(poWhen(mine, true))}${mine.tv ? ` · ${esc(mine.tv)}` : ""}${mine.venue ? ` · ${esc(mine.venue)}` : ""}</p>` : "";
+  const lines = [];
+  if (inPo) lines.push(`<a href="#playoffs/${esc(teamHash(me))}">Follow ${n} through the bracket →</a>`);
+  const r = recs[T(me).conf];
+  if (r && r.w + r.l + r.left) lines.push(`${esc(confName(T(me).conf))} in the postseason: ${r.w + r.l ? `<b>${recText(r)}</b>` : "none played yet"}${r.left ? `, ${r.left} to play` : ""}.`);
+  const rv = rivalsFor(me).map((id) => [id, bowls.find((g) => g.home.id === id || g.away.id === id)]).filter(([, g]) => g);
+  for (const [id, g] of rv) {
+    const opp = g.home.id === id ? g.away.id : g.home.id, sd = sideOf(g, id);
+    lines.push(g.done ? `Your rival <b>${esc(short(id))}</b> ${sd.winner ? "won" : "lost"} the ${esc(g.name)}${sd.winner ? "." : ". 🎉"}`
+      : `Root for <b>${esc(poName(opp))}</b> over your rival ${esc(short(id))} in the ${esc(g.name)}.`);
+  }
+  return `<div class="yours" style="--you:${color}"><div class="top"><span class="lgw">${logo(me, "lg")}</span><div><p class="big">${head}</p>${when}</div></div>${lines.length ? `<ul class="steps">${lines.map((l) => `<li>${l}</li>`).join("")}</ul>` : ""}</div>`;
+}
+function renderBowls() {
+  const me = poMe(), all = bowlsNow().filter((g) => g.home.id && g.away.id);
+  const recs = FanScore.bowlRecords(IX, all.concat(gamesNow()));
+  const f = state.bowlFilter || "all";
+  const shown = all.filter((g) => FanScore.postInFilter(IX, g, f));
+  // All or the Top 25 here; a league is a tap on its record below.
+  const filters = ["all", "top25"]
+    .map((x) => `<a href="${esc(bowlsHash(me, x))}"${x === f ? ' aria-current="page"' : ""}>${esc(x === "all" ? "All bowls" : x === "top25" ? "Top 25" : confName(x))}</a>`).join("");
+  // The bowl open below its day: the one in the address, else your team's (or none, once closed).
+  const bySlug = (x) => all.find((g) => bowlSlug(g) === x);
+  const sel = state.bowl === "-" ? null : (state.bowl && bySlug(state.bowl)) || (!state.bowl && me && all.find((g) => g.home.id === me || g.away.id === me)) || null;
+  const lede = f === "all" ? `${all.length} bowls outside the playoff${all.some((g) => g.done) ? `, ${all.filter((g) => g.done).length} played` : ""}. Tap one for the matchup.`
+    : f === "top25" ? `${shown.length} bowls with a ranked team.`
+    : `${shown.length} ${esc(confName(f))} bowl${shown.length === 1 ? "" : "s"}.${recs[f] && recs[f].w + recs[f].l ? ` In the postseason, playoff included: <b>${recText(recs[f])}</b>${recs[f].left ? `, ${recs[f].left} to play` : ""}.` : ""}`;
+  $("#hero").innerHTML = `<div class="twh"><span class="eyebrow">${esc(DATA.season)} season · Bowl season</span>
+    <div class="row"><h1>The Bowls</h1></div><nav class="filters" aria-label="Which bowls">${filters}</nav><p class="lede">${lede}</p>${bowlYours(me, all, recs)}${bowlRecsHTML(recs, me)}</div>`;
+  const tags = bowlTags(all.flatMap((g) => [g.home.id, g.away.id]), me);
+  // Day by day, in local time: the days still to come first (today on top), then the results, latest first.
+  const dayKey = (g) => new Date(g.date).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+  const days = [];
+  for (const g of [...shown].sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id))) {
+    const k = dayKey(g), d = days[days.length - 1];
+    if (d && d.key === k) d.games.push(g); else days.push({ key: k, games: [g] });
+  }
+  const today = new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+  const facts = (g) => [g.home.id, g.away.id].map((id) => { const c = T(id).conf, r = recs[c]; return c && r && r.w + r.l ? `${esc(confName(c))} in the postseason: ${recText(r)}${r.left ? `, ${r.left} to play` : ""}.` : ""; })
+    .filter((x, i, a) => x && a.indexOf(x) === i);
+  PO_SEL = sel ? bowlMu(sel, facts(sel)) : null;
+  const dayHTML = (d) => {
+    const open = sel && d.games.includes(sel);
+    const panel = open ? `<section class="mu-panel" id="muPanel" aria-label="${esc(sel.name)}" style="--c1:${poColor(sel.away.id)};--c2:${poColor(sel.home.id)}">${matchupHTML(PO_SEL)}</section>` : "";
+    return `<section class="bowl-day"><h3>${d.key === today ? "Today · " : ""}${esc(d.key)}</h3><div class="bowl-grid">${d.games.map((g) => bowlCard(g, tags, g === sel)).join("")}</div>${panel}</section>`;
+  };
+  const ahead = days.filter((d) => d.games.some((g) => !g.done)), done = days.filter((d) => d.games.every((g) => g.done)).reverse();
+  $("#live").innerHTML = shown.length ? `${ahead.length ? `<h2>${done.length ? "Still to play" : "The schedule"}</h2>${ahead.map(dayHTML).join("")}` : ""}${done.length ? `<h2 class="bowl-res">Results</h2>${done.map(dayHTML).join("")}` : ""}`
+    : `<p class="po-status">${all.length ? "No bowls here." : "The bowls show up here once ESPN places both teams."}</p>`;
+  $("#must").innerHTML = ""; $("#groups").innerHTML = ""; $("#final").innerHTML = "";
+  PO = null;
+}
+// Tapping a bowl opens its matchup under its day (tapping it again closes it); the address keeps it
+// without adding to history, so Back leaves the page.
+document.addEventListener("click", (e) => {
+  const b = e.target.closest && e.target.closest("[data-bowl]");
+  if (!b || state.view !== "bowls") return;
+  e.preventDefault();
+  state.bowl = b.getAttribute("aria-expanded") === "true" ? "-" : b.dataset.bowl;
+  HOMER = null;
+  history.replaceState(null, "", location.search + hashFor(state.phase, state.team));
+  renderBowls();
+  const p = $("#muPanel");
+  if (p) p.scrollIntoView({ behavior: "smooth", block: "nearest" });
+});
+
 // ---- where you are: when (state.phase: "season" or "playoffs") and who (state.team, or null for
 // everyone). Each pair is one page with one address: #around (and its filters) or a team's #UTAH
 // in the season; #playoffs or #playoffs/UTAH after it. Picking a team never changes the phase.
 const teamHash = (id) => (id && T(id).abbr ? encodeURIComponent(T(id).abbr) : "");
-const hashFor = (phase, team) => (phase === "playoffs" ? "#playoffs" + (teamHash(team) ? "/" + teamHash(team) : "") + (state.game ? "/" + state.game : "") : teamHash(team) ? "#" + teamHash(team) : aroundHash(state.filter));
+const hashFor = (phase, team) => (phase === "bowls" ? bowlsHash(team, state.bowlFilter, state.bowl !== "-" ? state.bowl : null) : phase === "playoffs" ? "#playoffs" + (teamHash(team) ? "/" + teamHash(team) : "") + (state.game ? "/" + state.game : "") : teamHash(team) ? "#" + teamHash(team) : aroundHash(state.filter));
 function go(phase, team, how = "push") {
   team = team && IX.teams.has(team) ? team : null;
   if (demo && phase === "season" && team && team !== state.team) { state.phase = phase; state.team = team; state.view = "team"; return boot(); } // the demo's Saturday is built around the team
   const changed = phase !== state.phase || team !== state.team;
   state.phase = phase;
   state.team = team;
-  state.view = phase === "playoffs" ? "playoff" : team ? "team" : "around";
+  state.view = phase === "playoffs" ? "playoff" : phase === "bowls" ? "bowls" : team ? "team" : "around";
   store.set("team", team);
   if (team) store.set("recent", [team, ...store.get("recent", []).filter((x) => x !== team)].slice(0, RECENT_MAX));
   if (changed) state.open.clear();
-  if (changed && how !== "none") state.game = null; // a new team or phase starts from its own default matchup
+  if (changed && how !== "none") state.game = state.bowl = null; // a new team or phase starts from its own default matchup
   const h = hashFor(phase, team);
   if (how !== "none" && location.hash !== h) history[how === "push" ? "pushState" : "replaceState"](null, "", location.search + h);
   renderPicker();
   if (team) renderTune();
   render();
-  if (phase === "playoffs") loadPlayoff().then((c) => { if (c && state.view === "playoff") redraw(); });
+  if (phase === "playoffs" || phase === "bowls") loadPlayoff().then((c) => { if (c && (state.view === "playoff" || state.view === "bowls")) redraw(); });
 }
 $("#phaseSeg").addEventListener("click", (e) => {
   const b = e.target.closest("[data-phase]");
@@ -2330,15 +2487,28 @@ function renderPicker() {
  * #playoffs/<abbreviation>, either followed by /<matchup> (muSlug); else null. Old links still land: #title-weekend, #playoff. */
 function routeOf(ix, d) {
   const h = decodeURIComponent(location.hash.slice(1));
+  // A league from its slug, by d's names: on the first load DATA (which confSlug reads) isn't set yet.
+  const confOf = (slug) => Object.keys(d.confs).find((c) => (c === "18" ? "independents" : fold(d.confs[c].name).replace(/ /g, "-")) === slug);
   if (h === "title-weekend") return { phase: "season", team: null, filter: "all", titles: true };
   if (h === "playoff" || h === "playoffs") return { phase: "playoffs", team: null };
   if (h.startsWith("playoffs/")) {
     const [a, b] = h.slice(9).split("/"), team = ix.byAbbr.get(a) || null;
     return { phase: "playoffs", team, game: (team ? b : a) || null };
   }
+  // #bowls, then in any order a team, a filter (top25 or a conference) and a bowl (bowlSlug).
+  if (h === "bowls" || h.startsWith("bowls/")) {
+    const r = { phase: "bowls", team: null, bowlFilter: "all", game: null };
+    for (const seg of h.split("/").slice(1).filter(Boolean)) {
+      const c = confOf(seg);
+      if (ix.byAbbr.get(seg)) r.team = ix.byAbbr.get(seg);
+      else if (seg === "top25" || c) r.bowlFilter = seg === "top25" ? "top25" : c;
+      else r.game = seg;
+    }
+    return r;
+  }
   if (h === "around" || h.startsWith("around/")) {
     const slug = h.slice(7);
-    return { phase: "season", team: null, filter: !slug ? "all" : slug === "top25" ? "top25" : Object.keys(d.confs).find((c) => confSlug(c) === slug) || "all" };
+    return { phase: "season", team: null, filter: !slug ? "all" : slug === "top25" ? "top25" : confOf(slug) || "all" };
   }
   const id = ix.byAbbr.get(h);
   return id ? { phase: "season", team: id } : null;
@@ -2376,7 +2546,7 @@ function renderPickList() {
   // Everyone first: the whole country's games in the season, the whole bracket in the playoffs.
   const f = fold(q);
   if (!q || "everyone".startsWith(f) || "all games".startsWith(f) || "around the country".startsWith(f)) {
-    html += `<div class="opt all${!state.team ? " current" : ""}" role="option" id="opt-all" data-id="" aria-selected="false"><span class="globe" aria-hidden="true">🌎</span><span class="nm2">Everyone</span><span class="meta2">${state.phase === "playoffs" ? "The whole bracket" : "Around the country"}</span></div>`;
+    html += `<div class="opt all${!state.team ? " current" : ""}" role="option" id="opt-all" data-id="" aria-selected="false"><span class="globe" aria-hidden="true">🌎</span><span class="nm2">Everyone</span><span class="meta2">${state.phase === "playoffs" ? "The whole bracket" : state.phase === "bowls" ? "Every bowl" : "Around the country"}</span></div>`;
     ids.push("");
   }
   const matches = pickerMatches(q);
@@ -2553,7 +2723,10 @@ async function boot(opts = {}) {
   // Where to land: the address; else the part of the season it is now (the playoffs once the
   // title games are played), through the team this browser picked last, or everyone's.
   if (!state.phase) {
-    if (route) { state.game = route.game || null; return go(route.phase, route.team, "none"); }
+    if (route) {
+      if (route.phase === "bowls") { state.bowl = route.game || null; state.bowlFilter = route.bowlFilter || "all"; } else state.game = route.game || null;
+      return go(route.phase, route.team, "none");
+    }
     return go(playoffPhase() ? "playoffs" : "season", pre.teams.has(saved) ? saved : null, "replace");
   }
   go(state.phase, state.team, "none"); // the demo toggled, or built around a new team
@@ -2584,7 +2757,7 @@ function liveIds() {
   return DATA.games.filter((g) => g.week === DATA.week && !g.canceled && g.timeValid !== false && !(g.done && g.state !== "in")
       && new Date(g.date).getTime() <= now + 5 * 60e3 && now - new Date(g.date).getTime() < 6 * 3600e3)
     .sort((a, b) => (order.get(a.id) ?? 1e9) - (order.get(b.id) ?? 1e9)).map((g) => g.id)
-    .concat(gamesNow().filter((g) => g.home.id && g.away.id && !g.done && new Date(g.date).getTime() <= now + 5 * 60e3 && now - new Date(g.date).getTime() < 6 * 3600e3).map((g) => g.id))
+    .concat(gamesNow().concat(bowlsNow()).filter((g) => g.home.id && g.away.id && !g.done && new Date(g.date).getTime() <= now + 5 * 60e3 && now - new Date(g.date).getTime() < 6 * 3600e3).map((g) => g.id))
     .slice(0, 24);
 }
 
@@ -2610,9 +2783,9 @@ function applyLive(byId, rerender = true) {
     } else if (w.state === "in") g.state = "in";
     n++;
   }
-  // Playoff games: kept apart from the season's, their chart and ball laid over what ESPN's
+  // Playoff and bowl games: kept apart from the season's, their chart and ball laid over what ESPN's
   // scoreboard says (see gamesNow).
-  const po = new Set((poData().games || []).concat(CFP.games || []).map((g) => g.id));
+  const po = new Set((poData().games || []).concat(CFP.games || [], poData().bowls || [], CFP.bowls || []).map((g) => g.id));
   for (const id of po) {
     const w = byId[id];
     if (!isLiveReply(w)) continue;
@@ -2637,7 +2810,7 @@ async function tick() {
       const d = await fetch("data.json", { cache: "no-cache" }).then((r) => r.json());
       if (d.fetchedAt !== DATA.fetchedAt) await boot({ refresh: true, data: d });
     }
-    if (state.view === "playoff" && await loadPlayoff()) redraw();
+    if ((state.view === "playoff" || state.view === "bowls") && await loadPlayoff()) redraw();
     const ids = liveIds();
     if (ids.length) {
       const byId = await fetch(`${DATA.liveUrl}/live?ids=${ids.join(",")}`).then((r) => (r.ok ? r.json() : {}));
@@ -2677,6 +2850,14 @@ window.addEventListener("hashchange", () => {
   const r = routeOf(IX, DATA);
   if (!r) return;
   if (r.titles && titleWeek() != null) state.week = titleWeek();
+  if (r.phase === "bowls") {
+    const moved = r.phase !== state.phase || r.team !== state.team || r.bowlFilter !== state.bowlFilter;
+    state.bowlFilter = r.bowlFilter;
+    state.bowl = r.game || null;
+    if (moved) { state.open.clear(); go("bowls", r.team, "none"); scrollTo(0, 0); }
+    else if (state.view === "bowls") renderBowls();
+    return;
+  }
   const moved = r.phase !== state.phase || r.team !== state.team || (r.filter && r.filter !== state.filter);
   if (r.filter) state.filter = r.filter;
   const picked = r.phase === "playoffs" && (r.game || null) !== state.game;
