@@ -166,9 +166,9 @@ TV, ESPN's odds on the favorite, and once under way the score and the ball. Tapp
 playoff's matchup panel under its day (when and where, the line, ESPN's odds and chart, tale of the
 tape, Why <team> wins); tapping it again closes it.
 
-**All bowls** or **Top 25**, and **Postseason records**: each league's record in every bowl and
-playoff game against another league, best first, with the games it has left. Tapping a league
-filters to its bowls. With a team picked, its bowl opens first, its card is ringed, and the panel
+**All bowls | Top 25 | Conference ▾**: the last a dropdown of the leagues with a team in a bowl.
+Under it, **Postseason records**: each league's record in every bowl and playoff game against
+another league, best first, with the games it has left; tapping one filters to it too. With a team picked, its bowl opens first, its card is ringed, and the panel
 on top says who and when, its league's record, and which side to take in your rivals' bowls (tagged
 on their cards). The address carries all of it in any order after `#bowls`: a team, a filter
 (`top25` or a league's slug), and an open bowl (its name, e.g. `#bowls/UTAH/sec/las-vegas-bowl`).

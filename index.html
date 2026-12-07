@@ -269,6 +269,13 @@
   .filters a { font-size: 13px; font-weight: 600; text-decoration: none; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; background: var(--card); white-space: nowrap; }
   .filters a:hover { color: var(--ink); border-color: var(--muted); }
   .filters a[aria-current="page"] { background: var(--ink); color: var(--card); border-color: var(--ink); }
+  /* A dropdown in the filter row, drawn as one more pill: filled once a choice is made. */
+  .filters .fsel { position: relative; display: inline-flex; }
+  .filters .fsel select { appearance: none; -webkit-appearance: none; font: 600 13px var(--body); color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 2px 24px 2px 10px; background: var(--card); cursor: pointer; }
+  .filters .fsel::after { content: "▾"; position: absolute; right: 9px; top: 50%; transform: translateY(-50%); font-size: 10px; color: var(--muted); pointer-events: none; }
+  .filters .fsel select:hover { color: var(--ink); border-color: var(--muted); }
+  .filters .fsel.on select { background: var(--ink); color: var(--card); border-color: var(--ink); }
+  .filters .fsel.on::after { color: var(--card); }
   a.tlink { color: inherit; text-decoration: none; }
   a.tlink:hover { text-decoration: underline; text-underline-offset: 2px; }
   .verdict.nat { --pick: var(--accent); }
@@ -2373,9 +2380,15 @@ function renderBowls() {
   const recs = FanScore.bowlRecords(IX, all.concat(gamesNow()));
   const f = state.bowlFilter || "all";
   const shown = all.filter((g) => FanScore.postInFilter(IX, g, f));
-  // All or the Top 25 here; a league is a tap on its record below.
-  const filters = ["all", "top25"]
-    .map((x) => `<a href="${esc(bowlsHash(me, x))}"${x === f ? ' aria-current="page"' : ""}>${esc(x === "all" ? "All bowls" : x === "top25" ? "Top 25" : confName(x))}</a>`).join("");
+  // All bowls | Top 25 | a conference from a dropdown: the leagues with a team in a bowl, in the
+  // season pages' order (Power 4, then the rest, then the independents).
+  const confs = new Set(all.flatMap((g) => [T(g.home.id).conf, T(g.away.id).conf]).filter(Boolean));
+  if (f !== "all" && f !== "top25") confs.add(f);
+  const confOpts = filterList().filter((x) => confs.has(x));
+  const isConf = f !== "all" && f !== "top25";
+  const filters = ["all", "top25"].map((x) => `<a href="${esc(bowlsHash(me, x))}"${x === f ? ' aria-current="page"' : ""}>${x === "all" ? "All bowls" : "Top 25"}</a>`).join("")
+    + `<label class="fsel${isConf ? " on" : ""}"><select data-bowlconf aria-label="Conference">`
+    + `<option value=""${isConf ? "" : " selected"}>Conference</option>${confOpts.map((c) => `<option value="${esc(c)}"${c === f ? " selected" : ""}>${esc(confName(c))}</option>`).join("")}</select></label>`;
   // The bowl open below its day: the one in the address, else your team's (or none, once closed).
   const bySlug = (x) => all.find((g) => bowlSlug(g) === x);
   const sel = state.bowl === "-" ? null : (state.bowl && bySlug(state.bowl)) || (!state.bowl && me && all.find((g) => g.home.id === me || g.away.id === me)) || null;
@@ -2407,6 +2420,12 @@ function renderBowls() {
   $("#must").innerHTML = ""; $("#groups").innerHTML = ""; $("#final").innerHTML = "";
   PO = null;
 }
+// Picking a conference from the dropdown filters to it (the blank choice goes back to all bowls).
+document.addEventListener("change", (e) => {
+  const sel = e.target.closest && e.target.closest("[data-bowlconf]");
+  if (!sel || state.view !== "bowls") return;
+  location.hash = bowlsHash(poMe(), sel.value || "all");
+});
 // Tapping a bowl opens its matchup under its day (tapping it again closes it); the address keeps it
 // without adding to history, so Back leaves the page.
 document.addEventListener("click", (e) => {
