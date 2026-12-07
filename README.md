@@ -112,7 +112,7 @@ below the halves. Narrower screens draw
 it round by round, left to right: each first-round game (seeds 5-8 host 12-9) runs to the
 bye seed it meets in the quarterfinals, and the halves (1/8/9 with 4/5/12, 2/7/10 with 3/6/11)
 meet in the semifinals. Which semifinal bowl hosts which half changes every year and ESPN lists
-both semifinals as TBD vs TBD until teams reach them, so `SEMI_BOWLS` in `index.html` takes it
+both semifinals as TBD vs TBD until teams reach them, so `SEMI_BOWLS` in `score.js` takes it
 from the CFP's bracket: **add each new season there in December** (2026: the 1/4 half in the Orange
 Bowl, the 2/3 half in the Sugar Bowl). Without an entry the semifinals read "Semifinal" until a
 team lands in one. The matchup below the bracket shows one game in full: when and where, each team's seed, record
@@ -239,7 +239,7 @@ a query string, so each feed is a file of its own under `cal/`:
 | Feed | Path | What's in it |
 |---|---|---|
 | A team | `team/<ABBR>.ics` | Every game: regular season, title game, bowl or playoff (every FBS team) |
-| Games that matter | `team/<ABBR>-watch.ics` | From this week on: the team's own game and every game this site rates three stars or more for it, with who to root for and why (teams a fan can pick; default weights and rivals, since a fan's own live in their browser) |
+| Games that matter | `team/<ABBR>-watch.ics` | From this week on: the team's own game and every game this site rates three stars or more for it, with who to root for and why (teams a fan can pick; default weights and rivals, since a fan's own live in their browser). Then the postseason: its bowl or playoff game; while it's alive in the playoff, the games it plays if it keeps winning and the ones that decide who it would meet ("Its winner plays Utah in the Fiesta Bowl quarterfinal"); its rivals' bowls (root against) and its league's (root for) |
 | A league | `conf/<slug>.ics` | Every regular-season game with one of its teams, its title game included (named and TBD until set) |
 | A league's postseason | `conf/<slug>-bowls.ics` | Its teams' bowls and playoff games |
 | Top 25 | `top25.ics`, `top25-bowls.ics` | Games with a ranked team, from this week on (ranks as they stand now); postseason games with one |
@@ -248,11 +248,12 @@ a query string, so each feed is a file of its own under `cal/`:
 | Must-watch | `must-watch.ics` | The national page's four-star games, this week and next |
 
 League slugs are the page's (`big-12`, `sec`, `independents`). `cal/index.json` lists every feed
-(`path`, `name`, `kind`, `team` or `conf`). The header's calendar button offers the feeds for the
+(`path`, `name`, `kind`, `team` or `conf`, and its counts of `events` and `upcoming` games). The header's calendar button offers the feeds for the
 page on screen, each as Apple · Outlook (a `webcal://` link), Google (its add-by-URL page) and a link
 to copy: a team's page offers its games that matter, its schedule and its league; Around the country
 its league filter, Must-watch and the Top 25; Playoffs the playoff (and your team's schedule); Bowls
-the filter's bowls and every bowl. The button reads `cal/index.json` and stays hidden without it,
+the filter's bowls and every bowl. A feed with no games left to play isn't offered (the watch feeds between seasons, a league's
+regular season once it's over). The button reads `cal/index.json` and stays hidden without it,
 as on a local copy (`node tools/calendar.js data.json rivals.json cal` writes one; `cal/` is ignored). A game whose kickoff isn't set is an
 all-day "time TBA" event; finals show the score; each event links back to the page it came from. The
 feeds ask to be refreshed hourly, but each calendar decides: Google re-reads a subscription every 8

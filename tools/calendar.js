@@ -5,7 +5,9 @@
  *   cal/team/<ABBR>.ics          a team's games: regular season, title game, bowl or playoff
  *   cal/team/<ABBR>-watch.ics    the games that matter to it, from this week on: its own game and
  *                                every game this site rates three stars or more for it, each with
- *                                who to root for (default weights and rivals, as a first visit sees)
+ *                                who to root for (default weights and rivals, as a first visit sees);
+ *                                then the postseason: its own games, the playoff games that decide
+ *                                who it would meet, its rivals' and its league's (postWatch)
  *   cal/conf/<slug>.ics          every regular-season game with one of a league's teams, title game included
  *   cal/conf/<slug>-bowls.ics    its teams' postseason: bowls and the playoff
  *   cal/top25.ics                games with a ranked team, from this week on (ranks as they stand now)
@@ -13,7 +15,7 @@
  *   cal/playoff.ics              the 12-team playoff, sides not set yet as TBD
  *   cal/bowls.ics                the whole postseason, playoff included
  *   cal/must-watch.ics           the nationally top-rated games (four stars or more), this week and next
- *   cal/index.json               every feed: { path, name, kind, team?, conf? }
+ *   cal/index.json               every feed: { path, name, kind, team?, conf?, events, upcoming }
  *
  * Usage: node tools/calendar.js data.json rivals.json <out dir> [site URL]
  */
@@ -119,7 +121,8 @@ function allGames(data) {
   const post = (x, label, cfp) => ({
     id: x.id, date: x.date, timeValid: x.timeValid, home: x.home.id || null, away: x.away.id || null, neutral: !(cfp && x.round === 1),
     done: !!x.done, homeScore: x.home.score, awayScore: x.away.score, tv: x.tv, spread: x.spread,
-    venue: x.venue, city: x.city, label, headline: true, post: true, cfp,
+    venue: x.venue, city: x.city, label, headline: true, post: true, cfp, round: x.round || null, bowl: x.bowl || null,
+    winner: x.home.winner ? x.home.id : x.away.winner ? x.away.id : null,
   });
   const playoff = (po.games || []).map((x) => post(x, x.round === 4 ? ROUNDS[4] : x.bowl ? `${x.bowl}, ${ROUNDS[x.round]}` : ROUNDS[x.round] || "College Football Playoff", true));
   const bowls = (po.bowls || []).map((x) => post(x, x.name, false));
@@ -151,11 +154,103 @@ function makeEventOf(ix, site, now) {
     const url = extra.url || site + "/";
     lines.push(url);
     return {
-      uid: `${g.id}-${extra.tag || "game"}@gamedaystakes.com`, date: g.date, timeValid: g.timeValid,
+      uid: `${g.id}-${extra.tag || "game"}@gamedaystakes.com`, date: g.date, timeValid: g.timeValid, done: !!g.done,
       summary, description: lines.join("\n"), location: [g.venue, g.city].filter(Boolean).join(", ") || null, url,
     };
   };
 }
+
+// ---- the postseason, for one team -----------------------------------------------------------
+
+const ROUND_NAME = { 1: "first round", 2: "quarterfinal", 3: "semifinal", 4: "title game" };
+/** A playoff matchup's name in a sentence: "the Fiesta Bowl quarterfinal", "the title game". */
+const roundName = (m) => "the " + (m.game && m.game.bowl && m.round < 4 ? `${m.game.bowl} ${ROUND_NAME[m.round]}` : ROUND_NAME[m.round]);
+
+/**
+ * The 12-team bracket as the page draws it (index.html's playoffBracket): seeds 5-8 host 12-9 in
+ * the first round, whose winners meet the byes 1-4; the halves (1/8/9 with 4/5/12, 2/7/10 with
+ * 3/6/11) meet in the semifinals, whose bowls come from score.js's SEMI_BOWLS. Each matchup is
+ * { key, round, seeds (who can reach it), feeds (the matchups its sides come from), game }. Null
+ * until the committee's twelve seeds are out.
+ */
+function bracketOf(data, playoff) {
+  const bySeed = new Map(((data.playoff || {}).seeds || []).map((x) => [x.seed, x.id]));
+  if (bySeed.size < 12) return null;
+  const has = (g, ids) => ids.some((id) => id && (g.home === id || g.away === id));
+  const at = (round, seeds) => playoff.find((g) => g.round === round && has(g, seeds.map((x) => bySeed.get(x)))) || null;
+  const M = {};
+  for (const b of [1, 4, 3, 2]) {
+    const h = 9 - b, v = 17 - h;
+    M[`fr${b}`] = { key: `fr${b}`, round: 1, seeds: [h, v], feeds: [], game: at(1, [h, v]) };
+    M[`qf${b}`] = { key: `qf${b}`, round: 2, seeds: [b, h, v], feeds: [M[`fr${b}`]], game: at(2, [b]) };
+  }
+  const pinned = S.SEMI_BOWLS[data.season] || {};
+  const semis = playoff.filter((g) => g.round === 3);
+  for (const [k, a, b] of [["a", 1, 4], ["b", 3, 2]]) {
+    const seeds = [...M[`qf${a}`].seeds, ...M[`qf${b}`].seeds];
+    const game = at(3, seeds) || (pinned[k] && semis.find((g) => (g.bowl || "").toLowerCase() === pinned[k].toLowerCase())) || null;
+    M[`sf${k}`] = { key: `sf${k}`, round: 3, seeds, feeds: [M[`qf${a}`], M[`qf${b}`]], game };
+  }
+  // A semifinal not pinned yet: the other one's leftover.
+  for (const [k, o] of [["a", "b"], ["b", "a"]]) if (!M[`sf${k}`].game && M[`sf${o}`].game) M[`sf${k}`].game = semis.find((g) => g !== M[`sf${o}`].game) || null;
+  M.final = { key: "final", round: 4, seeds: [...M.sfa.seeds, ...M.sfb.seeds], feeds: [M.sfa, M.sfb], game: playoff.find((g) => g.round === 4) || null };
+  return { M, bySeed, seedOf: new Map([...bySeed].map(([s, id]) => [id, s])) };
+}
+
+/**
+ * The postseason games that matter to team `tid`, not yet played: { id: { g, lines } }.
+ *   its own     its bowl or playoff game, and the playoff games it plays if it keeps winning
+ *   feeders     playoff games that decide who it would meet next, or later on
+ *   rivals      a rival's bowl or playoff game: root for the other side
+ *   its league  its conference's other teams in bowls and the playoff: root for them (two of them
+ *               meeting: no side), unless the other side is a rival of yours
+ */
+function postWatch(ix, data, playoff, post, tid, rivals) {
+  const out = new Map();
+  const note = (g, line, first) => {
+    if (!g || g.done) return;
+    const e = out.get(g.id) || out.set(g.id, { g, lines: [] }).get(g.id);
+    if (!e.lines.includes(line)) first ? e.lines.unshift(line) : e.lines.push(line);
+  };
+  const n = S.name(ix, tid), X = ix.teams.get(tid) || {};
+  const plays = (g) => g.home === tid || g.away === tid;
+  for (const g of post) if (plays(g)) note(g, `${n}'s game`, true);
+
+  // The bracket: while the team is alive, its road to the title and who could meet it on the way.
+  const B = bracketOf(data, playoff);
+  const seed = B && B.seedOf.get(tid);
+  const out_ = playoff.some((g) => g.done && g.winner && plays(g) && g.winner !== tid);
+  if (seed && !out_) {
+    const path = Object.values(B.M).filter((m) => m.seeds.includes(seed)).sort((a, b) => a.round - b.round);
+    path.forEach((m, i) => {
+      if (!m.game || m.game.done) return;
+      const placed = plays(m.game), prev = path[i - 1];
+      if (!placed && prev) note(m.game, `${n}'s game if it wins ${roundName(prev)}`, true);
+      // The other side of this matchup comes from the feeds that don't hold the team's seed.
+      const walk = (f, direct) => {
+        if (f.seeds.includes(seed)) return;
+        if (f.game && !f.game.done) note(f.game, direct ? `Its winner plays ${n} in ${roundName(m)}${placed ? "" : ` if ${n} gets there`}` : `Helps decide ${poss(n)} opponent in ${roundName(m)}`);
+        for (const x of f.feeds) walk(x, false);
+      };
+      for (const f of m.feeds) walk(f, true);
+    });
+  }
+
+  // Rivals and the league, in everyone's bowls and the playoff.
+  const rv = new Set(rivals);
+  const lg = (data.confs[X.conf] || {}).name;
+  for (const g of post) {
+    if (g.done || plays(g) || !g.home || !g.away) continue;
+    const r = [g.home, g.away].find((id) => rv.has(id));
+    if (r) { note(g, `Root for ${S.name(ix, r === g.home ? g.away : g.home)}: ${S.name(ix, r)} is a rival`); continue; }
+    if (!lg || X.conf === "18") continue;
+    const ours = [g.home, g.away].filter((id) => (ix.teams.get(id) || {}).conf === X.conf);
+    if (ours.length === 1) note(g, `Root for ${S.name(ix, ours[0])}: ${lg} pride`);
+    else if (ours.length === 2) note(g, `Two ${lg} teams`);
+  }
+  return out;
+}
+const poss = (n) => (n.endsWith("s") ? n + "'" : n + "'s");
 
 // ---- the catalog --------------------------------------------------------------------------
 
@@ -175,7 +270,8 @@ function feeds(data, rivalsJson, opts = {}) {
   const has = (g, f) => f(T(g.home)) || f(T(g.away));
   const upcoming = (g) => g.week >= data.week; // from this week on
   const out = [];
-  const add = (p, name, desc, kind, events, more = {}) => out.push({ path: p, name, kind, ...more, text: ics(name, desc, events, now) });
+  // upcoming: the feed's games not played yet (the page offers no feed without one).
+  const add = (p, name, desc, kind, events, more = {}) => out.push({ path: p, name, kind, ...more, events: events.length, upcoming: events.filter((e) => !e.done).length, text: ics(name, desc, events, now) });
 
   // Teams: every FBS team the data names.
   const fbs = data.teams.filter((t) => OK_ABBR.test(t.abbr || "") && t.conf && data.confs[t.conf]);
@@ -206,7 +302,8 @@ function feeds(data, rivalsJson, opts = {}) {
         }
       }
     }
-    add(`team/${t.abbr}-watch.ics`, `${n}: games that matter`, `${n}'s games and the ones to root in, from Gameday Stakes. Weights and rivals are the site's defaults.`, "watch", events, { team: t.abbr });
+    for (const { g, lines } of postWatch(ix, data, playoff, post, t.id, fan.rivals).values()) events.push(ev(g, { tag: `${t.abbr}-watch`, url, lines }));
+    add(`team/${t.abbr}-watch.ics`, `${n}: games that matter`, `${n}'s games and the ones to root in, from this week through the title game, from Gameday Stakes. Weights and rivals are the site's defaults.`, "watch", events, { team: t.abbr });
   }
 
   // Leagues.
