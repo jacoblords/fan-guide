@@ -1,0 +1,266 @@
+#!/usr/bin/env node
+/* Calendar feeds (.ics) a fan can subscribe to, built from the deployed data.json at deploy time.
+ * The site is static, so every feed is a file of its own:
+ *
+ *   cal/team/<ABBR>.ics          a team's games: regular season, title game, bowl or playoff
+ *   cal/team/<ABBR>-watch.ics    the games that matter to it, from this week on: its own game and
+ *                                every game this site rates three stars or more for it, each with
+ *                                who to root for (default weights and rivals, as a first visit sees)
+ *   cal/conf/<slug>.ics          every regular-season game with one of a league's teams, title game included
+ *   cal/conf/<slug>-bowls.ics    its teams' postseason: bowls and the playoff
+ *   cal/top25.ics                games with a ranked team, from this week on (ranks as they stand now)
+ *   cal/top25-bowls.ics          postseason games with a ranked team
+ *   cal/playoff.ics              the 12-team playoff, sides not set yet as TBD
+ *   cal/bowls.ics                the whole postseason, playoff included
+ *   cal/must-watch.ics           the nationally top-rated games (four stars or more), this week and next
+ *   cal/index.json               every feed: { path, name, kind, team?, conf? }
+ *
+ * Usage: node tools/calendar.js data.json rivals.json <out dir> [site URL]
+ */
+"use strict";
+const fs = require("fs");
+const path = require("path");
+const S = require("../score.js");
+
+const SITE = "https://gamedaystakes.com";
+const GAME_HOURS = 3.5; // how long an event blocks out
+const WATCH_STARS = 3; // a team's "games that matter": this many stars or more
+const MUST_WATCH_STARS = 4;
+const ROUNDS = { 1: "CFP first round", 2: "CFP quarterfinal", 3: "CFP semifinal", 4: "CFP National Championship" };
+
+// ---- iCalendar text -----------------------------------------------------------------------
+
+const esc = (s) => String(s).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+
+/** Folds a content line at 75 octets (RFC 5545 3.1), never inside a UTF-8 character. */
+function fold(line) {
+  const out = [];
+  let cur = "", bytes = 0;
+  for (const ch of line) {
+    const n = Buffer.byteLength(ch);
+    if (bytes + n > (out.length ? 74 : 75)) {
+      out.push(cur);
+      cur = "";
+      bytes = 0;
+    }
+    cur += ch;
+    bytes += n;
+  }
+  out.push(cur);
+  return out.join("\r\n ");
+}
+
+const stamp = (d) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+/** The calendar date a game is listed under, in Eastern time (where ESPN's TBA placeholders sit). */
+const eastDate = (iso) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date(iso)).replace(/-/g, "");
+const nextDay = (ymd) => {
+  const d = new Date(Date.UTC(+ymd.slice(0, 4), +ymd.slice(4, 6) - 1, +ymd.slice(6, 8) + 1));
+  return d.toISOString().slice(0, 10).replace(/-/g, "");
+};
+
+/** One VEVENT: e = { uid, date, timeValid, summary, description, location, url }. A kickoff
+ * not set yet is an all-day event on its date. */
+function vevent(e, now) {
+  const L = ["BEGIN:VEVENT", `UID:${e.uid}`, `DTSTAMP:${stamp(now)}`];
+  if (e.timeValid === false) {
+    const d = eastDate(e.date);
+    L.push(`DTSTART;VALUE=DATE:${d}`, `DTEND;VALUE=DATE:${nextDay(d)}`, "TRANSP:TRANSPARENT");
+  } else {
+    const start = new Date(e.date);
+    L.push(`DTSTART:${stamp(start)}`, `DTEND:${stamp(new Date(start.getTime() + GAME_HOURS * 3600e3))}`);
+  }
+  L.push(`SUMMARY:${esc(e.summary)}`);
+  if (e.description) L.push(`DESCRIPTION:${esc(e.description)}`);
+  if (e.location) L.push(`LOCATION:${esc(e.location)}`);
+  if (e.url) L.push(`URL:${e.url}`);
+  L.push("END:VEVENT");
+  return L;
+}
+
+/** A whole feed. Events sort by kickoff so the file diffs quietly from one deploy to the next. */
+function ics(name, desc, events, now) {
+  const L = [
+    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Gameday Stakes//Calendar feeds//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+    `X-WR-CALNAME:${esc(name)}`, `X-WR-CALDESC:${esc(desc)}`, "X-WR-TIMEZONE:UTC",
+    "REFRESH-INTERVAL;VALUE=DURATION:PT1H", "X-PUBLISHED-TTL:PT1H",
+  ];
+  for (const e of [...events].sort((a, b) => a.date.localeCompare(b.date) || a.uid.localeCompare(b.uid))) L.push(...vevent(e, now));
+  L.push("END:VCALENDAR");
+  return L.map(fold).join("\r\n") + "\r\n";
+}
+
+// ---- games as events ----------------------------------------------------------------------
+
+/** Regular-season and postseason games in one shape: { id, date, timeValid, home, away, neutral,
+ * done, homeScore, awayScore, tv, spread, venue, city, label, post }, home and away team ids
+ * (null: not set yet). */
+function allGames(data) {
+  // Conference title games: a set one is in games (flagged title), one not set yet only in titles.
+  const titles = new Map((data.titles || []).map((t) => [t.id, t]));
+  const reg = data.games.filter((g) => !g.canceled).map((g) => ({
+    id: g.id, date: g.date, timeValid: g.timeValid, home: g.home, away: g.away, neutral: !!g.neutral,
+    done: !!(g.done && g.winner), homeScore: g.homeScore, awayScore: g.awayScore, tv: g.tv, spread: g.spread,
+    venue: (titles.get(g.id) || {}).venue || null, city: (titles.get(g.id) || {}).city || null,
+    label: g.note || null, headline: !!g.title, title: g.title || null, week: g.week,
+  }));
+  const have = new Set(reg.map((g) => g.id));
+  for (const t of titles.values()) {
+    if (have.has(t.id) || !t.date) continue;
+    reg.push({ id: t.id, date: t.date, timeValid: t.timeValid, home: t.home || null, away: t.away || null, neutral: true,
+      done: false, tv: t.tv, spread: null, venue: t.venue || null, city: t.city || null, label: t.name, headline: true,
+      title: t.conf, week: ((data.calendar || []).find((c) => t.date >= c.start && t.date <= c.end) || {}).week || data.lastWeek + 1 });
+  }
+  const po = (data.playoff || {});
+  // First-round playoff games are on the higher seed's campus; every other postseason game is neutral.
+  const post = (x, label, cfp) => ({
+    id: x.id, date: x.date, timeValid: x.timeValid, home: x.home.id || null, away: x.away.id || null, neutral: !(cfp && x.round === 1),
+    done: !!x.done, homeScore: x.home.score, awayScore: x.away.score, tv: x.tv, spread: x.spread,
+    venue: x.venue, city: x.city, label, headline: true, post: true, cfp,
+  });
+  const playoff = (po.games || []).map((x) => post(x, x.round === 4 ? ROUNDS[4] : x.bowl ? `${x.bowl}, ${ROUNDS[x.round]}` : ROUNDS[x.round] || "College Football Playoff", true));
+  const bowls = (po.bowls || []).map((x) => post(x, x.name, false));
+  return { reg, playoff, bowls, post: [...playoff, ...bowls] };
+}
+
+function makeEventOf(ix, site, now) {
+  const team = (id) => (id && ix.teams.get(id)) || null;
+  const nm = (id) => (team(id) ? S.name(ix, id) : "TBD");
+  // A playoff team goes by its seed, everyone else by the poll.
+  const seeds = new Map(((ix.data.playoff || {}).seeds || []).map((x) => [x.id, x.seed]));
+  const rk = (id, g) => (g.done || !team(id) ? "" : g.cfp && seeds.has(id) ? `(${seeds.get(id)}) ` : !g.cfp && team(id).rank ? `No. ${team(id).rank} ` : "") + nm(id);
+  const matchup = (g) => `${rk(g.away, g)} ${g.neutral ? "vs" : "at"} ${rk(g.home, g)}`;
+  const result = (g) => {
+    const [w, l] = g.homeScore >= g.awayScore ? [g.home, g.away] : [g.away, g.home];
+    const [ws, ls] = g.homeScore >= g.awayScore ? [g.homeScore, g.awayScore] : [g.awayScore, g.homeScore];
+    return `${nm(w)} ${ws}, ${nm(l)} ${ls}`;
+  };
+  /** extra = { tag (for the uid), prefix, lines, url } */
+  return (g, extra = {}) => {
+    const head = g.done && g.homeScore != null ? `${result(g)} (final)` : matchup(g);
+    const summary = (extra.prefix || "") + (g.label && g.headline ? `${g.label}: ` : "") + head + (g.timeValid === false && !g.done ? " (time TBA)" : "");
+    const lines = [...(extra.lines || [])];
+    if (g.label && !g.headline) lines.push(g.label);
+    if (!g.done) {
+      if (g.tv) lines.push(`TV: ${g.tv}`);
+      if (g.spread) lines.push(`Line: ${g.spread}`);
+    }
+    const url = extra.url || site + "/";
+    lines.push(url);
+    return {
+      uid: `${g.id}-${extra.tag || "game"}@gamedaystakes.com`, date: g.date, timeValid: g.timeValid,
+      summary, description: lines.join("\n"), location: [g.venue, g.city].filter(Boolean).join(", ") || null, url,
+    };
+  };
+}
+
+// ---- the catalog --------------------------------------------------------------------------
+
+const slugOf = (s) => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9&]+/g, " ").trim().replace(/ /g, "-");
+/** A league's slug, as the page writes it in #around/<slug>. */
+const confSlug = (data, c) => (c === "18" ? "independents" : slugOf(data.confs[c].name));
+
+/** Every feed: [{ path, name, kind, team?, conf?, text }]. opts = { site, now }. */
+function feeds(data, rivalsJson, opts = {}) {
+  const site = (opts.site || SITE).replace(/\/$/, "");
+  const now = opts.now || new Date();
+  const ix = S.index(data);
+  const { reg, playoff, post } = allGames(data);
+  const ev = makeEventOf(ix, site, now);
+  const T = (id) => (id && ix.teams.get(id)) || {};
+  const has = (g, f) => f(T(g.home)) || f(T(g.away));
+  const upcoming = (g) => g.week >= data.week; // from this week on
+  const out = [];
+  const add = (p, name, desc, kind, events, more = {}) => out.push({ path: p, name, kind, ...more, text: ics(name, desc, events, now) });
+
+  // Teams: every FBS team the data names.
+  const fbs = data.teams.filter((t) => t.abbr && t.conf && data.confs[t.conf]);
+  for (const t of fbs) {
+    const n = S.name(ix, t.id), url = `${site}/#${t.abbr}`;
+    const mine = (g) => g.home === t.id || g.away === t.id;
+    add(`team/${t.abbr}.ics`, `${n} football`, `Every ${n} game, postseason included, from Gameday Stakes.`, "team",
+      [...reg, ...post].filter(mine).map((g) => ev(g, { tag: t.abbr, url })), { team: t.abbr });
+  }
+
+  // Games that matter to a team: the teams a fan can pick, scored as a first visit would.
+  const weeks = [...new Set(data.games.map((g) => g.week))].filter((w) => w >= data.week).sort((a, b) => a - b);
+  for (const t of data.teams.filter((x) => x.pickable && x.abbr)) {
+    const n = S.name(ix, t.id), url = `${site}/#${t.abbr}`;
+    const fan = { team: t.id, rivals: S.defaultRivals(ix, rivalsJson, t.id) };
+    const events = [];
+    for (const w of weeks) {
+      for (const r of S.scoreWeek(ix, fan, w).rows) {
+        const g = reg.find((x) => x.id === r.game.id);
+        if (!g || g.done) continue;
+        if (r.mine) events.push(ev(g, { tag: `${t.abbr}-watch`, url, lines: [`${n}'s game`] }));
+        else if (r.pick && r.stars >= WATCH_STARS) {
+          const stars = "★".repeat(Math.floor(r.stars)) + (r.stars % 1 ? "½" : "");
+          const lines = [`Root for ${S.name(ix, r.pick)} ${stars}`];
+          if (r.reason) lines.push(r.reason);
+          if (r.split) lines.push(r.split);
+          events.push(ev(g, { tag: `${t.abbr}-watch`, url, prefix: `${stars} `, lines }));
+        }
+      }
+    }
+    add(`team/${t.abbr}-watch.ics`, `${n}: games that matter`, `${n}'s games and the ones to root in, from Gameday Stakes. Weights and rivals are the site's defaults.`, "watch", events, { team: t.abbr });
+  }
+
+  // Leagues.
+  for (const c of Object.keys(data.confs)) {
+    const n = c === "18" ? "FBS Independents" : data.confs[c].name, s = confSlug(data, c);
+    const inC = (x) => x.conf === c;
+    add(`conf/${s}.ics`, `${n} football`, `Every regular-season game with a ${n} team, from Gameday Stakes.`, "conf",
+      reg.filter((g) => has(g, inC) || g.title === c).map((g) => ev(g, { tag: s, url: `${site}/#around/${s}` })), { conf: s });
+    add(`conf/${s}-bowls.ics`, `${n} bowls`, `${n} teams' bowl and playoff games, from Gameday Stakes.`, "conf-bowls",
+      post.filter((g) => has(g, inC)).map((g) => ev(g, { tag: `${s}-bowls`, url: `${site}/#bowls/${s}` })), { conf: s });
+  }
+
+  // Top 25, the playoff and the bowls.
+  const ranked = (x) => !!x.rank;
+  add("top25.ics", "Top 25 football", "Games with a ranked team, from this week on, from Gameday Stakes.", "top25",
+    reg.filter((g) => upcoming(g) && has(g, ranked)).map((g) => ev(g, { tag: "top25", url: `${site}/#around/top25` })));
+  add("top25-bowls.ics", "Top 25 bowls", "Bowl and playoff games with a ranked team, from Gameday Stakes.", "top25-bowls",
+    post.filter((g) => has(g, ranked)).map((g) => ev(g, { tag: "top25-bowls", url: `${site}/#bowls/top25` })));
+  add("playoff.ics", "College Football Playoff", "Every playoff game, teams filled in as they're set, from Gameday Stakes.", "playoff",
+    playoff.map((g) => ev(g, { tag: "playoff", url: `${site}/#playoffs` })));
+  add("bowls.ics", "Bowl season", "Every bowl game, the playoff included, from Gameday Stakes.", "bowls",
+    post.map((g) => ev(g, { tag: "bowls", url: `${site}/#bowls` })));
+
+  // Must-watch: the national ratings, this week and next.
+  const must = [];
+  for (const w of weeks.slice(0, 2)) {
+    for (const r of S.scoreNationalWeek(ix, w)) {
+      const g = reg.find((x) => x.id === r.game.id);
+      if (!g || g.done || !(r.stars >= MUST_WATCH_STARS)) continue;
+      const stars = "★".repeat(Math.floor(r.stars)) + (r.stars % 1 ? "½" : "");
+      must.push(ev(g, { tag: "must-watch", url: `${site}/#around`, prefix: `${stars} `, lines: r.reason ? [r.reason] : [] }));
+    }
+  }
+  add("must-watch.ics", "Must-watch college football", "The games that matter most nationally, this week and next, from Gameday Stakes.", "must-watch", must);
+
+  return out;
+}
+
+/** Writes every feed under <dir>/, and <dir>/index.json listing them. */
+function write(data, rivalsJson, dir, opts) {
+  const list = feeds(data, rivalsJson, opts);
+  for (const f of list) {
+    fs.mkdirSync(path.join(dir, path.dirname(f.path)), { recursive: true });
+    fs.writeFileSync(path.join(dir, f.path), f.text);
+  }
+  fs.writeFileSync(path.join(dir, "index.json"), JSON.stringify(list.map(({ text, ...f }) => f)));
+  return list;
+}
+
+module.exports = { feeds, write, ics, fold, esc, allGames, confSlug };
+
+if (require.main === module) {
+  const [dataPath, rivalsPath, dir, site] = process.argv.slice(2);
+  if (!dataPath || !rivalsPath || !dir) {
+    console.error("usage: node tools/calendar.js data.json rivals.json <out dir> [site URL]");
+    process.exit(2);
+  }
+  const t0 = Date.now();
+  const list = write(JSON.parse(fs.readFileSync(dataPath, "utf8")), JSON.parse(fs.readFileSync(rivalsPath, "utf8")), dir, { site });
+  const events = list.reduce((n, f) => n + (f.text.match(/BEGIN:VEVENT/g) || []).length, 0);
+  console.log(`${list.length} calendar feeds, ${events} events -> ${dir} (${((Date.now() - t0) / 1000).toFixed(1)}s)`);
+}
