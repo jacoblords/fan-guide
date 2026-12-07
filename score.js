@@ -796,6 +796,11 @@
   // highest-ranked others to twelve, seeded straight by ranking, the top four with byes (the
   // 2025 format). An estimate, like every ranking effect here.
   const FIELD = { size: 12, champs: 5, byes: 4 };
+  // Which semifinal bowl hosts each half of the bracket ("a": the 1, 8/9, 4 and 5/12 seeds; "b": 2,
+  // 7/10, 3 and 6/11). The CFP sets it with the bracket each December and ESPN doesn't carry it, so
+  // add each season by hand: 2026 from the CFP's bracket (Rose and Peach winners in the Orange Bowl).
+  // The page's bracket and the calendar feeds both read it.
+  const SEMI_BOWLS = { 2026: { a: "Orange Bowl", b: "Sugar Bowl" } };
   const FIELD_DRAWS = 48; // committee-noise draws per combination of results
   const FIELD_SD = 1.5; // the committee's own judgment, in ranking spots (as LINE_SD)
 
@@ -1208,7 +1213,7 @@
     return ((t && rivalsJson[t.abbr]) || []).map((a) => ix.byAbbr.get(a)).filter(Boolean);
   }
 
-  const api = { SIGNALS, DEFAULT_WEIGHTS, STAR_STEPS, lines, toStars, index, pHome, liveP, name, scoreGame, scoreWeek, headline, liveInterest, defaultRivals, pct, aftermath, NAT_STEPS, scoreNational, scoreNationalWeek, inFilter, postInFilter, bowlRecords, about, FIELD, bracket, bracketImpact, bracketReason, fanBracket, titleGames };
+  const api = { SEMI_BOWLS, SIGNALS, DEFAULT_WEIGHTS, STAR_STEPS, lines, toStars, index, pHome, liveP, name, scoreGame, scoreWeek, headline, liveInterest, defaultRivals, pct, aftermath, NAT_STEPS, scoreNational, scoreNationalWeek, inFilter, postInFilter, bowlRecords, about, FIELD, bracket, bracketImpact, bracketReason, fanBracket, titleGames };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.FanScore = api;
 })(typeof self !== "undefined" ? self : this);

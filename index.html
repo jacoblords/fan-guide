@@ -45,16 +45,15 @@
   .bar { max-width: 720px; margin: 0 auto; padding: 8px 16px; display: flex; align-items: center; gap: 10px; }
   .brand { font-family: var(--display); font-weight: 700; font-size: 21px; text-transform: uppercase; letter-spacing: 0.02em; white-space: nowrap; }
   .picker { position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 6px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); min-width: 0; }
-  .picker { cursor: pointer; font: inherit; color: inherit; }
+  .picker { cursor: pointer; font: inherit; color: inherit; max-width: 100%; }
   .picker-wrap { position: relative; min-width: 0; }
   .pop { position: absolute; top: calc(100% + 6px); left: 0; z-index: 20; width: 320px; background: var(--card); border: 1px solid var(--line);
     border-radius: 12px; box-shadow: 0 10px 30px rgb(0 0 0 / 0.15); padding: 8px; display: grid; gap: 6px; }
   .pop[hidden], .whybody[hidden] { display: none; }
   /* Add to calendar: the feeds for what's on screen, from cal/index.json (tools/calendar.js). */
-  .cal-wrap { position: relative; margin-left: auto; flex: none; }
+  .cal-wrap { position: relative; flex: none; }
   .cal-wrap[hidden] { display: none; }
-  .cal-wrap:not([hidden]) + .icon-btn { margin-left: 0; }
-  .cal-wrap .icon-btn { margin-left: 0; display: grid; place-items: center; color: var(--ink); }
+  .cal-wrap .icon-btn { display: grid; place-items: center; color: var(--ink); }
   .cal-wrap .icon-btn svg { width: 17px; height: 17px; }
   .cal-pop { left: auto; right: 0; width: 340px; gap: 0; padding: 6px 12px 10px; }
   .cal-pop .cal-h { font-family: var(--display); font-weight: 600; font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 6px 0 2px; }
@@ -65,6 +64,17 @@
   .cal-acts a, .cal-acts button { font: 600 12.5px var(--body); color: var(--ink); text-decoration: none; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); cursor: pointer; white-space: nowrap; }
   .cal-acts a:hover, .cal-acts button:hover { border-color: var(--muted); }
   .cal-note { font-size: 12px; color: var(--muted); margin: 8px 0 0; }
+  /* Subscribe: the calendar chip beside a page's filter, for the games it shows. */
+  .flrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 2px 0 12px; }
+  #hero > .flrow > .seg.fl { margin: 0; }
+  .calchip-wrap { position: relative; display: inline-flex; flex: none; }
+  .calchip { display: inline-flex; align-items: center; gap: 6px; font: 600 12.5px var(--body); letter-spacing: 0; text-transform: none; color: var(--muted);
+    background: none; border: 1px dashed var(--line); border-radius: 999px; padding: 5px 11px; cursor: pointer; white-space: nowrap; }
+  .calchip:hover, .calchip[aria-expanded="true"] { color: var(--ink); border-color: var(--muted); border-style: solid; }
+  .calchip svg { width: 14px; height: 14px; flex: none; }
+  h2 .calchip-wrap { margin-left: 8px; }
+  .calchip-wrap .chip-pop { left: 0; right: auto; text-align: left; font: 15px/1.45 var(--body); letter-spacing: 0; text-transform: none; color: var(--ink); }
+  h2 .calchip-wrap .chip-pop { left: auto; right: 0; }
   .pop input { width: 100%; font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; }
   .pop input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
   #pickList { max-height: min(60vh, 440px); overflow: auto; }
@@ -802,11 +812,12 @@
   .seg.phase button { font: 600 14px var(--display); text-transform: uppercase; letter-spacing: 0.06em; padding: 5px 13px; }
   .seg.phase[hidden] { display: none; }
   .seg .short { display: none; }
-  .picker-wrap { margin-left: auto; }
+  /* Calendar, team picker and settings, grouped at the header's right edge. */
+  .tools { margin-left: auto; display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .tools .icon-btn { margin-left: 0; }
   /* The picker sits at the header's right edge, so its list opens leftward: anchored on the left it
      ran past the window, and the sideways scrollbar that made jumped the page. */
   .picker-wrap .pop { left: auto; right: 0; }
-  .picker-wrap + .icon-btn { margin-left: 0; }
   .picker .globe { width: 20px; height: 20px; display: grid; place-items: center; font-size: 15px; }
   .opt .globe { width: 22px; height: 22px; display: grid; place-items: center; font-size: 17px; }
   .opt.all { border-bottom: 1px solid var(--line); border-radius: 8px 8px 0 0; margin-bottom: 2px; }
@@ -818,6 +829,14 @@
     .sib.tp { display: none; } /* no room beside the national link; the footer links Title Paths */
     .rowg .whybody:not(.card *) { padding-left: 0; }
     .pop, .picker-wrap .pop { position: fixed; left: 8px; right: 8px; top: 56px; width: auto; }
+    .calchip-wrap .pop.chip-pop, h2 .calchip-wrap .pop.chip-pop { position: absolute; top: calc(100% + 6px); width: min(340px, calc(100vw - 32px)); }
+    /* With the season switch showing, five things share a phone's header: the site's flag gives way,
+       the switch tightens, and the picker keeps just its logo. */
+    .bar:has(#phaseSeg:not([hidden])) .brand { display: none; }
+    .bar:has(#phaseSeg:not([hidden])) .seg.phase { margin-left: 0; }
+    .bar:has(#phaseSeg:not([hidden])) .seg.phase button { padding: 5px 8px; }
+    .bar:has(#phaseSeg:not([hidden])) .picker .nm, .bar:has(#phaseSeg:not([hidden])) .picker .muted { display: none; }
+    .bar:has(#phaseSeg:not([hidden])) .picker-wrap { flex: none; }
     .brand span { display: none; }
     .stake { font-size: 17px; }
     .cfb-rec { display: none; }
@@ -834,23 +853,25 @@
       <button data-phase="bowls" aria-pressed="false" hidden>Bowls</button>
       <button data-phase="playoffs" aria-pressed="false">Playoffs</button>
     </span>
-    <div class="picker-wrap">
-      <button class="picker" id="pickBtn" aria-haspopup="listbox" aria-expanded="false" title="Whose view: everyone, or one team's (/)">
-        <span id="pickLogo"></span><span class="nm" id="pickName">Everyone</span><span class="muted">▾</span>
-      </button>
-      <div class="pop" id="pickPop" hidden>
-        <input id="pickQ" type="search" placeholder="Everyone, or search teams and conferences" autocomplete="off" spellcheck="false"
-          role="combobox" aria-expanded="true" aria-controls="pickList" aria-autocomplete="list" aria-label="Search teams">
-        <div id="pickList" role="listbox" aria-label="Teams"></div>
+    <div class="tools">
+      <div class="cal-wrap" id="calWrap" hidden>
+        <button class="icon-btn" id="calBtn" aria-haspopup="true" aria-expanded="false" aria-controls="calPop" aria-label="Add to your calendar" title="Add to your calendar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg>
+        </button>
+        <div class="pop cal-pop" id="calPop" role="dialog" aria-label="Add to your calendar" hidden></div>
       </div>
+      <div class="picker-wrap">
+        <button class="picker" id="pickBtn" aria-haspopup="listbox" aria-expanded="false" title="Whose view: everyone, or one team's (/)">
+          <span id="pickLogo"></span><span class="nm" id="pickName">Everyone</span><span class="muted">▾</span>
+        </button>
+        <div class="pop" id="pickPop" hidden>
+          <input id="pickQ" type="search" placeholder="Everyone, or search teams and conferences" autocomplete="off" spellcheck="false"
+            role="combobox" aria-expanded="true" aria-controls="pickList" aria-autocomplete="list" aria-label="Search teams">
+          <div id="pickList" role="listbox" aria-label="Teams"></div>
+        </div>
+      </div>
+      <button class="icon-btn" id="gear" aria-label="Rivals and settings" title="Rivals and settings">⚙</button>
     </div>
-    <div class="cal-wrap" id="calWrap" hidden>
-      <button class="icon-btn" id="calBtn" aria-haspopup="true" aria-expanded="false" aria-controls="calPop" aria-label="Add to your calendar" title="Add to your calendar">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg>
-      </button>
-      <div class="pop cal-pop" id="calPop" role="dialog" aria-label="Add to your calendar" hidden></div>
-    </div>
-    <button class="icon-btn" id="gear" aria-label="Rivals and settings" title="Rivals and settings">⚙</button>
   </div>
 </header>
 <main>
@@ -1404,7 +1425,7 @@ function renderAround() {
   else pull = rows.length ? "Nothing big left this week." : "No games here this week.";
   const tally = [live.length ? `${live.length} on now` : "", upsets.length ? `${upsets.length} big upset${upsets.length > 1 ? "s" : ""} so far, the biggest ${esc(nm(upsets[0].upset.winner))} as a ${FanScore.pct(upsets[0].upset.pre)} underdog` : ""].filter(Boolean).join(" · ");
   $("#hero").innerHTML = `<div class="weeknav" role="group" aria-label="Week"><span class="wk-l">Week</span>${chips}<span class="wk-d">${range ? "from " + esc(range) : ""}</span></div>
-    ${filters}
+    <div class="flrow">${filters}${calChip("around", state.filter || "all")}</div>
     <div class="top"><div><p class="stake">${esc(filterName(state.filter))}: the games that shape the season</p><p class="pull">${pull}</p></div></div>
     <p class="talk">Ranked by what each game can change (the title races and the playoff lines), weighted toward close games and surprises. Tap a team to see the games that matter to them.</p>
     ${tally ? `<span class="tally">${tally}</span>` : ""}`;
@@ -1969,10 +1990,8 @@ const poWhen = (g, long) => {
 };
 
 /** The bracket: every matchup, its teams (or who could fill each side) and ESPN's game once it has one. */
-// Which semifinal bowl hosts each half of the bracket ("a": the 1, 8/9, 4 and 5/12 seeds; "b": 2, 7/10,
-// 3 and 6/11). The CFP sets it with the bracket each December and ESPN doesn't carry it, so add each
-// season by hand: 2026 from the CFP's bracket (Rose and Peach winners in the Orange Bowl).
-const SEMI_BOWLS = { 2026: { a: "Orange Bowl", b: "Sugar Bowl" } };
+// Which semifinal bowl hosts each half: score.js's SEMI_BOWLS, added each December.
+const SEMI_BOWLS = FanScore.SEMI_BOWLS;
 function playoffBracket() {
   const bySeed = new Map(), proj = new Set();
   for (const s of seedsNow()) if (!bySeed.has(s.seed)) bySeed.set(s.seed, s.id);
@@ -2232,7 +2251,7 @@ function renderPlayoff() {
     <div class="row"><h1>The Playoff</h1></div>${playoffStatus(B)}${yours}</div>`;
   // Only a real champion gets the banner: a projected one is already in the filled-in bracket.
   const champ = B.champ && !B.champ.picked ? `<div class="po-champ">${poLogo(B.champ.id)}<span><span class="s">National champion</span><b>${esc(poName(B.champ.id))}</b></span></div>` : "";
-  $("#live").innerHTML = `<h2>The bracket ${segHTML(me)}</h2>${champ}${poRun(B, me)}<div class="pbk-wrap"><div class="pbk-h" aria-hidden="true">${["First round", "Quarterfinals", "Semifinals", "Championship"].map((x) => `<span class="lin">${x}</span>`).join("")}${["First round", "Quarterfinals", "Semifinals & title", "Quarterfinals", "First round"].map((x, i) => `<span class="mir${i === 2 ? " c" : ""}">${x}</span>`).join("")}</div><div class="pbk">${cells}</div></div>${poNote(me)}`;
+  $("#live").innerHTML = `<h2>The bracket ${segHTML(me)}${calChip("playoff")}</h2>${champ}${poRun(B, me)}<div class="pbk-wrap"><div class="pbk-h" aria-hidden="true">${["First round", "Quarterfinals", "Semifinals", "Championship"].map((x) => `<span class="lin">${x}</span>`).join("")}${["First round", "Quarterfinals", "Semifinals & title", "Quarterfinals", "First round"].map((x, i) => `<span class="mir${i === 2 ? " c" : ""}">${x}</span>`).join("")}</div><div class="pbk">${cells}</div></div>${poNote(me)}`;
   $("#groups").innerHTML = "";
   $("#final").innerHTML = "";
   PO = B;
@@ -2499,7 +2518,7 @@ function renderBowls() {
     : f === "top25" ? `${shown.length} bowls with a ranked team.`
     : `${shown.length} ${esc(confName(f))} bowl${shown.length === 1 ? "" : "s"}.${recs[f] && recs[f].w + recs[f].l ? ` In the postseason, playoff included: <b>${recText(recs[f])}</b>${recs[f].left ? `, ${recs[f].left} to play` : ""}.` : ""}`;
   $("#hero").innerHTML = `<div class="twh"><span class="eyebrow">${esc(DATA.season)} season · Bowl season</span>
-    <div class="row"><h1>The Bowls</h1>${filters}</div><p class="lede">${lede}</p>${bowlYours(me, all)}</div>`;
+    <div class="row"><h1>The Bowls</h1>${filters}${calChip("bowls", f)}</div><p class="lede">${lede}</p>${bowlYours(me, all)}</div>`;
   // Live now, then the bowls that finished today (or last night, until noon), then the days still
   // to come, soonest first, then the older results, latest first. Days in local time.
   const dayKey = (d) => d.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
@@ -3049,44 +3068,108 @@ $("#gear").addEventListener("click", () => $("#tune").showModal());
 // Add to calendar: the header button offers the feeds for what's on screen (a team's schedule and
 // the games that matter to it, a league, the Top 25, the playoff, the bowls). The deploy writes
 // them and lists them in cal/index.json; without that list (an older deploy, a local copy) the
-// button stays hidden.
-let CAL = null; // Set of feed paths, once cal/index.json is read
+// button stays hidden. A feed with no games left to play isn't offered (the watch feeds between
+// seasons, a league's regular season once it's over).
+let CAL = null; // Set of feed paths with games to come, once cal/index.json is read
 fetch("cal/index.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).then((list) => {
-  CAL = Array.isArray(list) ? new Set(list.map((f) => f.path)) : null;
-  if (IX) calSync();
+  CAL = Array.isArray(list) ? new Set(list.filter((f) => f.upcoming !== 0).map((f) => f.path)) : null;
+  if (IX) redraw(); // the chips beside the filters, too
 }).catch(() => {});
 const confFull = (c) => (c === "18" ? "FBS Independents" : confName(c));
-/** The feeds for the page on screen: [{ path, name, desc }], the ones the deploy wrote. */
-function calFeeds() {
-  const out = [];
-  const add = (path, name, desc) => { if (CAL && CAL.has(path)) out.push({ path, name, desc }); };
-  const v = state.view;
-  const team = v === "around" ? null : state.team && IX.teams.has(state.team) ? state.team : null;
-  if (team) {
-    const a = T(team).abbr, n = nm(team);
-    if (v === "team") add(`team/${a}-watch.ics`, `Games that matter to ${n}`, `${n}'s games and the ones to root in, each with who to root for and why. From this week on.`);
-    add(`team/${a}.ics`, `${n}'s schedule`, "Every game, the bowl or playoff included.");
+/** A feed by its path, named for the menu: { path, name, desc }; null when the deploy wrote none
+ * with games to come. */
+function feedOf(path) {
+  if (!CAL || !CAL.has(path)) return null;
+  let m;
+  if ((m = path.match(/^team\/(.+?)(-watch)?\.ics$/))) {
+    const id = IX.byAbbr.get(m[1]), n = id ? nm(id) : m[1];
+    return m[2] ? { path, name: `Games that matter to ${n}`, desc: `${n}'s games and the ones to root in, with who to root for and why; in the postseason, the playoff games that decide who ${n} meets.` }
+      : { path, name: `${n}'s schedule`, desc: "Every game, the bowl or playoff included." };
   }
-  if (v === "playoff") add("playoff.ics", "The playoff", "All eleven games; teams fill in as they're set.");
-  if (v === "bowls") {
-    const f = state.bowlFilter || "all";
-    if (f === "top25") add("top25-bowls.ics", "Top 25 bowls", "Bowl and playoff games with a ranked team.");
-    else if (f !== "all") add(`conf/${confSlug(f)}-bowls.ics`, `${confFull(f)} bowls`, `${confFull(f)} teams' bowl and playoff games.`);
-    add("bowls.ics", "Every bowl", "The whole postseason, the playoff included.");
+  const conf = (slug) => Object.keys(DATA.confs).find((c) => confSlug(c) === slug);
+  if ((m = path.match(/^conf\/(.+?)(-bowls)?\.ics$/))) {
+    const c = conf(m[1]), n = c ? confFull(c) : m[1];
+    return m[2] ? { path, name: `${n} bowls`, short: `${n} bowls`, desc: `${n} teams' bowl and playoff games.` }
+      : { path, name: `${n} football`, short: n, desc: `Every game with a ${n} team, the title game included.` };
   }
-  if (v === "around") {
-    const f = state.filter || "all";
-    if (f !== "all" && f !== "top25") add(`conf/${confSlug(f)}.ics`, `${confFull(f)} football`, `Every game with a ${confFull(f)} team, the title game included.`);
-    add("must-watch.ics", "Must-watch", "The games that matter most nationally, this week and next.");
-    add("top25.ics", "Top 25", "Every game with a ranked team, from this week on.");
-  }
-  if (v === "team" && team) {
-    const c = T(team).conf;
-    if (c) add(`conf/${confSlug(c)}.ics`, `${confFull(c)} football`, `Every game with a ${confFull(c)} team, the title game included.`);
-  }
-  return out;
+  const fixed = {
+    "must-watch.ics": ["Must-watch", "Must-watch", "The games that matter most nationally, this week and next."],
+    "top25.ics": ["Top 25", "Top 25", "Every game with a ranked team, from this week on."],
+    "top25-bowls.ics": ["Top 25 bowls", "Top 25 bowls", "Bowl and playoff games with a ranked team."],
+    "playoff.ics": ["The playoff", "Playoff", "All eleven games; teams fill in as they're set."],
+    "bowls.ics": ["Every bowl", "Bowls", "The whole postseason, the playoff included."],
+  }[path];
+  return fixed ? { path, name: fixed[0], short: fixed[1], desc: fixed[2] } : null;
 }
+/** The header's menu follows who, never which games: the team picked (its games that matter, its
+ * schedule, its league's season and bowls), else the national feeds. The filters have their own
+ * Subscribe chip (calChip). */
+function calFeeds() {
+  const team = state.view === "around" ? null : state.team && IX.teams.has(state.team) ? state.team : null;
+  let paths;
+  if (team) {
+    const a = T(team).abbr, c = T(team).conf;
+    paths = [`team/${a}-watch.ics`, `team/${a}.ics`, ...(c ? [`conf/${confSlug(c)}.ics`, `conf/${confSlug(c)}-bowls.ics`] : [])];
+  } else paths = ["must-watch.ics", "top25.ics", "playoff.ics", "bowls.ics"];
+  return paths.map(feedOf).filter(Boolean);
+}
+/** The feed for a page's filter: Around the country's (all: Must-watch), the Bowls page's, the playoff's. */
+function filterFeedPath(kind, f) {
+  if (kind === "playoff") return "playoff.ics";
+  if (kind === "bowls") return f === "all" ? "bowls.ics" : f === "top25" ? "top25-bowls.ics" : `conf/${confSlug(f)}-bowls.ics`;
+  return f === "all" ? "must-watch.ics" : f === "top25" ? "top25.ics" : `conf/${confSlug(f)}.ics`;
+}
+// The Subscribe chip beside a filter: its feed, named for what the filter shows, opening the same
+// three ways to subscribe. Which one is open survives the page's redraws.
+let CHIP_OPEN = null;
+const CAL_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg>`;
+function calChip(kind, f) {
+  const feed = feedOf(filterFeedPath(kind, f));
+  if (!feed) return "";
+  const open = CHIP_OPEN === feed.path;
+  return `<span class="calchip-wrap"><button type="button" class="calchip" data-calchip="${esc(feed.path)}" aria-expanded="${open}" title="Add ${esc(feed.name)} to your calendar">${CAL_ICON}<span>Subscribe: ${esc(feed.short || feed.name)}</span></button>`
+    + `<div class="pop cal-pop chip-pop" role="dialog" aria-label="Add ${esc(feed.name)} to your calendar"${open ? "" : " hidden"}>${open ? calHTML([feed]) : ""}</div></span>`;
+}
+function closeChip() {
+  if (!CHIP_OPEN) return;
+  CHIP_OPEN = null;
+  for (const b of document.querySelectorAll(".calchip[aria-expanded=true]")) {
+    b.setAttribute("aria-expanded", "false");
+    b.nextElementSibling.hidden = true;
+  }
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-calchip]");
+  if (!b) { if (!e.target.closest(".calchip-wrap")) closeChip(); return; }
+  const was = CHIP_OPEN === b.dataset.calchip;
+  closeChip(); closeCal(false); closePicker(false);
+  if (was) return;
+  const feed = feedOf(b.dataset.calchip);
+  if (!feed) return;
+  CHIP_OPEN = feed.path;
+  b.setAttribute("aria-expanded", "true");
+  const pop = b.nextElementSibling;
+  pop.innerHTML = calHTML([feed]);
+  pop.hidden = false;
+  placeChipPop();
+});
+/** Keeps an open chip's menu on screen: it hangs from its chip, shifted in from either edge. */
+function placeChipPop() {
+  const pop = document.querySelector(".chip-pop:not([hidden])");
+  if (!pop) return;
+  pop.style.transform = "";
+  const r = pop.getBoundingClientRect(), W = document.documentElement.clientWidth;
+  const dx = r.left < 8 ? 8 - r.left : r.right > W - 8 ? W - 8 - r.right : 0;
+  if (dx) pop.style.transform = `translateX(${Math.round(dx)}px)`;
+}
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape" || !CHIP_OPEN) return;
+  const b = document.querySelector(`.calchip[data-calchip="${CSS.escape(CHIP_OPEN)}"]`);
+  closeChip();
+  if (b) b.focus();
+});
 function calSync() {
+  requestAnimationFrame(placeChipPop); // after this render draws an open chip again
   const feeds = CAL && IX ? calFeeds() : [];
   $("#calWrap").hidden = !feeds.length;
   if (!feeds.length) return closeCal(false);
@@ -3105,6 +3188,7 @@ function calHTML(feeds) {
 }
 function openCal() {
   closePicker(false);
+  closeChip();
   $("#calPop").innerHTML = calHTML(calFeeds());
   $("#calPop").hidden = false;
   $("#calBtn").setAttribute("aria-expanded", "true");
@@ -3119,8 +3203,8 @@ function closeCal(focusButton) {
   if (focusButton || inside) $("#calBtn").focus();
 }
 $("#calBtn").addEventListener("click", () => ($("#calPop").hidden ? openCal() : closeCal(false)));
-$("#calPop").addEventListener("click", (e) => {
-  const b = e.target.closest("[data-copy]");
+document.addEventListener("click", (e) => {
+  const b = e.target.closest(".cal-pop [data-copy]");
   if (!b) return;
   const done = (t) => { b.textContent = t; setTimeout(() => (b.textContent = "Copy link"), 1600); };
   navigator.clipboard ? navigator.clipboard.writeText(b.dataset.copy).then(() => done("Copied"), () => done("Couldn't copy")) : done("Couldn't copy");

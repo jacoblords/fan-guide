@@ -156,3 +156,59 @@ test("ESPN's values can't escape a file or a property: odd abbreviations and ids
   assert.ok(!list.some((f) => f.text.includes("X-EVIL")));
   assert.strictEqual(Cal.esc("a\rb"), "a\\nb");
 });
+
+// A whole 12-team bracket before the first round: Utah the 2 seed, BYU (a Utah rival) the 8.
+const ID = (a) => DATA.teams.find((t) => t.abbr === a).id;
+const SEEDED = ["UGA", "UTAH", "ND", "WAKE", "TEX", "TENN", "MIA", "BYU", "IU", "TTU", "IOWA", "OSU"];
+function bracketData({ utahLost = false } = {}) {
+  const s = (n) => ID(SEEDED[n - 1]);
+  const g = (id, round, bowl, date, home, away, extra = {}) => ({ id, round, bowl, date, timeValid: true, home: side(home), away: side(away), done: false, tv: "", spread: "", ...extra });
+  const games = [
+    g("910001", 1, "", "2026-12-19T01:00Z", s(8), s(9)), g("910002", 1, "", "2026-12-19T20:00Z", s(5), s(12)),
+    g("910003", 1, "", "2026-12-20T01:00Z", s(6), s(11)), g("910004", 1, "", "2026-12-20T17:00Z", s(7), s(10)),
+    g("910011", 2, "Peach Bowl", "2027-01-01T01:00Z", s(1), null), g("910014", 2, "Rose Bowl", "2027-01-01T21:00Z", s(4), null),
+    g("910013", 2, "Cotton Bowl", "2027-01-01T17:00Z", s(3), null),
+    utahLost ? g("910012", 2, "Fiesta Bowl", "2026-12-31T23:30Z", s(2), s(7), { done: true, home: side(s(2), 10, false), away: side(s(7), 20, true) })
+      : g("910012", 2, "Fiesta Bowl", "2026-12-31T23:30Z", s(2), null),
+    g("910021", 3, "Orange Bowl", "2027-01-09T00:30Z", null, null), g("910022", 3, "Sugar Bowl", "2027-01-10T00:30Z", null, null),
+    g("910031", 4, "National Championship", "2027-01-20T00:30Z", null, null),
+  ];
+  const bowls = [{ id: "910101", name: "Texas Bowl", date: "2026-12-28T02:00Z", timeValid: true, home: side(ID("KU")), away: side(ID("ALA")), done: false, tv: "ESPN", spread: "" }];
+  return { ...DATA, playoff: { seeds: SEEDED.map((a, i) => ({ seed: i + 1, id: ID(a) })), games, bowls } };
+}
+const watchOf = (data, abbr) => {
+  const f = Cal.feeds(data, RIVALS, { now: NOW }).find((x) => x.path === `team/${abbr}-watch.ics`);
+  return new Map(events(f.text).map(props).filter((e) => /^91/.test(e.UID)).map((e) => [e.UID.split("-")[0], e.DESCRIPTION.split("\\n").filter((l) => !/^(TV|Line):|^https:/.test(l))]));
+};
+
+test("games that matter, postseason: the team's road, the games that decide who it meets, rivals and league", () => {
+  const w = watchOf(bracketData(), "UTAH");
+  assert.deepStrictEqual(w.get("910012"), ["Utah's game"]);
+  assert.deepStrictEqual(w.get("910004"), ["Its winner plays Utah in the Fiesta Bowl quarterfinal", "Root for Texas Tech: Big 12 pride"]); // 7 vs 10
+  assert.deepStrictEqual(w.get("910022"), ["Utah's game if it wins the Fiesta Bowl quarterfinal"]);
+  assert.deepStrictEqual(w.get("910013"), ["Its winner plays Utah in the Sugar Bowl semifinal if Utah gets there"]); // the 3 seed
+  assert.deepStrictEqual(w.get("910003"), ["Helps decide Utah's opponent in the Sugar Bowl semifinal"]); // 6 vs 11
+  assert.deepStrictEqual(w.get("910021"), ["Its winner plays Utah in the title game if Utah gets there"]);
+  assert.deepStrictEqual(w.get("910031"), ["Utah's game if it wins the Sugar Bowl semifinal"]);
+  // BYU's game: the other half of the bracket, and a rival.
+  assert.deepStrictEqual(w.get("910001"), ["Helps decide Utah's opponent in the title game", "Root for Indiana: BYU is a rival"]);
+  assert.deepStrictEqual(w.get("910101"), ["Root for Kansas: Big 12 pride"]);
+});
+
+test("games that matter, postseason: a team out of the playoff keeps its league and rivals, and no bracket", () => {
+  const w = watchOf(bracketData({ utahLost: true }), "UTAH");
+  assert.ok(!w.has("910012"), "a played game isn't listed");
+  assert.ok(!w.has("910022") && !w.has("910013") && !w.has("910031"));
+  assert.deepStrictEqual(w.get("910001"), ["Root for Indiana: BYU is a rival"]);
+  assert.deepStrictEqual(w.get("910101"), ["Root for Kansas: Big 12 pride"]);
+});
+
+test("the index counts each feed's games and the ones still to play", () => {
+  const list = Cal.feeds(bracketData({ utahLost: true }), RIVALS, { now: NOW });
+  const f = (p) => list.find((x) => x.path === p);
+  assert.strictEqual(f("playoff.ics").events, 11);
+  assert.strictEqual(f("playoff.ics").upcoming, 10);
+  const mine = DATA.games.filter((g) => !g.canceled && (g.home === utah.id || g.away === utah.id));
+  assert.strictEqual(f("team/UTAH.ics").events, mine.length + 1);
+  assert.strictEqual(f("team/UTAH.ics").upcoming, mine.filter((g) => !(g.done && g.winner)).length);
+});
