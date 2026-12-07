@@ -50,6 +50,21 @@
   .pop { position: absolute; top: calc(100% + 6px); left: 0; z-index: 20; width: 320px; background: var(--card); border: 1px solid var(--line);
     border-radius: 12px; box-shadow: 0 10px 30px rgb(0 0 0 / 0.15); padding: 8px; display: grid; gap: 6px; }
   .pop[hidden], .whybody[hidden] { display: none; }
+  /* Add to calendar: the feeds for what's on screen, from cal/index.json (tools/calendar.js). */
+  .cal-wrap { position: relative; margin-left: auto; flex: none; }
+  .cal-wrap[hidden] { display: none; }
+  .cal-wrap:not([hidden]) + .icon-btn { margin-left: 0; }
+  .cal-wrap .icon-btn { margin-left: 0; display: grid; place-items: center; color: var(--ink); }
+  .cal-wrap .icon-btn svg { width: 17px; height: 17px; }
+  .cal-pop { left: auto; right: 0; width: 340px; gap: 0; padding: 6px 12px 10px; }
+  .cal-pop .cal-h { font-family: var(--display); font-weight: 600; font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 6px 0 2px; }
+  .cal-f { padding: 9px 0; border-bottom: 1px solid var(--line); display: grid; gap: 2px; }
+  .cal-f b { font-weight: 650; }
+  .cal-f .d { font-size: 13px; color: var(--muted); }
+  .cal-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .cal-acts a, .cal-acts button { font: 600 12.5px var(--body); color: var(--ink); text-decoration: none; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); cursor: pointer; white-space: nowrap; }
+  .cal-acts a:hover, .cal-acts button:hover { border-color: var(--muted); }
+  .cal-note { font-size: 12px; color: var(--muted); margin: 8px 0 0; }
   .pop input { width: 100%; font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; }
   .pop input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
   #pickList { max-height: min(60vh, 440px); overflow: auto; }
@@ -829,6 +844,12 @@
         <div id="pickList" role="listbox" aria-label="Teams"></div>
       </div>
     </div>
+    <div class="cal-wrap" id="calWrap" hidden>
+      <button class="icon-btn" id="calBtn" aria-haspopup="true" aria-expanded="false" aria-controls="calPop" aria-label="Add to your calendar" title="Add to your calendar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg>
+      </button>
+      <div class="pop cal-pop" id="calPop" role="dialog" aria-label="Add to your calendar" hidden></div>
+    </div>
     <button class="icon-btn" id="gear" aria-label="Rivals and settings" title="Rivals and settings">⚙</button>
   </div>
 </header>
@@ -1133,6 +1154,7 @@ function render() {
   $("#phaseSeg").querySelector('[data-phase="bowls"]').hidden = !anyBowls;
   for (const b of $("#phaseSeg").querySelectorAll("button")) b.setAttribute("aria-pressed", b.dataset.phase === (state.phase || "season"));
   $("#gear").hidden = !state.team;
+  calSync();
   if (state.view === "playoff") { document.title = "The Playoff · Gameday Stakes"; return renderPlayoff(); }
   if (state.view === "bowls") { document.title = "The Bowls · Gameday Stakes"; return renderBowls(); }
   document.title = titles ? "Title Weekend · Gameday Stakes" : state.view === "around" ? "Around the country · Gameday Stakes" : "Gameday Stakes";
@@ -2704,6 +2726,7 @@ function setActive(i) {
 }
 
 function openPicker() {
+  closeCal(false);
   $("#pickPop").hidden = false;
   $("#pickBtn").setAttribute("aria-expanded", "true");
   $("#pickQ").value = "";
@@ -3022,6 +3045,88 @@ document.addEventListener("click", (e) => {
   if (body) body.hidden = !open;
 });
 $("#gear").addEventListener("click", () => $("#tune").showModal());
+
+// Add to calendar: the header button offers the feeds for what's on screen (a team's schedule and
+// the games that matter to it, a league, the Top 25, the playoff, the bowls). The deploy writes
+// them and lists them in cal/index.json; without that list (an older deploy, a local copy) the
+// button stays hidden.
+let CAL = null; // Set of feed paths, once cal/index.json is read
+fetch("cal/index.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).then((list) => {
+  CAL = Array.isArray(list) ? new Set(list.map((f) => f.path)) : null;
+  if (IX) calSync();
+}).catch(() => {});
+const confFull = (c) => (c === "18" ? "FBS Independents" : confName(c));
+/** The feeds for the page on screen: [{ path, name, desc }], the ones the deploy wrote. */
+function calFeeds() {
+  const out = [];
+  const add = (path, name, desc) => { if (CAL && CAL.has(path)) out.push({ path, name, desc }); };
+  const v = state.view;
+  const team = v === "around" ? null : state.team && IX.teams.has(state.team) ? state.team : null;
+  if (team) {
+    const a = T(team).abbr, n = nm(team);
+    if (v === "team") add(`team/${a}-watch.ics`, `Games that matter to ${n}`, `${n}'s games and the ones to root in, each with who to root for and why. From this week on.`);
+    add(`team/${a}.ics`, `${n}'s schedule`, "Every game, the bowl or playoff included.");
+  }
+  if (v === "playoff") add("playoff.ics", "The playoff", "All eleven games; teams fill in as they're set.");
+  if (v === "bowls") {
+    const f = state.bowlFilter || "all";
+    if (f === "top25") add("top25-bowls.ics", "Top 25 bowls", "Bowl and playoff games with a ranked team.");
+    else if (f !== "all") add(`conf/${confSlug(f)}-bowls.ics`, `${confFull(f)} bowls`, `${confFull(f)} teams' bowl and playoff games.`);
+    add("bowls.ics", "Every bowl", "The whole postseason, the playoff included.");
+  }
+  if (v === "around") {
+    const f = state.filter || "all";
+    if (f !== "all" && f !== "top25") add(`conf/${confSlug(f)}.ics`, `${confFull(f)} football`, `Every game with a ${confFull(f)} team, the title game included.`);
+    add("must-watch.ics", "Must-watch", "The games that matter most nationally, this week and next.");
+    add("top25.ics", "Top 25", "Every game with a ranked team, from this week on.");
+  }
+  if (v === "team" && team) {
+    const c = T(team).conf;
+    if (c) add(`conf/${confSlug(c)}.ics`, `${confFull(c)} football`, `Every game with a ${confFull(c)} team, the title game included.`);
+  }
+  return out;
+}
+function calSync() {
+  const feeds = CAL && IX ? calFeeds() : [];
+  $("#calWrap").hidden = !feeds.length;
+  if (!feeds.length) return closeCal(false);
+  if (!$("#calPop").hidden) $("#calPop").innerHTML = calHTML(feeds);
+}
+function calHTML(feeds) {
+  const row = (f) => {
+    const url = new URL("cal/" + f.path, location.href);
+    const webcal = "webcal://" + url.host + url.pathname;
+    const google = "https://calendar.google.com/calendar/render?cid=" + encodeURIComponent(webcal);
+    return `<div class="cal-f"><b>${esc(f.name)}</b><span class="d">${esc(f.desc)}</span><div class="cal-acts">
+      <a href="${esc(webcal)}">Apple · Outlook</a><a href="${esc(google)}" target="_blank" rel="noopener">Google</a><button type="button" data-copy="${esc(url.href)}">Copy link</button></div></div>`;
+  };
+  return `<p class="cal-h">Add to your calendar</p>${feeds.map(row).join("")}
+    <p class="cal-note">Subscribed calendars update themselves: Apple's within hours, Google's within a day. Set a reminder on the calendar to hear before kickoff.</p>`;
+}
+function openCal() {
+  closePicker(false);
+  $("#calPop").innerHTML = calHTML(calFeeds());
+  $("#calPop").hidden = false;
+  $("#calBtn").setAttribute("aria-expanded", "true");
+  const first = $("#calPop").querySelector("a, button");
+  if (first) first.focus();
+}
+function closeCal(focusButton) {
+  if ($("#calPop").hidden) return;
+  const inside = $("#calPop").contains(document.activeElement);
+  $("#calPop").hidden = true;
+  $("#calBtn").setAttribute("aria-expanded", "false");
+  if (focusButton || inside) $("#calBtn").focus();
+}
+$("#calBtn").addEventListener("click", () => ($("#calPop").hidden ? openCal() : closeCal(false)));
+$("#calPop").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-copy]");
+  if (!b) return;
+  const done = (t) => { b.textContent = t; setTimeout(() => (b.textContent = "Copy link"), 1600); };
+  navigator.clipboard ? navigator.clipboard.writeText(b.dataset.copy).then(() => done("Copied"), () => done("Couldn't copy")) : done("Couldn't copy");
+});
+document.addEventListener("click", (e) => { if (!e.target.closest(".cal-wrap")) closeCal(false); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#calPop").hidden) closeCal(true); });
 $("#rivals").addEventListener("click", (e) => {
   const id = e.target.dataset.rm; if (!id) return;
   store.set("rivals." + state.team, rivalsFor(state.team).filter((x) => x !== id)); renderTune(); render();

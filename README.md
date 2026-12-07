@@ -248,7 +248,12 @@ a query string, so each feed is a file of its own under `cal/`:
 | Must-watch | `must-watch.ics` | The national page's four-star games, this week and next |
 
 League slugs are the page's (`big-12`, `sec`, `independents`). `cal/index.json` lists every feed
-(`path`, `name`, `kind`, `team` or `conf`) for the page to offer. A game whose kickoff isn't set is an
+(`path`, `name`, `kind`, `team` or `conf`). The header's calendar button offers the feeds for the
+page on screen, each as Apple · Outlook (a `webcal://` link), Google (its add-by-URL page) and a link
+to copy: a team's page offers its games that matter, its schedule and its league; Around the country
+its league filter, Must-watch and the Top 25; Playoffs the playoff (and your team's schedule); Bowls
+the filter's bowls and every bowl. The button reads `cal/index.json` and stays hidden without it,
+as on a local copy (`node tools/calendar.js data.json rivals.json cal` writes one; `cal/` is ignored). A game whose kickoff isn't set is an
 all-day "time TBA" event; finals show the score; each event links back to the page it came from. The
 feeds ask to be refreshed hourly, but each calendar decides: Google re-reads a subscription every 8
 to 24 hours, so a flexed kickoff or a newly placed playoff team can reach it a day late. Reminders
@@ -313,7 +318,6 @@ The deploy copies `vendor/cfb-kit/ui/cfb-ui.{js,css}` and `homer.js` into the si
 - Lead-change counts for the live amplifier.
 - The 2027 playoff format in the field model (it skips 2027 on until then).
 - A real name and domain.
-- Links to the calendar feeds on the page: the feeds are published, but nothing offers them yet.
 
 ## Names, logos and data
 
