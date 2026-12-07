@@ -532,12 +532,27 @@
   .po-status { font-size: 13.5px; color: var(--muted); margin: 0; }
   .po-status b { color: var(--ink); }
   /* A matchup, opened */
-  /* The bowls: a day per section, its bowls as cards in their two teams' colors, the one open below. */
+  /* The bowls: live, just finished, the days to come and the results, each bowl as a game card with
+     its name where the stars go; the open one's matchup below its cards. */
   .bowl-day { margin-top: 18px; }
   .bowl-day h3 { margin: 0 0 8px; font-family: var(--display); font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; font-size: 14px; color: var(--muted); }
   .bowl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 12px; }
   .bowl-grid .mu.sel { outline: 3px solid var(--ink); outline-offset: 3px; }
   .bowl-grid .mu.me { box-shadow: 0 0 0 2px var(--card), 0 0 0 5px var(--accent); }
+  .bowl-grid .mt .tg img.logo-light { display: block; } .bowl-grid .mt .tg img.logo-dark { display: none; }
+  .bowl-cards { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
+  .yours-1 { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; padding: 6px 12px 6px 10px; width: fit-content; max-width: 100%; border-radius: 10px; font-size: 14.5px; background: color-mix(in srgb, var(--you) 9%, var(--card)); border-left: 3px solid var(--you); }
+  .yours-1 .lv { color: var(--live); }
+  .card.bowl .cfb-meta { grid-template-columns: auto minmax(0, 1fr); }
+  .card.bowl .cfb-meta-r { display: block; margin-left: 0; min-width: 0; overflow: hidden; text-align: right; }
+  .card.bowl .bowl-nm { display: block; font-weight: 650; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card.bowl.sel { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .bowl-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+  .pill.rv { color: var(--bad); background: color-mix(in srgb, var(--bad) 13%, transparent); }
+  .pill.cf img, .pill.cf svg { width: 14px; height: 14px; }
+  .mubtn { border: 0; background: none; padding: 0; cursor: pointer; font-size: 13px; color: var(--accent); }
+  .mubtn::after { content: " ▾"; }
+  .mubtn[aria-expanded="true"]::after { content: " ▴"; }
   .bowl-day .mu-panel { margin-top: 14px; }
   #live h2.bowl-res { margin-top: 30px; }
   /* Which games: All | Top 25 | a conference, one connected selector like As it stands | Picks. */
@@ -558,7 +573,6 @@
   .bowl-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 0 22px; align-items: start; }
   .bowl-main { grid-column: 1; grid-row: 1; min-width: 0; }
   .bowl-rail { grid-column: 2; grid-row: 1; position: sticky; top: 72px; display: grid; gap: 12px; margin-top: 18px; }
-  .bowl-rail .yours { margin-top: 0; }
   .bowl-rail .lg-box { background: var(--card); }
   @media (max-width: 760px) {
     .bowl-wrap { grid-template-columns: minmax(0, 1fr); }
@@ -587,7 +601,6 @@
   .lg-box details summary::-webkit-details-marker { display: none; }
   .lg-box details[open] summary { display: none; }
   .lg-row img.logo-light { display: block; } .lg-row img.logo-dark { display: none; }
-  .bowl-grid .mt .tg img.logo-light { display: block; } .bowl-grid .mt .tg img.logo-dark { display: none; }
   .mu-panel { margin-top: 22px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; scroll-margin-top: 70px; }
   .mu-panel::before { content: ""; display: block; height: 5px; background: linear-gradient(90deg, var(--c1) 0 50%, var(--c2) 50%); }
   .mu-panel .back { display: none; }
@@ -2016,7 +2029,7 @@ function playoffBracket() {
 // A playoff game in data.json's game shape, for cfb-ui's chart and the ball.
 const chartGame = (g) => ({ id: g.id, date: g.date, timeValid: g.timeValid, home: g.home.id, away: g.away.id,
   homeScore: g.home.score, awayScore: g.away.score, state: g.state, done: g.done, status: g.detail,
-  winner: g.done ? (g.home.winner ? g.home.id : g.away.winner ? g.away.id : null) : null, wp: g.wp || undefined, possession: g.possession, tv: g.tv });
+  winner: g.done ? (g.home.winner ? g.home.id : g.away.winner ? g.away.id : null) : null, wp: g.wp || undefined, possession: g.possession, tv: g.tv, spread: g.spread, neutral: true });
 // Which side of an ESPN game a bracket slot is, for its score.
 const sideOf = (g, id) => (!g || !id ? null : g.home.id === id ? g.home : g.away.id === id ? g.away : null);
 const muProse = (m) => (m.game && m.game.bowl && m.round !== 4 ? m.game.bowl : m.label.toLowerCase());
@@ -2350,8 +2363,30 @@ const bowlsHash = (team, f, game) => "#bowls" + (teamHash(team) ? "/" + teamHash
 const bowlMu = (g, facts) => ({ key: "bowl-" + g.id, round: 0, label: "Bowl game", top: { id: g.away.id, cands: [g.away.id] }, bot: { id: g.home.id, cands: [g.home.id] },
   game: { ...g, bowl: g.name }, feeds: [], next: null, facts });
 const recText = (r) => `${r.w}-${r.l}`;
-// Your rivals and your conference's teams, tagged on the cards as in the bracket.
-function bowlTags(ids, me) {
+// Who a bowl is for you: your team's, a rival's, one from your league, or a team you played this
+// season ("BYU beat Utah 24-17"). Pills under the teams; none on your own bowl, whose card says "you".
+function bowlTags(g, me) {
+  if (!me) return "";
+  const rv = new Set(rivalsFor(me)), c = T(me).conf, out = [];
+  if (g.home.id === me || g.away.id === me) return "";
+  for (const id of [g.away.id, g.home.id]) {
+    const n = out.length;
+    if (rv.has(id)) out.push(`<span class="pill rv">Rival · ${esc(short(id))}</span>`);
+    const met = DATA.games.filter((x) => x.done && !x.canceled && x.winner && ((x.home === me && x.away === id) || (x.away === me && x.home === id)));
+    for (const x of met) {
+      const won = x.winner === me, us = x.home === me ? x.homeScore : x.awayScore, them = x.home === me ? x.awayScore : x.homeScore;
+      const sc = us != null && them != null ? ` ${Math.max(us, them)}-${Math.min(us, them)}` : "";
+      out.push(`<span class="pill ${won ? "yes" : "no"}" title="This season">${won ? `${esc(short(me))} beat ${esc(short(id))}` : `${esc(short(id))} beat ${esc(short(me))}`}${sc}</span>`);
+    }
+    // A league-mate with nothing more specific to say about it.
+    if (out.length === n && c && T(id).conf === c && !out.some((x) => x.includes('class="pill cf"')))
+      out.push(`<span class="pill cf" title="${esc(confName(c))}, like ${esc(short(me))}">${confLogo(c) || ""}${esc(confName(c))}</span>`);
+  }
+  return out.length ? `<div class="bowl-tags">${out.join("")}</div>` : "";
+}
+// A bowl still to come, as a poster in its two teams' colors (like the bracket's): your rivals and
+// your conference's teams tagged by name. Once it kicks off it becomes a game card (bowlCard).
+function posterTags(ids, me) {
   const out = new Map();
   if (!me) return out;
   const rv = new Set(rivalsFor(me));
@@ -2362,7 +2397,7 @@ function bowlTags(ids, me) {
   }
   return out;
 }
-function bowlCard(g, tags, sel) {
+function bowlPoster(g, tags, sel) {
   const me = poMe(), live = g.state === "in" && !g.done, fin = g.done;
   const fav = !fin && !live && g.pHome != null ? (g.pHome >= 0.5 ? g.home.id : g.away.id) : null;
   const row = (sd) => {
@@ -2376,6 +2411,20 @@ function bowlCard(g, tags, sel) {
     : `<span class="mf">${esc(g.timeValid ? new Date(g.date).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }) : "Time TBA")}${g.tv ? " · " + esc(g.tv) : ""}</span>`;
   const mine = me && (g.home.id === me || g.away.id === me);
   return `<button class="mu${live ? " live" : ""}${mine ? " me" : ""}${sel ? " sel" : ""}" style="--c1:${poColor(g.away.id)};--c2:${poColor(g.home.id)}" data-bowl="${esc(bowlSlug(g))}" aria-expanded="${sel}"${sel ? ' aria-controls="muPanel"' : ""} title="${esc([g.name, g.venue, g.city].filter(Boolean).join(" · "))}"><span class="mh">${esc(g.name)}</span>${row(g.away)}${row(g.home)}${won ? `<span class="crown">${esc(poName(won))} wins</span>` : ""}${foot}</button>`;
+}
+// A bowl under way or over, as the site's game card: its name where the stars go, the score and
+// clock, ESPN's odds and the chart, and a Matchup button that opens its panel below the cards.
+function bowlCard(g, sel) {
+  const me = poMe(), live = g.state === "in" && !g.done;
+  const mine = me && (g.home.id === me || g.away.id === me);
+  const model = FanCards.gameOf(IX, chartGame(g), { p: g.pHome ?? undefined, pick: mine ? me : null, mine: true, links: true });
+  const where = [g.venue, g.city].filter(Boolean).join(" · ");
+  return CfbUI.card(model, {
+    className: ["card", "bowl", live && "live", mine && "mine", sel && "sel"].filter(Boolean).join(" "),
+    meta: `<span class="bowl-nm" title="${esc([g.name, where].filter(Boolean).join(" · "))}">${esc(g.name)}</span>`,
+    body: bowlTags(g, me),
+    foot: `<button class="mubtn" data-bowl="${esc(bowlSlug(g))}" aria-expanded="${!!sel}"${sel ? ' aria-controls="muPanel"' : ""}>Matchup</button>`,
+  });
 }
 // The leagues' bowl records, as chips that filter to that league: the best record first.
 function bowlRecsHTML(recs, me, all) {
@@ -2393,31 +2442,22 @@ function bowlRecsHTML(recs, me, all) {
   const TOP = matchMedia("(max-width: 760px)").matches ? cs.length : 6, more = cs.slice(TOP); // on a phone every league, in one sideways row
   return `<aside class="lg-box" aria-label="Postseason records" title="Every bowl and playoff game between two leagues. Tap a league for its bowls."><div class="lg-h">${head}</div>${cs.slice(0, TOP).map(row).join("")}${more.length ? `<details${more.includes(state.bowlFilter) ? " open" : ""}><summary>+ ${more.length} more</summary>${more.map(row).join("")}</details>` : ""}${foot}</aside>`;
 }
-// The panel for the team you picked: its bowl (or that it's in the playoff), its league's record, and your rivals' bowls.
-function bowlYours(me, bowls, recs) {
+// Your team's bowl in one line under the title: who, which bowl and when, or the score. Its league's
+// record is in the rail and your rivals' bowls carry a pill on their cards, so neither is here.
+function bowlYours(me, bowls) {
   if (!me) return "";
-  const color = esc(safeColor(T(me).color)), n = esc(short(me));
+  const color = esc(safeColor(T(me).color));
   const mine = bowls.find((g) => g.home.id === me || g.away.id === me);
   const inPo = gamesNow().some((g) => g.home.id === me || g.away.id === me) || seedsNow().some((x) => x.id === me);
-  let head;
+  let line;
   if (mine) {
     const opp = mine.home.id === me ? mine.away.id : mine.home.id, us = sideOf(mine, me), them = sideOf(mine, opp);
-    head = mine.done ? `${n} ${us.winner ? "won" : "lost"} the ${esc(mine.name)}, ${esc(Math.max(us.score, them.score))}-${esc(Math.min(us.score, them.score))} ${us.winner ? "over" : "to"} ${esc(poName(opp))}.`
-      : mine.state === "in" ? `${n} is playing ${esc(poName(opp))} in the ${esc(mine.name)}: ${esc(us.score ?? 0)}-${esc(them.score ?? 0)}.`
-      : `${n} plays ${esc(poName(opp))} in the ${esc(mine.name)}`;
-  } else head = inPo ? `${n} is in the playoff.` : `${n} isn't in a bowl.`;
-  const when = mine && !mine.done && mine.state !== "in" ? `<p class="when">${esc(poWhen(mine, true))}${mine.tv ? ` · ${esc(mine.tv)}` : ""}${mine.venue ? ` · ${esc(mine.venue)}` : ""}</p>` : "";
-  const lines = [];
-  if (inPo) lines.push(`<a href="#playoffs/${esc(teamHash(me))}">Follow ${n} through the bracket →</a>`);
-  const r = recs[T(me).conf];
-  if (r && r.w + r.l + r.left) lines.push(`${esc(confName(T(me).conf))} in the postseason: ${r.w + r.l ? `<b>${recText(r)}</b>` : "none played yet"}${r.left ? `, ${r.left} to play` : ""}.`);
-  const rv = rivalsFor(me).map((id) => [id, bowls.find((g) => g.home.id === id || g.away.id === id)]).filter(([, g]) => g);
-  for (const [id, g] of rv) {
-    const opp = g.home.id === id ? g.away.id : g.home.id, sd = sideOf(g, id);
-    lines.push(g.done ? `Your rival <b>${esc(short(id))}</b> ${sd.winner ? "won" : "lost"} the ${esc(g.name)}${sd.winner ? "." : ". 🎉"}`
-      : `Root for <b>${esc(poName(opp))}</b> over your rival ${esc(short(id))} in the ${esc(g.name)}.`);
-  }
-  return `<div class="yours" style="--you:${color}"><div class="top"><span class="lgw">${logo(me, "lg")}</span><div><p class="big">${head}</p>${when}</div></div>${lines.length ? `<ul class="steps">${lines.map((l) => `<li>${l}</li>`).join("")}</ul>` : ""}</div>`;
+    const when = new Date(mine.date).toLocaleString(undefined, mine.timeValid === false ? { weekday: "short", month: "short", day: "numeric" } : { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+    line = mine.done ? `<b>${us.winner ? "Won" : "Lost"} ${esc(Math.max(us.score, them.score))}-${esc(Math.min(us.score, them.score))}</b> ${us.winner ? "over" : "to"} ${esc(poName(opp))} · ${esc(mine.name)}`
+      : mine.state === "in" ? `<b class="lv">${esc(us.score ?? 0)}-${esc(them.score ?? 0)}</b> vs ${esc(poName(opp))} · ${esc(mine.detail || "Live")} · ${esc(mine.name)}`
+      : `<b>vs ${esc(poName(opp))}</b> · ${esc(mine.name)} · <span class="muted">${esc(when)}${mine.tv ? ` · ${esc(mine.tv)}` : ""}</span>`;
+  } else line = inPo ? `<b>In the playoff.</b> <a href="#playoffs/${esc(teamHash(me))}">Follow ${esc(short(me))} through the bracket →</a>` : `<b>${esc(short(me))} isn't in a bowl.</b>`;
+  return `<p class="yours-1" style="--you:${color}">${logo(me, "sm")}<span>${line}</span></p>`;
 }
 function renderBowls() {
   const me = poMe(), all = bowlsNow().filter((g) => g.home.id && g.away.id);
@@ -2433,32 +2473,48 @@ function renderBowls() {
   // The bowl open below its day: the one in the address, else your team's (or none, once closed).
   const bySlug = (x) => all.find((g) => bowlSlug(g) === x);
   const sel = state.bowl === "-" ? null : (state.bowl && bySlug(state.bowl)) || (!state.bowl && me && all.find((g) => g.home.id === me || g.away.id === me)) || null;
-  const lede = f === "all" ? `${all.length} bowls outside the playoff${all.some((g) => g.done) ? `, ${all.filter((g) => g.done).length} played` : ""}. Tap one for the matchup.`
+  const lede = f === "all" ? `${all.length} bowls outside the playoff${all.some((g) => g.done) ? `, ${all.filter((g) => g.done).length} played` : ""}.`
     : f === "top25" ? `${shown.length} bowls with a ranked team.`
     : `${shown.length} ${esc(confName(f))} bowl${shown.length === 1 ? "" : "s"}.${recs[f] && recs[f].w + recs[f].l ? ` In the postseason, playoff included: <b>${recText(recs[f])}</b>${recs[f].left ? `, ${recs[f].left} to play` : ""}.` : ""}`;
   $("#hero").innerHTML = `<div class="twh"><span class="eyebrow">${esc(DATA.season)} season · Bowl season</span>
-    <div class="row"><h1>The Bowls</h1>${filters}</div><p class="lede">${lede}</p></div>`;
-  const tags = bowlTags(all.flatMap((g) => [g.home.id, g.away.id]), me);
-  // Day by day, in local time: the days still to come first (today on top), then the results, latest first.
-  const dayKey = (g) => new Date(g.date).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
-  const days = [];
-  for (const g of [...shown].sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id))) {
-    const k = dayKey(g), d = days[days.length - 1];
-    if (d && d.key === k) d.games.push(g); else days.push({ key: k, games: [g] });
-  }
-  const today = new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+    <div class="row"><h1>The Bowls</h1>${filters}</div><p class="lede">${lede}</p>${bowlYours(me, all)}</div>`;
+  // Live now, then the bowls that finished today (or last night, until noon), then the days still
+  // to come, soonest first, then the older results, latest first. Days in local time.
+  const dayKey = (d) => d.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+  const now = new Date(), today = dayKey(now), yesterday = dayKey(new Date(now - 864e5));
+  const isLive = (g) => g.state === "in" && !g.done;
+  const recent = (g) => g.done && (dayKey(new Date(g.date)) === today || (now.getHours() < 12 && dayKey(new Date(g.date)) === yesterday));
+  const byDay = (list) => {
+    const days = [];
+    for (const g of list) {
+      const k = dayKey(new Date(g.date)), d = days[days.length - 1];
+      if (d && d.key === k) d.games.push(g); else days.push({ key: k, games: [g] });
+    }
+    return days;
+  };
+  const asc = (a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id);
+  const liveNow = shown.filter(isLive).sort(asc), justDone = shown.filter(recent).sort(asc);
+  const ahead = byDay(shown.filter((g) => !g.done && !isLive(g)).sort(asc));
+  const older = byDay(shown.filter((g) => g.done && !recent(g)).sort(asc)).reverse();
   const facts = (g) => [g.home.id, g.away.id].map((id) => { const c = T(id).conf, r = recs[c]; return c && r && r.w + r.l ? `${esc(confName(c))} in the postseason: ${recText(r)}${r.left ? `, ${r.left} to play` : ""}.` : ""; })
     .filter((x, i, a) => x && a.indexOf(x) === i);
   PO_SEL = sel ? bowlMu(sel, facts(sel)) : null;
-  const dayHTML = (d) => {
-    const open = sel && d.games.includes(sel);
-    const panel = open ? `<section class="mu-panel" id="muPanel" aria-label="${esc(sel.name)}" style="--c1:${poColor(sel.away.id)};--c2:${poColor(sel.home.id)}">${matchupHTML(PO_SEL)}</section>` : "";
-    return `<section class="bowl-day"><h3>${d.key === today ? "Today · " : ""}${esc(d.key)}</h3><div class="bowl-grid">${d.games.map((g) => bowlCard(g, tags, g === sel)).join("")}</div>${panel}</section>`;
+  // A block of bowls, with the open one's panel under it: posters for the days to come, game cards
+  // once they're on.
+  const ptags = posterTags(all.flatMap((g) => [g.home.id, g.away.id]), me);
+  const block = (games, head, poster) => {
+    const panel = sel && games.includes(sel) ? `<section class="mu-panel" id="muPanel" aria-label="${esc(sel.name)}" style="--c1:${poColor(sel.away.id)};--c2:${poColor(sel.home.id)}">${matchupHTML(PO_SEL)}</section>` : "";
+    return `<section class="bowl-day">${head}${poster ? `<div class="bowl-grid">${games.map((g) => bowlPoster(g, ptags, g === sel)).join("")}</div>` : `<div class="cards bowl-cards">${games.map((g) => bowlCard(g, g === sel)).join("")}</div>`}${panel}</section>`;
   };
-  const ahead = days.filter((d) => d.games.some((g) => !g.done)), done = days.filter((d) => d.games.every((g) => g.done)).reverse();
-  const list = shown.length ? `${ahead.length ? `<h2>${done.length ? "Still to play" : "The schedule"}</h2>${ahead.map(dayHTML).join("")}` : ""}${done.length ? `<h2 class="bowl-res">Results</h2>${done.map(dayHTML).join("")}` : ""}`
+  const dayHTML = (d, poster) => block(d.games, `<h3>${d.key === today ? "Today · " : ""}${esc(d.key)}</h3>`, poster);
+  const parts = [];
+  if (liveNow.length) parts.push(`<h2><span class="dot"></span>Live now</h2>${block(liveNow, "")}`);
+  if (justDone.length) parts.push(`<h2>Final</h2>${block(justDone, "")}`);
+  if (ahead.length) parts.push(`<h2>${liveNow.length || justDone.length || older.length ? "Still to play" : "The schedule"}</h2>${ahead.map((d) => dayHTML(d, true)).join("")}`);
+  if (older.length) parts.push(`<h2 class="bowl-res">Results</h2>${older.map((d) => dayHTML(d)).join("")}`);
+  const list = shown.length ? parts.join("")
     : `<p class="po-status">${all.length ? "No bowls here." : "The bowls show up here once ESPN places both teams."}</p>`;
-  const rail = bowlYours(me, all, recs) + bowlRecsHTML(recs, me, all);
+  const rail = bowlRecsHTML(recs, me, all);
   // The rail first, so on a phone (one column) it sits above the schedule; on a wider screen the grid puts it on the right.
   $("#live").innerHTML = `<div class="bowl-wrap">${rail ? `<aside class="bowl-rail">${rail}</aside>` : ""}<div class="bowl-main">${list}</div></div>`;
   $("#must").innerHTML = ""; $("#groups").innerHTML = ""; $("#final").innerHTML = "";
@@ -2474,7 +2530,7 @@ document.addEventListener("change", (e) => {
 // Tapping a bowl opens its matchup under its day (tapping it again closes it); the address keeps it
 // without adding to history, so Back leaves the page.
 document.addEventListener("click", (e) => {
-  const b = e.target.closest && e.target.closest("[data-bowl]");
+  const b = e.target.closest && e.target.closest("button[data-bowl]");
   if (!b || state.view !== "bowls") return;
   e.preventDefault();
   state.bowl = b.getAttribute("aria-expanded") === "true" ? "-" : b.dataset.bowl;
