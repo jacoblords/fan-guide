@@ -225,6 +225,30 @@ turns this site's games into its game model, and the page fills the card's slots
 verdict, Why). A
 live game's re-scoring uses the chart's latest point; without one it estimates from the score.
 
+## Calendar feeds
+
+Each deploy writes `.ics` feeds a fan can subscribe to in Apple, Google or Outlook calendars
+([`tools/calendar.js`](tools/calendar.js), from the `data.json` being deployed). The site can't read
+a query string, so each feed is a file of its own under `cal/`:
+
+| Feed | Path | What's in it |
+|---|---|---|
+| A team | `team/<ABBR>.ics` | Every game: regular season, title game, bowl or playoff (every FBS team) |
+| Games that matter | `team/<ABBR>-watch.ics` | From this week on: the team's own game and every game this site rates three stars or more for it, with who to root for and why (teams a fan can pick; default weights and rivals, since a fan's own live in their browser) |
+| A league | `conf/<slug>.ics` | Every regular-season game with one of its teams, its title game included (named and TBD until set) |
+| A league's postseason | `conf/<slug>-bowls.ics` | Its teams' bowls and playoff games |
+| Top 25 | `top25.ics`, `top25-bowls.ics` | Games with a ranked team, from this week on (ranks as they stand now); postseason games with one |
+| The playoff | `playoff.ics` | All eleven games, by seed, sides not set yet as TBD |
+| Bowl season | `bowls.ics` | The whole postseason |
+| Must-watch | `must-watch.ics` | The national page's four-star games, this week and next |
+
+League slugs are the page's (`big-12`, `sec`, `independents`). `cal/index.json` lists every feed
+(`path`, `name`, `kind`, `team` or `conf`) for the page to offer. A game whose kickoff isn't set is an
+all-day "time TBA" event; finals show the score; each event links back to the page it came from. The
+feeds ask to be refreshed hourly, but each calendar decides: Google re-reads a subscription every 8
+to 24 hours, so a flexed kickoff or a newly placed playoff team can reach it a day late. Reminders
+are the subscriber's setting (Google ignores the feed's own).
+
 ## Live updates
 
 While the page is on screen it asks Title Paths' live-scores worker (`LIVE_URL`, a repository
@@ -284,6 +308,7 @@ The deploy copies `vendor/cfb-kit/ui/cfb-ui.{js,css}` and `homer.js` into the si
 - Lead-change counts for the live amplifier.
 - The 2027 playoff format in the field model (it skips 2027 on until then).
 - A real name and domain.
+- Links to the calendar feeds on the page: the feeds are published, but nothing offers them yet.
 
 ## Names, logos and data
 

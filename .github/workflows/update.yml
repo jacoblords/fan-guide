@@ -50,6 +50,9 @@ jobs:
       # the published ones carried over, plus the week that just ended. Its own step, so a failure
       # stops the deploy instead of publishing the site with a week's charts gone.
       - run: python3 fetch.py --charts-from data.json --prev prev.json --published "${{ steps.pages.outputs.base_url }}" --out site/charts
+      # Calendar feeds (.ics) to subscribe to: a team's games, the games that matter to it, a league,
+      # the Top 25, the playoff, the bowls. One file a feed, since the site can't read a query string.
+      - run: node tools/calendar.js data.json rivals.json site/cal
       # The games the live-scores worker may ask ESPN about for this page, from the data deployed.
       - run: python3 fetch.py --live-ids-from data.json --out site/live-ids.json
       # Pages lets browsers cache files for ten minutes; tie the scripts and the shared stylesheet
