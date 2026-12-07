@@ -536,6 +536,10 @@
      its name where the stars go; the open one's matchup below its cards. */
   .bowl-day { margin-top: 18px; }
   .bowl-day h3 { margin: 0 0 8px; font-family: var(--display); font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; font-size: 14px; color: var(--muted); }
+  .bowl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 12px; }
+  .bowl-grid .mu.sel { outline: 3px solid var(--ink); outline-offset: 3px; }
+  .bowl-grid .mu.me { box-shadow: 0 0 0 2px var(--card), 0 0 0 5px var(--accent); }
+  .bowl-grid .mt .tg img.logo-light { display: block; } .bowl-grid .mt .tg img.logo-dark { display: none; }
   .bowl-cards { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
   .yours-1 { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; padding: 6px 12px 6px 10px; width: fit-content; max-width: 100%; border-radius: 10px; font-size: 14.5px; background: color-mix(in srgb, var(--you) 9%, var(--card)); border-left: 3px solid var(--you); }
   .yours-1 .lv { color: var(--live); }
@@ -2380,8 +2384,36 @@ function bowlTags(g, me) {
   }
   return out.length ? `<div class="bowl-tags">${out.join("")}</div>` : "";
 }
-// A bowl as the site's game card: its name where the stars go, kickoff (or the score and clock),
-// ESPN's odds and the chart, and a Matchup button that opens its panel below the cards.
+// A bowl still to come, as a poster in its two teams' colors (like the bracket's): your rivals and
+// your conference's teams tagged by name. Once it kicks off it becomes a game card (bowlCard).
+function posterTags(ids, me) {
+  const out = new Map();
+  if (!me) return out;
+  const rv = new Set(rivalsFor(me));
+  for (const id of ids) {
+    if (id === me) continue;
+    if (rv.has(id)) out.set(id, `<span class="tg rv" title="Your rival">rival</span>`);
+    else if (T(id).conf && T(id).conf === T(me).conf) out.set(id, `<span class="tg cf" title="${esc(confName(T(me).conf))}, like ${esc(short(me))}">${confLogo(T(me).conf) || esc(confName(T(me).conf))}</span>`);
+  }
+  return out;
+}
+function bowlPoster(g, tags, sel) {
+  const me = poMe(), live = g.state === "in" && !g.done, fin = g.done;
+  const fav = !fin && !live && g.pHome != null ? (g.pHome >= 0.5 ? g.home.id : g.away.id) : null;
+  const row = (sd) => {
+    const id = sd.id, other = sd === g.home ? g.away : g.home, rk = T(id).rank;
+    const sc = (live || fin) && sd.score != null ? sd.score : "";
+    const pk = id === fav ? `<span class="pk" title="ESPN's odds">${FanScore.pct(Math.max(g.pHome, 1 - g.pHome))}</span>` : "";
+    return `<span class="mt${fin && other.winner ? " lost" : ""}${id === me ? " you" : ""}"><span class="disc">${poLogo(id)}</span><span class="nm">${rk ? `<span class="n">${esc(rk)}</span>` : ""}${esc(poName(id))}${ball(chartGame(g), id)}</span><span class="sc">${tags.get(id) || ""}${esc(sc)}${pk}</span></span>`;
+  };
+  const won = fin && (g.home.winner ? g.home.id : g.away.winner ? g.away.id : null);
+  const foot = live ? `<span class="mf live">● ${esc(g.detail || "Live")}</span>` : fin ? `<span class="mf">Final</span>`
+    : `<span class="mf">${esc(g.timeValid ? new Date(g.date).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }) : "Time TBA")}${g.tv ? " · " + esc(g.tv) : ""}</span>`;
+  const mine = me && (g.home.id === me || g.away.id === me);
+  return `<button class="mu${live ? " live" : ""}${mine ? " me" : ""}${sel ? " sel" : ""}" style="--c1:${poColor(g.away.id)};--c2:${poColor(g.home.id)}" data-bowl="${esc(bowlSlug(g))}" aria-expanded="${sel}"${sel ? ' aria-controls="muPanel"' : ""} title="${esc([g.name, g.venue, g.city].filter(Boolean).join(" · "))}"><span class="mh">${esc(g.name)}</span>${row(g.away)}${row(g.home)}${won ? `<span class="crown">${esc(poName(won))} wins</span>` : ""}${foot}</button>`;
+}
+// A bowl under way or over, as the site's game card: its name where the stars go, the score and
+// clock, ESPN's odds and the chart, and a Matchup button that opens its panel below the cards.
 function bowlCard(g, sel) {
   const me = poMe(), live = g.state === "in" && !g.done;
   const mine = me && (g.home.id === me || g.away.id === me);
@@ -2467,17 +2499,19 @@ function renderBowls() {
   const facts = (g) => [g.home.id, g.away.id].map((id) => { const c = T(id).conf, r = recs[c]; return c && r && r.w + r.l ? `${esc(confName(c))} in the postseason: ${recText(r)}${r.left ? `, ${r.left} to play` : ""}.` : ""; })
     .filter((x, i, a) => x && a.indexOf(x) === i);
   PO_SEL = sel ? bowlMu(sel, facts(sel)) : null;
-  // A block of cards, with the open bowl's panel under it.
-  const block = (games, head) => {
+  // A block of bowls, with the open one's panel under it: posters for the days to come, game cards
+  // once they're on.
+  const ptags = posterTags(all.flatMap((g) => [g.home.id, g.away.id]), me);
+  const block = (games, head, poster) => {
     const panel = sel && games.includes(sel) ? `<section class="mu-panel" id="muPanel" aria-label="${esc(sel.name)}" style="--c1:${poColor(sel.away.id)};--c2:${poColor(sel.home.id)}">${matchupHTML(PO_SEL)}</section>` : "";
-    return `<section class="bowl-day">${head}<div class="cards bowl-cards">${games.map((g) => bowlCard(g, g === sel)).join("")}</div>${panel}</section>`;
+    return `<section class="bowl-day">${head}${poster ? `<div class="bowl-grid">${games.map((g) => bowlPoster(g, ptags, g === sel)).join("")}</div>` : `<div class="cards bowl-cards">${games.map((g) => bowlCard(g, g === sel)).join("")}</div>`}${panel}</section>`;
   };
-  const dayHTML = (d) => block(d.games, `<h3>${d.key === today ? "Today · " : ""}${esc(d.key)}</h3>`);
+  const dayHTML = (d, poster) => block(d.games, `<h3>${d.key === today ? "Today · " : ""}${esc(d.key)}</h3>`, poster);
   const parts = [];
   if (liveNow.length) parts.push(`<h2><span class="dot"></span>Live now</h2>${block(liveNow, "")}`);
   if (justDone.length) parts.push(`<h2>Final</h2>${block(justDone, "")}`);
-  if (ahead.length) parts.push(`<h2>${liveNow.length || justDone.length || older.length ? "Still to play" : "The schedule"}</h2>${ahead.map(dayHTML).join("")}`);
-  if (older.length) parts.push(`<h2 class="bowl-res">Results</h2>${older.map(dayHTML).join("")}`);
+  if (ahead.length) parts.push(`<h2>${liveNow.length || justDone.length || older.length ? "Still to play" : "The schedule"}</h2>${ahead.map((d) => dayHTML(d, true)).join("")}`);
+  if (older.length) parts.push(`<h2 class="bowl-res">Results</h2>${older.map((d) => dayHTML(d)).join("")}`);
   const list = shown.length ? parts.join("")
     : `<p class="po-status">${all.length ? "No bowls here." : "The bowls show up here once ESPN places both teams."}</p>`;
   const rail = bowlRecsHTML(recs, me, all);
