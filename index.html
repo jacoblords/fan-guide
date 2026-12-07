@@ -537,6 +537,8 @@
   .bowl-day { margin-top: 18px; }
   .bowl-day h3 { margin: 0 0 8px; font-family: var(--display); font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; font-size: 14px; color: var(--muted); }
   .bowl-cards { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
+  .yours-1 { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; padding: 6px 12px 6px 10px; width: fit-content; max-width: 100%; border-radius: 10px; font-size: 14.5px; background: color-mix(in srgb, var(--you) 9%, var(--card)); border-left: 3px solid var(--you); }
+  .yours-1 .lv { color: var(--live); }
   .card.bowl .cfb-meta { grid-template-columns: auto minmax(0, 1fr); }
   .card.bowl .cfb-meta-r { display: block; margin-left: 0; min-width: 0; overflow: hidden; text-align: right; }
   .card.bowl .bowl-nm { display: block; font-weight: 650; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -567,7 +569,6 @@
   .bowl-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 0 22px; align-items: start; }
   .bowl-main { grid-column: 1; grid-row: 1; min-width: 0; }
   .bowl-rail { grid-column: 2; grid-row: 1; position: sticky; top: 72px; display: grid; gap: 12px; margin-top: 18px; }
-  .bowl-rail .yours { margin-top: 0; }
   .bowl-rail .lg-box { background: var(--card); }
   @media (max-width: 760px) {
     .bowl-wrap { grid-template-columns: minmax(0, 1fr); }
@@ -596,7 +597,6 @@
   .lg-box details summary::-webkit-details-marker { display: none; }
   .lg-box details[open] summary { display: none; }
   .lg-row img.logo-light { display: block; } .lg-row img.logo-dark { display: none; }
-  .bowl-grid .mt .tg img.logo-light { display: block; } .bowl-grid .mt .tg img.logo-dark { display: none; }
   .mu-panel { margin-top: 22px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; scroll-margin-top: 70px; }
   .mu-panel::before { content: ""; display: block; height: 5px; background: linear-gradient(90deg, var(--c1) 0 50%, var(--c2) 50%); }
   .mu-panel .back { display: none; }
@@ -2410,31 +2410,22 @@ function bowlRecsHTML(recs, me, all) {
   const TOP = matchMedia("(max-width: 760px)").matches ? cs.length : 6, more = cs.slice(TOP); // on a phone every league, in one sideways row
   return `<aside class="lg-box" aria-label="Postseason records" title="Every bowl and playoff game between two leagues. Tap a league for its bowls."><div class="lg-h">${head}</div>${cs.slice(0, TOP).map(row).join("")}${more.length ? `<details${more.includes(state.bowlFilter) ? " open" : ""}><summary>+ ${more.length} more</summary>${more.map(row).join("")}</details>` : ""}${foot}</aside>`;
 }
-// The panel for the team you picked: its bowl (or that it's in the playoff), its league's record, and your rivals' bowls.
-function bowlYours(me, bowls, recs) {
+// Your team's bowl in one line under the title: who, which bowl and when, or the score. Its league's
+// record is in the rail and your rivals' bowls carry a pill on their cards, so neither is here.
+function bowlYours(me, bowls) {
   if (!me) return "";
-  const color = esc(safeColor(T(me).color)), n = esc(short(me));
+  const color = esc(safeColor(T(me).color));
   const mine = bowls.find((g) => g.home.id === me || g.away.id === me);
   const inPo = gamesNow().some((g) => g.home.id === me || g.away.id === me) || seedsNow().some((x) => x.id === me);
-  let head;
+  let line;
   if (mine) {
     const opp = mine.home.id === me ? mine.away.id : mine.home.id, us = sideOf(mine, me), them = sideOf(mine, opp);
-    head = mine.done ? `${n} ${us.winner ? "won" : "lost"} the ${esc(mine.name)}, ${esc(Math.max(us.score, them.score))}-${esc(Math.min(us.score, them.score))} ${us.winner ? "over" : "to"} ${esc(poName(opp))}.`
-      : mine.state === "in" ? `${n} is playing ${esc(poName(opp))} in the ${esc(mine.name)}: ${esc(us.score ?? 0)}-${esc(them.score ?? 0)}.`
-      : `${n} plays ${esc(poName(opp))} in the ${esc(mine.name)}`;
-  } else head = inPo ? `${n} is in the playoff.` : `${n} isn't in a bowl.`;
-  const when = mine && !mine.done && mine.state !== "in" ? `<p class="when">${esc(poWhen(mine, true))}${mine.tv ? ` · ${esc(mine.tv)}` : ""}${mine.venue ? ` · ${esc(mine.venue)}` : ""}</p>` : "";
-  const lines = [];
-  if (inPo) lines.push(`<a href="#playoffs/${esc(teamHash(me))}">Follow ${n} through the bracket →</a>`);
-  const r = recs[T(me).conf];
-  if (r && r.w + r.l + r.left) lines.push(`${esc(confName(T(me).conf))} in the postseason: ${r.w + r.l ? `<b>${recText(r)}</b>` : "none played yet"}${r.left ? `, ${r.left} to play` : ""}.`);
-  const rv = rivalsFor(me).map((id) => [id, bowls.find((g) => g.home.id === id || g.away.id === id)]).filter(([, g]) => g);
-  for (const [id, g] of rv) {
-    const opp = g.home.id === id ? g.away.id : g.home.id, sd = sideOf(g, id);
-    lines.push(g.done ? `Your rival <b>${esc(short(id))}</b> ${sd.winner ? "won" : "lost"} the ${esc(g.name)}${sd.winner ? "." : ". 🎉"}`
-      : `Root for <b>${esc(poName(opp))}</b> over your rival ${esc(short(id))} in the ${esc(g.name)}.`);
-  }
-  return `<div class="yours" style="--you:${color}"><div class="top"><span class="lgw">${logo(me, "lg")}</span><div><p class="big">${head}</p>${when}</div></div>${lines.length ? `<ul class="steps">${lines.map((l) => `<li>${l}</li>`).join("")}</ul>` : ""}</div>`;
+    const when = new Date(mine.date).toLocaleString(undefined, mine.timeValid === false ? { weekday: "short", month: "short", day: "numeric" } : { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+    line = mine.done ? `<b>${us.winner ? "Won" : "Lost"} ${esc(Math.max(us.score, them.score))}-${esc(Math.min(us.score, them.score))}</b> ${us.winner ? "over" : "to"} ${esc(poName(opp))} · ${esc(mine.name)}`
+      : mine.state === "in" ? `<b class="lv">${esc(us.score ?? 0)}-${esc(them.score ?? 0)}</b> vs ${esc(poName(opp))} · ${esc(mine.detail || "Live")} · ${esc(mine.name)}`
+      : `<b>vs ${esc(poName(opp))}</b> · ${esc(mine.name)} · <span class="muted">${esc(when)}${mine.tv ? ` · ${esc(mine.tv)}` : ""}</span>`;
+  } else line = inPo ? `<b>In the playoff.</b> <a href="#playoffs/${esc(teamHash(me))}">Follow ${esc(short(me))} through the bracket →</a>` : `<b>${esc(short(me))} isn't in a bowl.</b>`;
+  return `<p class="yours-1" style="--you:${color}">${logo(me, "sm")}<span>${line}</span></p>`;
 }
 function renderBowls() {
   const me = poMe(), all = bowlsNow().filter((g) => g.home.id && g.away.id);
@@ -2454,7 +2445,7 @@ function renderBowls() {
     : f === "top25" ? `${shown.length} bowls with a ranked team.`
     : `${shown.length} ${esc(confName(f))} bowl${shown.length === 1 ? "" : "s"}.${recs[f] && recs[f].w + recs[f].l ? ` In the postseason, playoff included: <b>${recText(recs[f])}</b>${recs[f].left ? `, ${recs[f].left} to play` : ""}.` : ""}`;
   $("#hero").innerHTML = `<div class="twh"><span class="eyebrow">${esc(DATA.season)} season · Bowl season</span>
-    <div class="row"><h1>The Bowls</h1>${filters}</div><p class="lede">${lede}</p></div>`;
+    <div class="row"><h1>The Bowls</h1>${filters}</div><p class="lede">${lede}</p>${bowlYours(me, all)}</div>`;
   // Live now, then the bowls that finished today (or last night, until noon), then the days still
   // to come, soonest first, then the older results, latest first. Days in local time.
   const dayKey = (d) => d.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
@@ -2489,7 +2480,7 @@ function renderBowls() {
   if (older.length) parts.push(`<h2 class="bowl-res">Results</h2>${older.map(dayHTML).join("")}`);
   const list = shown.length ? parts.join("")
     : `<p class="po-status">${all.length ? "No bowls here." : "The bowls show up here once ESPN places both teams."}</p>`;
-  const rail = bowlYours(me, all, recs) + bowlRecsHTML(recs, me, all);
+  const rail = bowlRecsHTML(recs, me, all);
   // The rail first, so on a phone (one column) it sits above the schedule; on a wider screen the grid puts it on the right.
   $("#live").innerHTML = `<div class="bowl-wrap">${rail ? `<aside class="bowl-rail">${rail}</aside>` : ""}<div class="bowl-main">${list}</div></div>`;
   $("#must").innerHTML = ""; $("#groups").innerHTML = ""; $("#final").innerHTML = "";

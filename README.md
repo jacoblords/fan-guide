@@ -170,12 +170,12 @@ tale of the tape, Why <team> wins); tapping it again closes it.
 
 **All bowls | Top 25 | Conference ▾**, one connected selector like the bracket's As it stands |
 Picks; the last a dropdown of the leagues with a team in a bowl. Beside the schedule, a rail that stays in view as the days
-scroll by: your team's box on top, then **Postseason**: each league's record in every bowl and
+scroll by: **Postseason**: each league's record in every bowl and
 playoff game against another league, best first, with the games it has left (before the first
 bowl, just how many it has). Six show and the rest fold under "+ N more"; tapping one filters to it
 too. On a phone the rail sits above the schedule and the records are one sideways row.
-With a team picked, its bowl opens first and its card says "you"; the panel in the rail says who
-and when, its league's record, and which side to take in your rivals' bowls. Other cards carry
+With a team picked, a line under the title gives its bowl (opponent, bowl, kickoff, then the score)
+or says it's in the playoff; its bowl opens first and its card says "you". Other cards carry
 pills for what they are to you: a rival ("Rival · BYU"), a team you played this season ("Utah beat
 BYU 24-17", green or red), or else a league-mate ("Big 12"). The address carries all of it in any order after `#bowls`: a team, a filter
 (`top25` or a league's slug), and an open bowl (its name, e.g. `#bowls/UTAH/sec/las-vegas-bowl`).
