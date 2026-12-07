@@ -544,16 +544,31 @@
   .seg.fl { margin: 0; justify-self: start; }
   #hero > .seg.fl { margin: 2px 0 12px; }
   .seg.fl a { display: inline-flex; align-items: center; color: var(--muted); font: 600 13px var(--body); padding: 5px 12px; border-radius: 999px; text-decoration: none; white-space: nowrap; }
-  .seg.fl a:hover, .seg.fl select:hover { color: var(--ink); }
-  .seg.fl .fsel { position: relative; display: inline-flex; }
-  .seg.fl select { appearance: none; -webkit-appearance: none; border: 0; background: none; color: var(--muted); font: 600 13px var(--body); padding: 5px 22px 5px 12px; border-radius: 999px; cursor: pointer; }
-  .seg.fl .fsel::after { content: "▾"; position: absolute; right: 9px; top: 50%; transform: translateY(-50%); font-size: 10px; color: var(--muted); pointer-events: none; }
-  .seg.fl a[aria-current="page"], .seg.fl .fsel.on select { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / 0.14); }
-  .seg.fl .fsel.on::after { color: var(--ink); }
+  .seg.fl a:hover, .seg.fl .fsel:hover .lbl { color: var(--ink); }
+  .seg.fl .fsel { position: relative; display: inline-flex; border-radius: 999px; }
+  .seg.fl .fsel .lbl { color: var(--muted); font: 600 13px var(--body); padding: 5px 24px 5px 12px; white-space: nowrap; }
+  .seg.fl .fsel select { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; font: 600 13px var(--body); }
+  .seg.fl .fsel::after { content: "▾"; position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: 10px; color: var(--muted); pointer-events: none; }
+  .seg.fl .fsel:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .seg.fl a[aria-current="page"], .seg.fl .fsel.on { background: var(--card); box-shadow: 0 1px 3px rgb(0 0 0 / 0.14); }
+  .seg.fl a[aria-current="page"], .seg.fl .fsel.on .lbl, .seg.fl .fsel.on::after { color: var(--ink); }
   /* The header: title, filters and your team on the left; the leagues' postseason records on the right. */
-  .bh { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 12px 22px; align-items: start; }
-  .bh-main { display: grid; gap: 8px; min-width: 0; }
-  @media (max-width: 760px) { .bh { grid-template-columns: minmax(0, 1fr); } }
+  /* The schedule with a rail beside it (your team, the leagues' records) that stays in view while
+     the days scroll by. On a phone the rail comes first and the records become one sideways row. */
+  .bowl-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 0 22px; align-items: start; }
+  .bowl-main { grid-column: 1; grid-row: 1; min-width: 0; }
+  .bowl-rail { grid-column: 2; grid-row: 1; position: sticky; top: 72px; display: grid; gap: 12px; margin-top: 18px; }
+  .bowl-rail .yours { margin-top: 0; }
+  .bowl-rail .lg-box { background: var(--card); }
+  @media (max-width: 760px) {
+    .bowl-wrap { grid-template-columns: minmax(0, 1fr); }
+    .bowl-main, .bowl-rail { grid-column: 1; grid-row: auto; }
+    .bowl-rail { position: static; margin-top: 4px; }
+    .lg-box { display: flex; align-items: center; gap: 4px; overflow-x: auto; scrollbar-width: none; padding: 6px 10px; }
+    .lg-box .lg-h { margin: 0 4px 0 0; flex: none; } .lg-box .lg-h .k { display: none; }
+    .lg-row { display: inline-flex; flex: none; gap: 5px; margin: 0; padding: 3px 7px; }
+    .lg-box .lg-f { flex: none; margin: 0 0 0 4px; }
+  }
   .lg-box { border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px 10px; font-size: 13.5px; }
   .lg-box .lg-h { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; }
   .lg-box .lg-h span:first-child { font-family: var(--display); font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; font-size: 12.5px; color: var(--muted); }
@@ -1196,7 +1211,9 @@ const aroundHash = (f) => "#around" + (filterSlug(f) ? "/" + filterSlug(f) : "")
 function filterSeg(f, allLabel, confs, href) {
   const isConf = f !== "all" && f !== "top25";
   return `<nav class="seg fl" aria-label="Which games">${["all", "top25"].map((x) => `<a href="${esc(href(x))}"${x === f ? ' aria-current="page"' : ""}>${x === "all" ? allLabel : "Top 25"}</a>`).join("")}`
-    + `<span class="fsel${isConf ? " on" : ""}"><select data-conf aria-label="Conference"><option value=""${isConf ? "" : " selected"}>Conference</option>`
+    // The label shows the choice and sizes the segment; the select over it takes the tap. A bare
+    // select is as wide as its longest option ("Conference USA"), leaving a gap before the arrow.
+    + `<span class="fsel${isConf ? " on" : ""}"><span class="lbl" aria-hidden="true">${esc(isConf ? confName(f) : "Conference")}</span><select data-conf aria-label="Conference"><option value=""${isConf ? "" : " selected"}>Conference</option>`
     + `${confs.map((c) => `<option value="${esc(c)}"${c === f ? " selected" : ""}>${esc(confName(c))}</option>`).join("")}</select></span></nav>`;
 }
 const filterName = (f) => (f === "all" ? "Around the country" : f === "top25" ? "Top 25" : confName(f));
@@ -2373,7 +2390,7 @@ function bowlRecsHTML(recs, me, all) {
   const first = all.map((g) => g.date).sort()[0];
   const head = `<span>Postseason</span><span class="k">${played ? "W-L · left" : "games"}</span>`;
   const foot = !played && first ? `<p class="lg-f">Records start ${esc(new Date(first).toLocaleDateString(undefined, { month: "short", day: "numeric" }))}</p>` : "";
-  const TOP = matchMedia("(max-width: 760px)").matches ? 4 : 6, more = cs.slice(TOP); // on a phone the box sits above the schedule: keep it short
+  const TOP = matchMedia("(max-width: 760px)").matches ? cs.length : 6, more = cs.slice(TOP); // on a phone every league, in one sideways row
   return `<aside class="lg-box" aria-label="Postseason records" title="Every bowl and playoff game between two leagues. Tap a league for its bowls."><div class="lg-h">${head}</div>${cs.slice(0, TOP).map(row).join("")}${more.length ? `<details${more.includes(state.bowlFilter) ? " open" : ""}><summary>+ ${more.length} more</summary>${more.map(row).join("")}</details>` : ""}${foot}</aside>`;
 }
 // The panel for the team you picked: its bowl (or that it's in the playoff), its league's record, and your rivals' bowls.
@@ -2420,7 +2437,7 @@ function renderBowls() {
     : f === "top25" ? `${shown.length} bowls with a ranked team.`
     : `${shown.length} ${esc(confName(f))} bowl${shown.length === 1 ? "" : "s"}.${recs[f] && recs[f].w + recs[f].l ? ` In the postseason, playoff included: <b>${recText(recs[f])}</b>${recs[f].left ? `, ${recs[f].left} to play` : ""}.` : ""}`;
   $("#hero").innerHTML = `<div class="twh"><span class="eyebrow">${esc(DATA.season)} season · Bowl season</span>
-    <div class="bh"><div class="bh-main"><div class="row"><h1>The Bowls</h1></div>${filters}<p class="lede">${lede}</p>${bowlYours(me, all, recs)}</div>${bowlRecsHTML(recs, me, all)}</div></div>`;
+    <div class="row"><h1>The Bowls</h1>${filters}</div><p class="lede">${lede}</p></div>`;
   const tags = bowlTags(all.flatMap((g) => [g.home.id, g.away.id]), me);
   // Day by day, in local time: the days still to come first (today on top), then the results, latest first.
   const dayKey = (g) => new Date(g.date).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
@@ -2439,8 +2456,11 @@ function renderBowls() {
     return `<section class="bowl-day"><h3>${d.key === today ? "Today · " : ""}${esc(d.key)}</h3><div class="bowl-grid">${d.games.map((g) => bowlCard(g, tags, g === sel)).join("")}</div>${panel}</section>`;
   };
   const ahead = days.filter((d) => d.games.some((g) => !g.done)), done = days.filter((d) => d.games.every((g) => g.done)).reverse();
-  $("#live").innerHTML = shown.length ? `${ahead.length ? `<h2>${done.length ? "Still to play" : "The schedule"}</h2>${ahead.map(dayHTML).join("")}` : ""}${done.length ? `<h2 class="bowl-res">Results</h2>${done.map(dayHTML).join("")}` : ""}`
+  const list = shown.length ? `${ahead.length ? `<h2>${done.length ? "Still to play" : "The schedule"}</h2>${ahead.map(dayHTML).join("")}` : ""}${done.length ? `<h2 class="bowl-res">Results</h2>${done.map(dayHTML).join("")}` : ""}`
     : `<p class="po-status">${all.length ? "No bowls here." : "The bowls show up here once ESPN places both teams."}</p>`;
+  const rail = bowlYours(me, all, recs) + bowlRecsHTML(recs, me, all);
+  // The rail first, so on a phone (one column) it sits above the schedule; on a wider screen the grid puts it on the right.
+  $("#live").innerHTML = `<div class="bowl-wrap">${rail ? `<aside class="bowl-rail">${rail}</aside>` : ""}<div class="bowl-main">${list}</div></div>`;
   $("#must").innerHTML = ""; $("#groups").innerHTML = ""; $("#final").innerHTML = "";
   PO = null;
 }
