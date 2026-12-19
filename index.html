@@ -2251,7 +2251,11 @@ function renderPlayoff() {
     <div class="row"><h1>The Playoff</h1></div>${playoffStatus(B)}${yours}</div>`;
   // Only a real champion gets the banner: a projected one is already in the filled-in bracket.
   const champ = B.champ && !B.champ.picked ? `<div class="po-champ">${poLogo(B.champ.id)}<span><span class="s">National champion</span><b>${esc(poName(B.champ.id))}</b></span></div>` : "";
+  // On a phone the bracket scrolls sideways: a redraw (a pick, a live update) keeps it where it was
+  // rather than snapping back to the first round.
+  const wasX = $("#live .pbk-wrap")?.scrollLeft || 0;
   $("#live").innerHTML = `<h2>The bracket ${segHTML(me)}${calChip("playoff")}</h2>${champ}${poRun(B, me)}<div class="pbk-wrap"><div class="pbk-h" aria-hidden="true">${["First round", "Quarterfinals", "Semifinals", "Championship"].map((x) => `<span class="lin">${x}</span>`).join("")}${["First round", "Quarterfinals", "Semifinals & title", "Quarterfinals", "First round"].map((x, i) => `<span class="mir${i === 2 ? " c" : ""}">${x}</span>`).join("")}</div><div class="pbk">${cells}</div></div>${poNote(me)}`;
+  if (wasX) $("#live .pbk-wrap").scrollLeft = wasX;
   $("#groups").innerHTML = "";
   $("#final").innerHTML = "";
   PO = B;
