@@ -477,6 +477,7 @@
   .mt.you .nm { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
   .mt .pk { font: 700 12px var(--body); text-shadow: none; background: rgb(0 0 0 / 0.28); border-radius: 999px; padding: 1px 6px; margin-left: 4px; vertical-align: 3px; }
   .mt .pk.low { background: rgb(255 255 255 / 0.9); color: #b8322a; }
+  .mt .pk.fav { background: none; box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.55); font-weight: 600; }
   /* Phones scroll the bracket sideways anyway, so its columns can be wide enough for every name. */
   @media (max-width: 620px) { .pbk-h, .pbk { min-width: 900px; } .mt .pk { font-size: 10.5px; padding: 1px 4px; } .mt { font-size: 16px; gap: 6px; grid-template-columns: 26px minmax(0, 1fr) auto; } .mt .disc { width: 26px; height: 26px; } .mt .disc .logo { width: 18px; height: 18px; } .mt .sc { font-size: 19px; } }
   /* A tag rides in the score cell, so it costs the name no extra column. */
@@ -2016,10 +2017,14 @@ function playoffBracket() {
     // has no odds); one you haven't picked stays open.
     if (mode === "picks") {
       const id = poPicks()[m.key];
-      if (!id || (id !== m.top.id && id !== m.bot.id)) return null;
       const both = m.top.id && m.bot.id;
       const pq = both && g && g.pHome != null && g.home.id && g.away.id ? (g.home.id === m.top.id ? g.pHome : g.away.id === m.top.id ? 1 - g.pHome : null) : null;
       const pt = !both ? null : pq != null ? pq : poWinP(m.top.id, m.bot.id, m.round === 1 ? -1 : 0);
+      if (!id || (id !== m.top.id && id !== m.bot.id)) {
+        // Not picked yet: the favorite's odds, as a hint, without filling in the winner.
+        if (pt != null) m.fav = { id: pt >= 0.5 ? m.top.id : m.bot.id, p: Math.max(pt, 1 - pt) };
+        return null;
+      }
       m.pick = { id, p: pt == null ? null : id === m.top.id ? pt : 1 - pt };
       return id;
     }
@@ -2089,7 +2094,8 @@ function muRow(m, s, which) {
     return `<span class="mt tbd"><span class="disc"></span><span class="nm">TBD</span><span></span></span>`;
   }
   const sc = g && (g.state === "in" || fin) && sd && sd.score != null ? sd.score : "";
-  const pk = !fin && m.pick && m.pick.id === s.id && m.pick.p != null ? `<span class="pk${m.pick.p < 0.5 ? " low" : ""}">${FanScore.pct(m.pick.p)}</span>` : "";
+  const pk = fin ? "" : m.pick && m.pick.id === s.id && m.pick.p != null ? `<span class="pk${m.pick.p < 0.5 ? " low" : ""}">${FanScore.pct(m.pick.p)}</span>`
+    : !m.pick && m.fav && m.fav.id === s.id ? `<span class="pk fav" title="The favorite: ${esc(poName(s.id))} ${FanScore.pct(m.fav.p)} to win">${FanScore.pct(m.fav.p)}</span>` : "";
   const out = !fin && m.pick && m.pick.id !== s.id;
   const can = poMode() === "picks" && !state.shared && !fin;
   return `<span class="mt${lost || out ? " lost" : ""}${s.proj ? " proj" : ""}${s.picked ? " picked" : ""}${s.id === me ? " you" : ""}${can ? " can" : ""}"${can ? ` data-s="${which}" title="Pick ${esc(poName(s.id))}"` : ""}><span class="disc">${poLogo(s.id)}</span><span class="nm">${s.seed ? `<span class="n">${s.seed}</span>` : ""}${esc(poName(s.id))}${g ? ball(chartGame(g), s.id) : ""}</span><span class="sc">${PO_TAGS.get(s.id) || ""}${esc(sc)}${pk}</span></span>`;
@@ -2220,7 +2226,7 @@ function segHTML(me) {
 function poNote(me) {
   const mode = poMode();
   const odds = "Odds are ESPN's once a game is set, else from its FPI ratings.";
-  if (mode === "picks") return `<p class="note" title="${odds}">${state.shared ? "Someone's picks" : "Your picks"} in italics, with each pick's odds${state.shared ? "" : "; tap a team to pick it, tap again to undo"}.</p>`;
+  if (mode === "picks") return `<p class="note" title="${odds}">${state.shared ? "Someone's picks" : "Your picks"} in italics, with each pick's odds; an outlined number is the favorite in a game not yet picked${state.shared ? "" : ". Tap a team to pick it, tap again to undo"}.</p>`;
   return "";
 }
 
