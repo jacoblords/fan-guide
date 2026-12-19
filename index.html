@@ -2028,9 +2028,11 @@ function playoffBracket() {
       m.pick = { id, p: pt == null ? null : id === m.top.id ? pt : 1 - pt };
       return id;
     }
-    if (mode === "real" || !m.top.id || !m.bot.id) return null;
+    if (!m.top.id || !m.bot.id) return null;
     const pg = g && g.pHome != null && g.home.id && g.away.id ? (g.home.id === m.top.id ? g.pHome : g.away.id === m.top.id ? 1 - g.pHome : null) : null;
     const p = pg != null ? pg : poWinP(m.top.id, m.bot.id, m.round === 1 ? -1 : 0);
+    // As it stands: nobody's filled in, but the favorite's odds still show.
+    if (mode === "real") { if (p != null) m.fav = { id: p >= 0.5 ? m.top.id : m.bot.id, p: Math.max(p, 1 - p) }; return null; }
     // Your team wins every game it plays, so you see its odds at each step of the run.
     const me = poMe();
     if (mode === "team" && me && (m.top.id === me || m.bot.id === me)) { m.pick = { id: me, p: m.top.id === me ? p : 1 - p, forced: true }; return me; }
@@ -2227,7 +2229,7 @@ function poNote(me) {
   const mode = poMode();
   const odds = "Odds are ESPN's once a game is set, else from its FPI ratings.";
   if (mode === "picks") return `<p class="note" title="${odds}">${state.shared ? "Someone's picks" : "Your picks"} in italics, with each pick's odds; an outlined number is the favorite in a game not yet picked${state.shared ? "" : ". Tap a team to pick it, tap again to undo"}.</p>`;
-  return "";
+  return `<p class="note" title="${odds}">An outlined number is the favorite's odds in a game still to play.</p>`;
 }
 
 function renderPlayoff() {
