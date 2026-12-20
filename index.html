@@ -300,6 +300,10 @@
   .rowg .whybody:not(.card *) { padding: 6px 0 2px 90px; }
   .abt { display: grid; gap: 3px; font-size: 12.5px; color: var(--muted); margin-bottom: 8px; }
   .abt b { color: var(--ink); font-weight: 650; }
+  .meant { margin: 2px 0 10px; }
+  .meant h5, .whybody h5.before { margin: 0 0 4px; font: 600 11.5px var(--display); text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+  .meant ul { margin: 0; padding-left: 18px; display: grid; gap: 3px; font-size: 13.5px; }
+  .whybody h5.before { margin-top: 4px; }
   .stk { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; align-items: baseline; font-size: 13px; }
   .stk .lab { font-weight: 600; }
   .stk .det { grid-column: 1 / -1; color: var(--muted); font-size: 12.5px; line-height: 1.45; margin: 0 0 6px; }
@@ -628,6 +632,11 @@
   .ssn-list { padding: 0; gap: 0; overflow: hidden; }
   .ssn-list .rowg { border-top: 0; border-bottom: 1px solid var(--line); margin: 0 0 -1px; }
   .ssn-row .sg { display: grid; grid-template-columns: 52px 18px 20px minmax(0, 1fr) auto; align-items: center; gap: 8px; font-size: 14px; }
+  /* An open row keeps its date line (with ▴) over the card, so tapping it again folds it back. */
+  details.rowx.ssn-row[open] > summary > .sg { display: grid; }
+  details.rowx.ssn-row .sg { grid-template-columns: 52px 18px 20px minmax(0, 1fr) auto 10px; }
+  details.rowx.ssn-row .sg::after { content: "▾"; color: var(--faint); font-size: 11px; }
+  details.rowx.ssn-row[open] .sg::after { content: "▴"; }
   .ssn-row .d { color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
   .ssn-row .res { font: 700 13px var(--display); text-align: center; }
   .ssn-row .res.W { color: var(--good); } .ssn-row .res.L { color: var(--bad); }
@@ -663,6 +672,7 @@
     .hero .top > .ssn-seg { order: -1; margin-left: 0; width: 100%; box-sizing: border-box; }
     .hero .top .ssn-seg a { flex: 1; justify-content: center; }
     .ssn-row .sg { grid-template-columns: 44px 14px 20px minmax(0, 1fr) auto; gap: 6px; }
+    details.rowx.ssn-row .sg { grid-template-columns: 44px 14px 20px minmax(0, 1fr) auto 10px; }
     .ssn-row .l2 { padding-left: 0; }
   }
   .lg-box { border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px 10px; font-size: 13.5px; }
@@ -1077,13 +1087,16 @@ function cardHTML(r, opts = {}) {
   const going = li && li.going ? `<span class="pill ${li.going}">${li.going === "yes" ? "Going your way" : "Not going your way"}</span>`
     : res ? `<span class="pill ${res === "won" ? "yes" : "no"}">${res === "won" ? "Went your way" : "Didn't go your way"}</span>` : "";
   const split = r.conflict ? `<span class="pill split" title="${esc(r.split || "Signals disagree")}">⇄ Split</span>` : "";
-  const reason = r.reason ? `<div class="reason">${esc(r.reason)}${r.reason.endsWith(".") ? "" : "."}</div>` : "";
+  const said = (res && hindLead(g)) || r.reason;
+  const reason = said ? `<div class="reason">${esc(said)}${said.endsWith(".") ? "" : "."}</div>` : "";
   const hot = li && li.why ? `<div class="hotline">${esc(li.why)}</div>` : "";
   const key = g.id, open = state.open.has(key);
-  const why = r.signals.length
+  // Once it's over, Why says what the game meant first; the case made before kickoff follows.
+  const meant = res ? meantHTML(g) : "";
+  const why = r.signals.length || meant
     ? `<button class="whybtn" data-why="${esc(key)}" aria-expanded="${open}">Why</button>` : "<span></span>";
-  const whyBody = r.signals.length
-    ? `<div class="whybody"${open ? "" : " hidden"}>${r.split ? `<div class="splitline">${esc(r.split)}</div>` : ""}${tugHTML(r)}</div>` : "";
+  const whyBody = r.signals.length || meant
+    ? `<div class="whybody"${open ? "" : " hidden"}>${meant}${meant && r.signals.length ? `<h5 class="before">Before kickoff</h5>` : ""}${r.split ? `<div class="splitline">${esc(r.split)}</div>` : ""}${tugHTML(r)}</div>` : "";
   const tint = r.pick ? esc(T(r.pick).color || "#888") : "var(--line)";
   const biggest = opts.biggest ? `<span class="pill big">Biggest</span>` : "";
   const upset = r.upset ? `<span class="pill upset" title="${upsetLine(r.upset)}">Upset</span>` : "";
@@ -1101,6 +1114,11 @@ function cardHTML(r, opts = {}) {
   });
 }
 
+// A finished game says what it meant (FanScore.hindsight), not what it could have done.
+const HIND = new WeakMap();
+const hindOf = (g) => { if (!HIND.has(g)) HIND.set(g, FanScore.hindsight(IX, g)); return HIND.get(g); };
+const hindLead = (g) => { const h = hindOf(g); return h.length ? h[0].text : null; };
+const meantHTML = (g) => { const h = hindOf(g); return h.length ? `<div class="meant"><h5>What it meant</h5><ul>${h.slice(0, 4).map((x) => `<li>${esc(x.text)}.</li>`).join("")}</ul></div>` : ""; };
 const rkName = (id) => { const t = T(id); return (t.rank ? `<span class="rk">${esc(t.rank)}</span> ` : "") + esc(nm(id)); };
 
 // "Upset: Washington won as a 21% underdog", for a finished game the winner was given under 25%.
@@ -1122,7 +1140,7 @@ function compactHTML(r) {
   const chart = r.unfolded && g.wp && (g.state === "in" || fin) && !rowOpen(g) ? wpChart(g) : "";
   const upset = r.upset ? `<b class="upset-tag">Upset:</b> ${upsetLine(r.upset)}. ` : "";
   return rowx(g, `${fin ? " final" : ""}${r.upset ? " upset" : ""}`, `<div class="l1"><span class="t">${when}</span>${r.rival ? nope(r.rival.id) : r.pick ? logo(r.pick, "sm") : ""}<span>${line}</span>${r.conflict ? '<span class="pill split" title="' + esc(r.split || "") + '">⇄</span>' : ""}<span class="s">${starsHTML(r.stars)}</span></div>
-    <div class="l2">${upset}${fin ? (r.result === "won" ? "Went your way. " : r.result === "lost" ? "Didn't go your way. " : "") : ""}${esc(r.reason || "")}</div>${chart}${fin ? afterHTML(r) : ""}`, () => cardHTML(r));
+    <div class="l2">${upset}${fin ? (r.result === "won" ? "Went your way. " : r.result === "lost" ? "Didn't go your way. " : "") : ""}${esc((fin && !r.upset && hindLead(g)) || r.reason || "")}</div>${chart}${fin ? afterHTML(r) : ""}`, () => cardHTML(r));
 }
 
 // A game's one-line row opens to its full card: tap the row (its links still go where they
@@ -1184,7 +1202,7 @@ function finalHTML(r) {
   const res = r.mine ? (w === state.team ? "won" : "lost") : r.result;
   const mark = res === "won" ? "✓" : res === "lost" ? "✗" : "·";
   return `<div class="rowg final"><div class="l1"><span class="res ${res || ""}">${mark}</span>${logo(w, "sm")}<span><b>${rkName(w)}</b> beat ${rkName(l)} ${esc(ws)}-${esc(ls)}</span><span class="s">${starsHTML(r.stars)}</span></div>
-    <div class="l2">${res === "won" ? "Went your way" : res === "lost" ? "Didn't go your way" : ""}${r.reason ? (res ? ". " : "") + esc(r.reason) : ""}</div>${afterHTML(r)}</div>`;
+    <div class="l2">${res === "won" ? "Went your way" : res === "lost" ? "Didn't go your way" : ""}${(hindLead(g) || r.reason) ? (res ? ". " : "") + esc(hindLead(g) || r.reason) : ""}</div>${afterHTML(r)}</div>`;
 }
 
 // ---- page ----------------------------------------------------------------------------------
@@ -1221,7 +1239,7 @@ function loadCharts(week) {
       for (const [id, w] of Object.entries(byId && typeof byId === "object" ? byId : {})) if (/^\d{1,12}$/.test(id) && isChart(w)) ok[id] = w;
       pastCharts.set(week, ok);
       withCharts(DATA);
-      if (state.week === week && Object.keys(ok).length) redraw();
+      if ((state.week === week || state.view === "season") && Object.keys(ok).length) redraw();
     });
 }
 
@@ -1346,8 +1364,9 @@ const rkLinked = (id, links = true) => (links ? teamLink(id, rkName(id)) : rkNam
 const favLine = (g, p) => { const [t, q] = p >= 0.5 ? [g.home, p] : [g.away, 1 - p]; return `${esc(nm(t))} ${FanScore.pct(q)} to win`; };
 // The card's one line: the bigger stake, else the upset, else just the odds.
 // A game with nothing at stake says so in three words, quietly (its odds are on the card already).
-const natQuiet = (r) => !r.reason && !r.upset;
-const natLead = (r) => (r.reason ? esc(r.reason) + "." : r.upset ? upsetLine(r.upset) + "." : "Little at stake.");
+const natFinal = (r) => r.game.done && !r.game.canceled && r.game.winner;
+const natQuiet = (r) => !r.reason && !r.upset && !(natFinal(r) && hindLead(r.game));
+const natLead = (r) => { const h = natFinal(r) && hindLead(r.game); return h ? esc(h) + "." : r.reason ? esc(r.reason) + "." : r.upset ? upsetLine(r.upset) + "." : "Little at stake."; };
 
 // Why, for a reader who may not know either team: who they are, then each stake with its numbers,
 // then why the game sits where it does (stakes times drama).
@@ -1381,7 +1400,7 @@ function natWhyHTML(r) {
     parts.push(`<span class="lab">Playoff field</span>${starsHTML(r.stakes.playoff, "playoff stakes (estimate)")}<div class="det"><table class="sw"><caption>Odds to make the playoff${fin ? ", either way it could have gone" : ""}</caption>
       <tr><th></th><th>${ab(g.away)} wins</th><th>${ab(g.home)} wins</th></tr>${rows}</table>Estimated: the five highest-ranked champions get in, then the highest-ranked others.</div>`);
   }
-  if (r.playoff) {
+  if (r.playoff && !(g.done && !g.canceled && g.winner)) { // a finished game's real moves are in What it meant
     const seen = new Set(), items = r.playoff.lines.filter((x) => !seen.has(x.team) && seen.add(x.team)).slice(0, 2);
     const det = items.map((x) => `${rkProse(x.team)}: about No. ${Math.max(1, Math.round(x.win))} with a win, No. ${Math.round(x.loss)} with a loss (top ${x.line} is ${esc(({ 4: "a bye", 12: "the field" })[x.line] || "a line")})`).join("<br>");
     parts.push(`<span class="lab">Playoff line</span>${starsHTML(r.stakes.playoff, "playoff stakes (estimate)")}<div class="det">${det}. Estimated from the rankings.</div>`);
@@ -1392,7 +1411,8 @@ function natWhyHTML(r) {
     : g.state === "in" ? `${favLine(g, r.pNow)} now, ${favLine(g, r.p).replace(/ to win$/, "")} before kickoff`
     : `${favLine(g, r.p)}${g.spread ? " · " + esc(g.spread) : ""}${Math.abs(r.p - 0.5) < 0.1 ? ": close to a coin flip" : ""}`;
   parts.push(`<span class="lab">Odds</span><span></span><div class="det">${drama}. Close games, and surprises, rank higher.</div>`);
-  return `<div class="abt">${abt}</div><div class="stk">${parts.join("")}</div>`;
+  // Who the teams are is today's records and races: beside a finished game that reads as then, so it's left out.
+  return `${fin ? meantHTML(g) : `<div class="abt">${abt}</div>`}<div class="stk">${parts.join("")}</div>`;
 }
 
 const whyParts = (r) => {
@@ -1438,7 +1458,7 @@ function natRowHTML(r, opts = {}) {
   const odds = fin ? movedHTML(g) : null;
   // No Why button on the row: the card it opens to has one.
   return rowx(g, `${fin ? " final" : ""}${r.upset ? " upset" : ""}`, `<div class="l1">${l1}<span class="s">${starsHTML(r.stars, NAT_TIP)}</span></div>
-    <div class="l2">${upset}${r.reason ? esc(r.reason) + "." : r.upset ? "" : favLine(g, r.p) + "."}</div>
+    <div class="l2">${upset}${fin && !r.upset && hindLead(g) ? esc(hindLead(g)) + "." : r.reason ? esc(r.reason) + "." : r.upset ? "" : favLine(g, r.p) + "."}</div>
     ${CfbUI.line("Title odds", odds || "")}`, () => natCardHTML(r));
 }
 
@@ -3310,6 +3330,9 @@ document.addEventListener("toggle", (e) => {
   const key = el.dataset && (el.dataset.id || (el.dataset.g && "g:" + el.dataset.g));
   if (!key) return;
   if (el.open && el.classList.contains("rowx")) {
+    // A past week's chart lives in its own file, fetched the first time one of its games opens.
+    const g = DATA.games.find((x) => rowKey(x) === key);
+    if (g) loadCharts(g.week);
     const slot = el.querySelector(":scope > .rowcard"), card = rowCards.get(key);
     if (slot && !slot.firstElementChild && card) slot.innerHTML = card();
   }

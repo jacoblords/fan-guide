@@ -603,3 +603,55 @@ test("field: no model outside title weekend or under another format", () => {
   assert.strictEqual(S.bracket(fixture(), 12), null);
   assert.strictEqual(S.bracket(titleFixture({ season: 2027 }), 14), null);
 });
+
+// ---- in hindsight ----------------------------------------------------------------------------
+
+/** A finished week-10 game, A (ranked 9 going in) losing at home to B, with the polls either side. */
+function hindsightFixture(over = {}) {
+  const team = (id, extra = {}) => ({ id, abbr: id, name: id, short: id, conf: "4", record: [6, 4, 4, 3], fpi: 10, rank: null, pickable: true, ...extra });
+  const g = { id: "h1", week: 10, date: "2026-11-07T19:00Z", home: "A", away: "B", conf: true, done: true, winner: "B", homeScore: 17, awayScore: 24, pHome: 0.85 };
+  return S.index({
+    season: 2026, week: 12,
+    confs: { 4: { name: "Big 12", p4: true } },
+    teams: [team("A", { rank: 15, record: [8, 2, 6, 2] }), team("B", { record: [3, 7, 2, 5] })],
+    games: [
+      ...[1, 2, 3, 4, 5, 6].map((w) => ({ id: "a" + w, week: w, date: `2026-09-${10 + w}T19:00Z`, home: "A", away: "Z" + w, done: true, winner: "A", homeScore: 30, awayScore: 10 })),
+      g,
+    ],
+    confOdds: { 4: { name: "Big 12", teams: {}, games: {}, moved: { h1: { A: [0.6, 0.2], B: [0, 0] } } } },
+    history: {
+      AP: [{ week: 10, date: "2026-11-03T00:00Z", ranks: { A: 9 } }, { week: 11, date: "2026-11-10T00:00Z", ranks: { A: 15 } }],
+    },
+    ...over,
+  });
+}
+
+test("hindsight: a finished game says what it did, from the real polls and title odds", () => {
+  const ix = hindsightFixture();
+  const texts = S.hindsight(ix, ix.data.games.find((g) => g.id === "h1")).map((x) => x.text);
+  assert.ok(texts.includes("B won as a 15% underdog"), texts.join(" / "));
+  assert.ok(texts.includes("A's Big 12 title-game odds went 60% → 20%"), texts.join(" / "));
+  assert.ok(texts.includes("A fell from No. 9 to No. 15 in the AP poll, outside the top 12"), texts.join(" / "));
+  assert.ok(texts.includes("A's first loss (6-1)"), texts.join(" / "));
+  assert.ok(texts.includes("A is No. 15 now (8-2), a win that has aged well for B"), texts.join(" / "));
+  assert.strictEqual(texts[0], "A's Big 12 title-game odds went 60% → 20%", "a 40-point swing leads");
+  const unranked = hindsightFixture({ teams: [{ id: "A", abbr: "A", short: "A", conf: "4", record: [8, 2, 6, 2], fpi: 20 }, { id: "B", abbr: "B", short: "B", conf: "4", record: [3, 7, 2, 5], fpi: 1 }] });
+  assert.ok(S.hindsight(unranked, unranked.data.games.find((g) => g.id === "h1")).some((x) => x.text === "B is 3-7 now, a loss that has aged badly for A"));
+});
+
+test("hindsight: clinching and elimination, and nothing before the final", () => {
+  const ix = hindsightFixture({ confOdds: { 4: { name: "Big 12", teams: {}, games: {}, moved: { h1: { B: [0.4, 1], A: [0.3, 0] } } } } });
+  const g = ix.data.games.find((x) => x.id === "h1");
+  const texts = S.hindsight(ix, g).map((x) => x.text);
+  assert.ok(texts.includes("The win put B in the Big 12 title game"), texts.join(" / "));
+  assert.ok(texts.includes("The loss knocked A out of the Big 12 title race"), texts.join(" / "));
+  assert.deepStrictEqual(S.hindsight(ix, { ...g, done: false, winner: null }), []);
+});
+
+test("hindsight: no poll line until the next poll is out, and none across two games", () => {
+  const one = hindsightFixture({ history: { AP: [{ week: 10, date: "2026-11-03T00:00Z", ranks: { A: 9 } }] } });
+  assert.ok(!S.hindsight(one, one.data.games.find((g) => g.id === "h1")).some((x) => x.key === "poll"));
+  const two = hindsightFixture();
+  two.played.get("A").push({ id: "x", date: "2026-11-08T19:00Z", home: "A", away: "Q", done: true, winner: "A" });
+  assert.ok(!S.hindsight(two, two.data.games.find((g) => g.id === "h1")).some((x) => x.key === "poll"));
+});

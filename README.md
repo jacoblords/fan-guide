@@ -90,6 +90,28 @@ carries each team's season leaders (a finished one only that game's), so `leader
 `data.json` takes each team's from its next game, regular season or postseason, and a team whose
 season is over keeps the last ones published.
 
+## After the final: what a game meant
+
+Before kickoff a card says what a game could do; once it's final, on every page and in any week,
+it says what it did instead (`hindsight()` in `score.js`): the card's lead line, a row's second
+line, and **What it meant** at the top of Why (the case made before kickoff follows, under
+"Before kickoff"). From published numbers where there are any:
+
+- **Title races:** the odds Title Paths recorded at the final ("put Wake Forest in the ACC title
+  game", "Texas' SEC title-game odds went 62% → 46%").
+- **The polls:** each team's real move, the last release before the game to the first after,
+  from `history` (CFP once it's out, else AP); worth saying when a team entered or left the
+  Top 25, crossed a playoff line or moved three places. None until the next poll is out, nor
+  when the team played twice in between.
+- **Upsets** (the winner under 40% before kickoff) and **unbeaten runs** kept or ended, for a team
+  ranked going in or five games deep.
+- **Since:** for a game before this week, a beaten team that's ranked now ("a win that has aged
+  well") or a winner with a losing record now ("a loss that has aged badly").
+
+A finished game's Why leaves out today's records and races (they'd read as the teams' then) and
+the playoff-line estimate (its real move is above). A past week's win-probability charts load
+the first time one of its games opens.
+
 ## Title weekend
 
 Every conference championship on one page: the title games' week in the week selector, which
