@@ -2428,14 +2428,17 @@ function homerHTML(m) {
   try { h = CfbHomer.homerCase({ ...DATA, games: [...DATA.games, ...post] }, us, them); } catch (e) { return ""; }
   const pts = [];
   if (h.headToHead) pts.push(`Head to head: ${esc(h.headToHead.join(", "))}.`);
-  for (const c of h.commonOpponents.quoted.slice(0, 2)) pts.push(esc(c.claim));
+  // A common opponent's claim opens with its name ("BYU: Utah W 28-20, …"): that name links to its season.
+  for (const c of h.commonOpponents.quoted.slice(0, 2)) pts.push(c.opponentId && c.claim.startsWith(c.opponent) ? seasonLink(c.opponentId, esc(c.opponent)) + esc(c.claim.slice(c.opponent.length)) : esc(c.claim));
   for (const x of h.splits.quoted.slice(0, 3)) pts.push(esc(x.claim));
   for (const x of h.models.quoted.slice(0, 2)) pts.push(esc(x.claim));
   for (const x of h.excuses.slice(0, 2)) pts.push(esc(x));
   pts.splice(6);
   const best = !h.transitive.none && h.transitive.best[0];
   // The chain as a ladder, one win a line: each loser is the next line's winner, so it reads down.
-  const chain = best ? `<ol class="hm-chain" aria-label="${esc(best.claim)}">${best.chain.map((l) => `<li aria-hidden="true"><span class="w">${poLogo(l.winnerId)}${esc(abbrOf(l.winnerId))}</span><span class="v">beat</span><span class="l">${poLogo(l.loserId)}${esc(abbrOf(l.loserId))}</span><span class="sc">${esc(l.score)}</span></li>`).join("")}</ol>` : "";
+  // Each team in it links to its season, so a reader can check the win it's built on.
+  const hl = (id) => (IX.teams.has(id) ? seasonLink(id, esc(abbrOf(id))) : esc(abbrOf(id)));
+  const chain = best ? `<ol class="hm-chain" aria-label="The chain of wins">${best.chain.map((l) => `<li><span class="w">${poLogo(l.winnerId)}${hl(l.winnerId)}</span><span class="v">beat</span><span class="l">${poLogo(l.loserId)}${hl(l.loserId)}</span><span class="sc">${esc(l.score)}</span></li>`).join("")}</ol>` : "";
   const side = (id) => `<button data-homer="${esc(id)}" aria-pressed="${id === us}">${poLogo(id)}${esc(abbrOf(id))}</button>`;
   return `<div class="homer" style="--team:${esc(safeColor(T(us).color))}">
     <div class="hm-h"><h4>Why ${esc(short(us))} wins</h4><span class="seg" role="group" aria-label="Make the case for">${side(m.top.id)}${side(m.bot.id)}</span></div>
