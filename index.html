@@ -640,6 +640,8 @@
   .ssn-row .sc { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .ssn-row .sc.live { color: var(--live); }
   .ssn-row.post .l2 a { color: inherit; font-weight: 600; }
+  .mu-panel .side-t .ssn-a { font-size: 12px; font-weight: 600; color: var(--muted); text-decoration: none; }
+  .mu-panel .side-t .ssn-a:hover { color: var(--ink); text-decoration: underline; }
   .ssn-stats { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; margin: 0; font-size: 13.5px; }
   .ssn-stats dt { color: var(--muted); }
   .ssn-stats dd { margin: 0; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -1094,7 +1096,7 @@ function cardHTML(r, opts = {}) {
   const biggest = opts.biggest ? `<span class="pill big">Biggest</span>` : "";
   const upset = r.upset ? `<span class="pill upset" title="${upsetLine(r.upset)}">Upset</span>` : "";
   const climb = li && li.climbed >= 1 ? `<span class="climb" title="Up from ${esc(r.preStars)} stars before kickoff">▲ was ${esc(r.preStars)}</span> ` : "";
-  return CfbUI.card(cardGame(r), {
+  return CfbUI.card(cardGame(r, true), {
     className: ["card", r.mine && "mine", live && "live", opts.pulse && "hot", r.upset && "upset"].filter(Boolean).join(" "),
     tags: biggest + upset + going + split,
     meta: climb + starsHTML(r.stars),
@@ -1114,6 +1116,9 @@ const hindLead = (g) => { const h = hindOf(g); return h.length ? h[0].text : nul
 const meantHTML = (g) => { const h = hindOf(g); return h.length ? `<div class="meant"><h5>What it meant</h5><ul>${h.slice(0, 4).map((x) => `<li>${esc(x.text)}.</li>`).join("")}</ul></div>` : ""; };
 // A team's name with its rank: the rank it carried into game g when g is given and past, else today's.
 const rankOf = (id, g) => (g ? FanScore.rankAt(IX, id, g) : T(id).rank);
+// Team ids by the name the prose uses (FanScore.name: short, school or abbreviation).
+let SHORT_NAMES = null;
+const byShortName = () => { if (!SHORT_NAMES || SHORT_NAMES.ix !== IX) { SHORT_NAMES = new Map(DATA.teams.map((t) => [nm(t.id), t.id])); SHORT_NAMES.ix = IX; } return SHORT_NAMES; };
 const rkName = (id, g) => { const rk = rankOf(id, g); return (rk ? `<span class="rk">${esc(rk)}</span> ` : "") + esc(nm(id)); };
 
 // "Upset: Washington won as a 21% underdog", for a finished game the winner was given under 25%.
@@ -1123,9 +1128,10 @@ function compactHTML(r) {
   const g = r.game;
   const other = r.pick === g.home ? g.away : g.home;
   const named = r.pick && (T(r.pick).short || T(r.pick).name);
-  const line = !r.pick ? `${rkName(g.away, g)} at ${rkName(g.home, g)}`
-    : r.rival && r.rival.playing ? `Root against <b>${rkName(r.rival.id, g)}</b> <span class="muted">vs ${rkName(r.pick, g)}</span>`
-    : named ? `Root for <b>${rkName(r.pick, g)}</b> over ${rkName(other, g)}` : `Root against <b>${rkName(other, g)}</b>`;
+  const L = (id) => rkLinked(id, true, g);
+  const line = !r.pick ? `${L(g.away)} at ${L(g.home)}`
+    : r.rival && r.rival.playing ? `Root against <b>${L(r.rival.id)}</b> <span class="muted">vs ${L(r.pick)}</span>`
+    : named ? `Root for <b>${L(r.pick)}</b> over ${L(other)}` : `Root against <b>${L(other)}</b>`;
   const fin = g.done && !g.canceled && g.winner;
   const score = `${esc(T(g.away).abbr || "")}${ball(g, g.away)} ${esc(g.awayScore)}-${esc(g.homeScore)} ${esc(T(g.home).abbr || "")}${ball(g, g.home)}`;
   const when = g.state === "in" ? `<b style="color:var(--live)">${score}</b>`
@@ -1196,7 +1202,7 @@ function finalHTML(r) {
   const ws = w === g.home ? g.homeScore : g.awayScore, ls = w === g.home ? g.awayScore : g.homeScore;
   const res = r.mine ? (w === state.team ? "won" : "lost") : r.result;
   const mark = res === "won" ? "✓" : res === "lost" ? "✗" : "·";
-  return `<div class="rowg final"><div class="l1"><span class="res ${res || ""}">${mark}</span>${logo(w, "sm")}<span><b>${rkName(w, g)}</b> beat ${rkName(l, g)} ${esc(ws)}-${esc(ls)}</span><span class="s">${starsHTML(r.stars)}</span></div>
+  return `<div class="rowg final"><div class="l1"><span class="res ${res || ""}">${mark}</span>${logo(w, "sm")}<span><b>${rkLinked(w, true, g)}</b> beat ${rkLinked(l, true, g)} ${esc(ws)}-${esc(ls)}</span><span class="s">${starsHTML(r.stars)}</span></div>
     <div class="l2">${res === "won" ? "Went your way" : res === "lost" ? "Didn't go your way" : ""}${(hindLead(g) || r.reason) ? (res ? ". " : "") + esc(hindLead(g) || r.reason) : ""}</div>${afterHTML(r)}</div>`;
 }
 
@@ -1260,7 +1266,9 @@ function render() {
   const h = FanScore.headline(IX, f, state.week, rows);
   const cal = (DATA.calendar || []).find((c) => c.week === state.week);
   const range = cal ? new Date(cal.start.replace("Z", ":00Z")).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : "";
-  const pullHTML = esc(h.pull).replace(/(Beat |pull for |Pull for )([^,.]+)/g, (m, a, b) => a + "<b>" + b + "</b>").replace(/(, |and )([A-Z][^,.]*?)(?=,| and|\.)/g, (m, a, b) => (b.startsWith("<b>") || b.startsWith("pull") ? m : a + "<b>" + b + "</b>"));
+  const pullHTML = esc(h.pull).replace(/(Beat |pull for |Pull for )([^,.]+)/g, (m, a, b) => a + "<b>" + b + "</b>").replace(/(, |and )([A-Z][^,.]*?)(?=,| and|\.)/g, (m, a, b) => (b.startsWith("<b>") || b.startsWith("pull") ? m : a + "<b>" + b + "</b>"))
+    // Each team named links to its page, as team names do everywhere else.
+    .replace(/<b>([^<]+)<\/b>/g, (m, n) => { const id = byShortName().get(n.replace(/ \d+-\d+$/, "")); return id ? `<b>${teamLink(id, n)}</b>` : m; });
   // Week buttons, as on Title Paths' gameday: this week ringed, the one shown filled.
   const chips = weekChips();
   const rv = f.rivals.filter((id) => IX.teams.has(id));
@@ -1655,7 +1663,7 @@ function tapeHTML(a, b, ca, cb, gid, more = "") {
     ["Strength of record", A.sor ? "No. " + A.sor : "–", B.sor ? "No. " + B.sor : "–", A.sor || 999, B.sor || 999, -1],
     ["ESPN FPI", f1(A.fpi), f1(B.fpi), A.fpi, B.fpi, 1],
   ];
-  const head = `<span class="a hd">${logo(a, "sm")}${esc(abbrOf(a))}</span><span class="k"></span><span class="b hd">${esc(abbrOf(b))}${logo(b, "sm")}</span>`;
+  const head = `<span class="a hd">${logo(a, "sm")}${seasonLink(a, esc(abbrOf(a)))}</span><span class="k"></span><span class="b hd">${seasonLink(b, esc(abbrOf(b)))}${logo(b, "sm")}</span>`;
   const tape = `<div class="tape" role="table" aria-label="Tale of the tape">${head}${rows.map(([k, x, y, vx, vy, dir]) => {
     const better = vx == null || vy == null || vx === vy ? 0 : (vx - vy) * dir > 0 ? -1 : 1;
     return `<span class="a${better < 0 ? " up" : ""}" role="cell" style="--team:${ca}">${esc(x)}</span><span class="k" role="rowheader">${k}</span><span class="b${better > 0 ? " up" : ""}" role="cell" style="--team:${cb}">${esc(y)}</span>`;
@@ -1673,7 +1681,7 @@ function tapeHTML(a, b, ca, cb, gid, more = "") {
   const ma = by(sa), mb = by(sb), both = [...ma.keys()].filter((k) => mb.has(k));
   const cell = (rs, cls) => `<span class="${cls}">${rs.map((r) => `<span class="${r.win ? "W" : "L"}">${r.win ? "W" : "L"} ${r.us}-${r.them}</span>`).join(", ")}</span>`;
   const wins = (m) => both.reduce((n, k) => n + m.get(k).filter((r) => r.win).length, 0), cnt = (m) => both.reduce((n, k) => n + m.get(k).length, 0);
-  const common = both.length ? `<h4>Common opponents</h4><div class="common">${who(a, "a")}<span class="o"></span>${who(b, "b")}${both.map((k) => `${cell(ma.get(k), "a")}<span class="o">${esc(abbrOf(k))}</span>${cell(mb.get(k), "b")}`).join("")}</div>
+  const common = both.length ? `<h4>Common opponents</h4><div class="common">${who(a, "a")}<span class="o"></span>${who(b, "b")}${both.map((k) => `${cell(ma.get(k), "a")}<span class="o">${seasonLink(k, esc(abbrOf(k)))}</span>${cell(mb.get(k), "b")}`).join("")}</div>
     <p class="note">${esc(abbrOf(a))} ${wins(ma)}-${cnt(ma) - wins(ma)}, ${esc(abbrOf(b))} ${wins(mb)}-${cnt(mb) - wins(mb)} against them.</p>` : "";
   return `<div class="tape-cols"><div class="blk"><h4>Tale of the tape</h4>${tape}</div>
     <div class="blk"><h4>Last five</h4><div class="form">${five(sa, a, "a")}${five(sb, b, "b")}</div>${meet}${common}${more}</div></div>`;
@@ -2264,12 +2272,12 @@ function poYours(B, me) {
     const lines = [];
     if (bowl) {
       const opp = bowl.home.id === me ? bowl.away.id : bowl.home.id, mine = sideOf(bowl, me), theirs = sideOf(bowl, opp);
-      lines.push(bowl.done ? `${mine.winner ? "Won" : "Lost"} the <b>${esc(bowl.name)}</b> ${esc(mine.score)}-${esc(theirs.score)} vs ${esc(poName(opp))}.`
-        : `Bowl: the <a href="${esc(bowlsHash(me, "all", bowlSlug(bowl)))}"><b>${esc(bowl.name)}</b></a> vs ${esc(poName(opp))}, ${esc(poWhen(bowl, true))}${bowl.tv ? ` on ${esc(bowl.tv)}` : ""}.`);
+      lines.push(bowl.done ? `${mine.winner ? "Won" : "Lost"} the <b>${esc(bowl.name)}</b> ${esc(mine.score)}-${esc(theirs.score)} vs ${oppLink(opp)}.`
+        : `Bowl: the <a href="${esc(bowlsHash(me, "all", bowlSlug(bowl)))}"><b>${esc(bowl.name)}</b></a> vs ${oppLink(opp)}, ${esc(poWhen(bowl, true))}${bowl.tv ? ` on ${esc(bowl.tv)}` : ""}.`);
     }
     const inField = [...B.bySeed.values()];
     const rv = rivalsFor(me).filter((id) => inField.includes(id));
-    if (rv.length) lines.push(`Root against ${rv.map((id) => `<b>${esc(short(id))}</b>`).join(" and ")}: your rival${rv.length > 1 ? "s are" : " is"} in.`);
+    if (rv.length) lines.push(`Root against ${rv.map((id) => `<b>${seasonLink(id, esc(short(id)))}</b>`).join(" and ")}: your rival${rv.length > 1 ? "s are" : " is"} in.`);
     const res = (IX.played.get(me) || []).filter((g) => finalOf(g) && inField.includes(g.home === me ? g.away : g.home));
     if (res.length) lines.push(`In the field, from your schedule: ${res.map((g) => { const o = g.home === me ? g.away : g.home, [us, them] = g.home === me ? [g.homeScore, g.awayScore] : [g.awayScore, g.homeScore]; return `${g.winner === me ? "beat" : "lost to"} ${esc(short(o))} ${Math.max(us, them)}-${Math.min(us, them)}`; }).join(", ")}.`);
     const conf = inField.filter((id) => id !== me && T(id).conf && T(id).conf === T(me).conf);
@@ -2455,7 +2463,7 @@ function matchupHTML(m) {
     const beat = s.picked && (m.feeds || [])[which] && (m.feeds || [])[which].pick && (m.feeds || [])[which].pick.p != null ? m.feeds[which].pick : null;
     const sub = [beat ? `Projected: ${FanScore.pct(beat.p)} to get here` : "", s.seed ? `No. ${s.seed} seed${s.proj ? " (projected)" : ""}` : "", rec(s.id), champ ? `${confName(t.conf)} champion` : t.conf ? confName(t.conf) : ""].filter(Boolean).join(" · ");
     const score = (live || fin) && sd && sd.score != null ? `<span class="big">${esc(sd.score)}</span>` : "";
-    return `<div class="side-t${fin && sd && !sd.winner ? " lost" : ""}" style="--team:${esc(safeColor(t.color))}">${IX.teams.has(s.id) ? logo(s.id, "lg") : poLogo(s.id)}<b>${teamLink(s.id, esc(poName(s.id)))}</b><span class="s">${esc(sub)}</span>${score}</div>`;
+    return `<div class="side-t${fin && sd && !sd.winner ? " lost" : ""}" style="--team:${esc(safeColor(t.color))}">${IX.teams.has(s.id) ? logo(s.id, "lg") : poLogo(s.id)}<b>${teamLink(s.id, esc(poName(s.id)))}</b><span class="s">${esc(sub)}</span>${score}${IX.teams.has(s.id) && T(s.id).abbr ? `<a class="ssn-a" href="${esc(seasonHash(s.id))}">Season ›</a>` : ""}</div>`;
   };
   const mid = live ? `<span class="live">● ${esc(g.detail || "Live")}</span>` : fin ? "Final" : `<span class="vs-t">vs</span>`;
   const rg = gamesNow().filter((x) => x.round === m.round).map((x) => new Date(x.date)).sort((a, b) => a - b);
@@ -2618,9 +2626,9 @@ function bowlYours(me, bowls) {
   if (mine) {
     const opp = mine.home.id === me ? mine.away.id : mine.home.id, us = sideOf(mine, me), them = sideOf(mine, opp);
     const when = new Date(mine.date).toLocaleString(undefined, mine.timeValid === false ? { weekday: "short", month: "short", day: "numeric" } : { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-    line = mine.done ? `<b>${us.winner ? "Won" : "Lost"} ${esc(Math.max(us.score, them.score))}-${esc(Math.min(us.score, them.score))}</b> ${us.winner ? "over" : "to"} ${esc(poName(opp))} · ${esc(mine.name)}`
-      : mine.state === "in" ? `<b class="lv">${esc(us.score ?? 0)}-${esc(them.score ?? 0)}</b> vs ${esc(poName(opp))} · ${esc(mine.detail || "Live")} · ${esc(mine.name)}`
-      : `<b>vs ${esc(poName(opp))}</b> · ${esc(mine.name)} · <span class="muted">${esc(when)}${mine.tv ? ` · ${esc(mine.tv)}` : ""}</span>`;
+    line = mine.done ? `<b>${us.winner ? "Won" : "Lost"} ${esc(Math.max(us.score, them.score))}-${esc(Math.min(us.score, them.score))}</b> ${us.winner ? "over" : "to"} ${oppLink(opp)} · ${esc(mine.name)}`
+      : mine.state === "in" ? `<b class="lv">${esc(us.score ?? 0)}-${esc(them.score ?? 0)}</b> vs ${oppLink(opp)} · ${esc(mine.detail || "Live")} · ${esc(mine.name)}`
+      : `<b>vs ${oppLink(opp)}</b> · ${esc(mine.name)} · <span class="muted">${esc(when)}${mine.tv ? ` · ${esc(mine.tv)}` : ""}</span>`;
   } else line = inPo ? `<b>In the playoff.</b> <a href="#playoffs/${esc(teamHash(me))}">Follow ${esc(short(me))} through the bracket →</a>` : `<b>${esc(short(me))} isn't in a bowl.</b>`;
   return `<p class="yours-1" style="--you:${color}">${logo(me, "sm")}<span>${line}</span></p>`;
 }
@@ -2714,6 +2722,8 @@ document.addEventListener("click", (e) => {
 // ESPN's season leaders, and where to read more (ESPN, Reddit, X). Opponents link to their own
 // season pages, so a reader can follow a schedule around without leaving the site.
 const seasonHash = (id) => "#" + teamHash(id) + "/season";
+// A postseason opponent's name, linked to its season when it's a team the data knows.
+const oppLink = (id) => (IX.teams.has(id) ? seasonLink(id, esc(poName(id))) : esc(poName(id)));
 const seasonLink = (id, html) => (T(id).abbr ? `<a class="tlink" href="${esc(seasonHash(id))}" title="${esc(nm(id))}'s season">${html}</a>` : html);
 const recStr = (w, l) => `${w}-${l}`;
 // An opponent's record (as game g left it, when given), for FBS teams only (data.json counts only an
@@ -2822,7 +2832,8 @@ function renderSeason() {
     : title ? `In the ${esc(league)} title game.`
     : odds ? (odds.clinched ? `Clinched a spot in the ${esc(league)} title game.` : odds.eliminated ? `Out of the ${esc(league)} title race.`
       : odds.p != null ? `${esc(league)} title-game odds: <b>${FanScore.pct(odds.p)}</b> <span class="muted">(Title Paths)</span>` : "") : "";
-  const sub = [`${recStr(r[0], r[1])}`, league && r[2] + r[3] ? `${recStr(r[2], r[3])} ${esc(league)}` : esc(league), t.rank ? `No. ${esc(t.rank)} in the ${esc(DATA.poll.poll || "poll")}` : ""].filter(Boolean).join(" · ");
+  const lg = league ? `<a class="tlink" href="${esc(aroundHash(t.conf))}" title="The ${esc(league)}'s games this week">${esc(league)}</a>` : "";
+  const sub = [`${recStr(r[0], r[1])}`, league && r[2] + r[3] ? `${recStr(r[2], r[3])} ${lg}` : lg, t.rank ? `No. ${esc(t.rank)} in the ${esc(DATA.poll.poll || "poll")}` : ""].filter(Boolean).join(" · ");
   const seg = t.pickable ? `<div class="seg fl ssn-seg" role="group" aria-label="This team's page"><a href="#${esc(teamHash(id))}">This week</a><a href="${esc(seasonHash(id))}" aria-current="page">Season</a></div>` : "";
   $("#hero").innerHTML = `<div class="ssn-head" style="--team:${color}">
     <div class="top">${logo(id, "lg")}<div class="ssn-id"><h1 class="ssn-name">${esc(t.name || nm(id))}</h1><p class="ssn-sub">${sub}</p>${race ? `<p class="ssn-race">${race}</p>` : ""}</div>${seg}</div>

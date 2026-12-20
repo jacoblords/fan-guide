@@ -67,8 +67,11 @@ drama alone.
 
 `#UTAH/season`, for any FBS team, whether or not a fan can pick it: what it has done so far and
 what's left, without leaving the site. A team a fan can pick has a **This week | Season** switch on
-its page; every other team's name (on Around the country, the cards, the season pages themselves)
-links here, so a reader can follow a schedule from team to team. Looking a team up doesn't make it
+its page. Team names link wherever they appear outside a button: a team a fan can pick to its
+page for the part of the season shown (its week, or its view of the bowls or the bracket), any
+other team to its season page. On the season page itself, in the tale of the tape, the matchup
+panel ("Season ›" under each team) and the line about your bowl or playoff game, names go
+straight to the season page, which is what you'd want to see there. Looking a team up doesn't make it
 the one this browser follows.
 
 - **The header:** name, record, conference record and poll rank, its title-race odds from Title
