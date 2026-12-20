@@ -1058,8 +1058,28 @@
     return null;
   }
 
-  /** A team's record just after game g: [wins, losses]. */
-  function recordAfter(ix, tid, g) {
+  /** Whether game g is seen after the fact: final, or from a week already past. Its teams then
+   * show the rank they carried into it and the record it left them with, not today's. */
+  const pastGame = (ix, g) => !!g && ((g.done && !g.canceled) || (g.week != null && g.week < ix.data.week));
+
+  /** A team's poll rank going into game g (the last release before kickoff, the CFP's once it
+   * has one, else the AP's), or null when unranked; today's rank for a game still to come, or
+   * when the data has no poll history. */
+  function rankAt(ix, tid, g) {
+    const t = ix.teams.get(tid), h = ix.data.history;
+    if (!pastGame(ix, g) || !h) return (t && t.rank) || null;
+    for (const kind of ["CFP", "AP"]) {
+      const b = (h[kind] || []).filter((r) => r.date && r.date <= g.date).pop();
+      if (b) return (b.ranks && b.ranks[tid]) || null;
+    }
+    return (t && t.rank) || null;
+  }
+
+  /** A team's record [wins, losses] as game g left it (that game included once final); today's for
+   * a game still to come. */
+  function recordAt(ix, tid, g) {
+    const t = ix.teams.get(tid);
+    if (!pastGame(ix, g)) return t && t.record ? [t.record[0], t.record[1]] : null;
     const r = [0, 0];
     for (const x of ix.played.get(tid) || []) if (x === g || before(x, g)) r[x.winner === tid ? 0 : 1]++;
     return r;
@@ -1115,7 +1135,7 @@
 
     // An unbeaten run kept or ended (FBS teams, from their third game on).
     // Worth saying when the team was ranked going in (the poll before the game, else now) or the run was long.
-    const rw = recordAfter(ix, w, g), rl = recordAfter(ix, l, g);
+    const rw = recordAt(ix, w, g), rl = recordAt(ix, l, g);
     const rankedThen = (t) => { const mv = pollMove(ix, t, g); return mv ? !!mv.was : !!(ix.teams.get(t) || {}).rank; };
     if (isFBS(ix, l) && rl[1] === 1 && (rl[0] >= 5 || (rl[0] >= 2 && rankedThen(l)))) out.push({ key: "record", text: `${poss(N(l))} first loss (${rl[0]}-${rl[1]})`, weight: 3 });
     else if (isFBS(ix, w) && rw[1] === 0 && rw[0] >= 4 && rankedThen(l)) out.push({ key: "record", text: `Kept ${N(w)} unbeaten (${rw[0]}-0)`, weight: 2 });
@@ -1309,7 +1329,7 @@
     return ((t && rivalsJson[t.abbr]) || []).map((a) => ix.byAbbr.get(a)).filter(Boolean);
   }
 
-  const api = { SEMI_BOWLS, SIGNALS, DEFAULT_WEIGHTS, STAR_STEPS, lines, toStars, index, pHome, liveP, name, scoreGame, scoreWeek, headline, liveInterest, defaultRivals, pct, aftermath, NAT_STEPS, scoreNational, scoreNationalWeek, inFilter, postInFilter, bowlRecords, about, hindsight, FIELD, bracket, bracketImpact, bracketReason, fanBracket, titleGames };
+  const api = { SEMI_BOWLS, SIGNALS, DEFAULT_WEIGHTS, STAR_STEPS, lines, toStars, index, pHome, liveP, name, scoreGame, scoreWeek, headline, liveInterest, defaultRivals, pct, aftermath, NAT_STEPS, scoreNational, scoreNationalWeek, inFilter, postInFilter, bowlRecords, about, hindsight, rankAt, recordAt, FIELD, bracket, bracketImpact, bracketReason, fanBracket, titleGames };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.FanScore = api;
 })(typeof self !== "undefined" ? self : this);

@@ -655,3 +655,16 @@ test("hindsight: no poll line until the next poll is out, and none across two ga
   two.played.get("A").push({ id: "x", date: "2026-11-08T19:00Z", home: "A", away: "Q", done: true, winner: "A" });
   assert.ok(!S.hindsight(two, two.data.games.find((g) => g.id === "h1")).some((x) => x.key === "poll"));
 });
+
+test("a past game's teams carry the rank they had going in and the record it left them", () => {
+  const ix = hindsightFixture();
+  const g = ix.data.games.find((x) => x.id === "h1");
+  assert.strictEqual(S.rankAt(ix, "A", g), 9, "the poll before kickoff, not today's 15");
+  assert.deepStrictEqual(S.recordAt(ix, "A", g), [6, 1], "six wins, then this loss");
+  assert.deepStrictEqual(S.recordAt(ix, "A", ix.data.games.find((x) => x.id === "a3")), [3, 0]);
+  const ahead = { id: "n", week: 12, date: "2026-11-21T19:00Z", home: "A", away: "B", done: false };
+  assert.strictEqual(S.rankAt(ix, "A", ahead), 15, "a game to come: today's rank");
+  assert.deepStrictEqual(S.recordAt(ix, "A", ahead), [8, 2]);
+  const bare = hindsightFixture({ history: undefined });
+  assert.strictEqual(S.rankAt(bare, "A", g), 15, "no poll history: today's rank");
+});

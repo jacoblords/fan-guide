@@ -5,10 +5,11 @@
   "use strict";
   const S = typeof module === "object" && module.exports ? require("./score.js") : root.FanScore;
 
-  // A team's record, only for FBS teams that have played.
-  function record(ix, id) {
-    const t = ix.teams.get(id), r = t && t.record;
-    return r && t.conf && ix.data.confs[t.conf] && r[0] + r[1] > 0 ? `${r[0]}-${r[1]}` : undefined;
+  // A team's record as game g left it (today's for a game still to come), only for FBS teams that
+  // have played.
+  function record(ix, id, g) {
+    const t = ix.teams.get(id), r = S.recordAt(ix, id, g);
+    return r && t && t.conf && ix.data.confs[t.conf] && r[0] + r[1] > 0 ? `${r[0]}-${r[1]}` : undefined;
   }
 
   /**
@@ -28,7 +29,8 @@
       const score = key === "home" ? g.homeScore : g.awayScore;
       return {
         id, abbr: t.abbr || S.name(ix, id), name: S.name(ix, id), short: t.short,
-        rank: t.rank || undefined, record: record(ix, id),
+        // A finished or past game shows the rank the team carried into it, not today's.
+        rank: S.rankAt(ix, id, g) || undefined, record: record(ix, id, g),
         logo: t.logo, logoDark: t.logoDark, color: t.color, alt: t.alt,
         score: score == null ? undefined : score,
         winOdds: p == null ? undefined : key === "home" ? p : 1 - p,

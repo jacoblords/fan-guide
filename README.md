@@ -75,11 +75,11 @@ the one this browser follows.
   Paths (or that it clinched, is out, won or lost the title game), and where to read more: ESPN's
   team page and stats, r/CFB, a Reddit search for its own subreddits (a direct link would need a
   hand-kept list nobody here can check), and X.
-- **Schedule and results:** every game, title game and bowl or playoff game included, one line
-  each (date, W or L, opponent with rank and record, score or kickoff). A game to come adds the
-  TV, the line and its odds. A regular-season row opens to the national card for that game: its
-  stakes, the win-probability chart and the ESPN / r/CFB / X links. A postseason row links to its
-  bowl or the bracket.
+- **Schedule and results:** every game, title game and bowl or playoff game included, on the
+  site's usual rows: date, W or L, the opponent with the rank and record it had then, score or
+  kickoff; under it what the game meant (or, still to come, the TV, the line and its odds). A
+  regular-season row opens to the team's own card for that game, the one its week page shows. A
+  postseason row links to its bowl or the bracket.
 - **The rail:** home, away and neutral records, its record against the current Top 25, scoring,
   streak, SOR and FPI, its best win and worst loss (by the opponent's rank now, else its FPI);
   its poll rank week by week (the AP poll, then the CFP's once it starts, from `history`); and
@@ -108,7 +108,10 @@ line, and **What it meant** at the top of Why (the case made before kickoff foll
 - **Since:** for a game before this week, a beaten team that's ranked now ("a win that has aged
   well") or a winner with a losing record now ("a loss that has aged badly").
 
-A finished game's Why leaves out today's records and races (they'd read as the teams' then) and
+Every card and row shows a finished or past game's teams as they were: the rank each carried
+into it (the last poll before kickoff, CFP once it's out, else AP; today's when there's no poll
+history) and the record the game left it with (`rankAt()` and `recordAt()` in `score.js`, used
+by `cards.js`). A finished game's Why leaves out today's records and races (they'd read as the teams' then) and
 the playoff-line estimate (its real move is above). A past week's win-probability charts load
 the first time one of its games opens.
 
