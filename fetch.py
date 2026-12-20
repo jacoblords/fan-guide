@@ -230,18 +230,39 @@ def fetch_prediction(gid):
 WP_POINTS = 120  # win-probability points kept per game: plenty for a 300px chart
 
 
+OT_SECONDS = 120  # the chart's width for one overtime period, which has no clock in college
+
+
 def play_seconds(play):
-    """Game time at a play, in seconds from kickoff: 15-minute quarters; overtime (no clock in
-    college) gets two minutes a period after regulation. Same as Title Paths' fetch_data.py."""
+    """Game time at a play, in seconds from kickoff: 15-minute quarters, then OT_SECONDS for each
+    overtime period. With no clock to go by, an overtime play is put at its period's start;
+    play_times spreads a period's plays across it."""
     period = ((play.get("period") or {}).get("number")) or 1
     if period > 4:
-        return 3600 + (period - 4) * 120
+        return 3600 + (period - 5) * OT_SECONDS
     m, _, sec = ((play.get("clock") or {}).get("displayValue") or "15:00").partition(":")
     try:
         left = int(m) * 60 + int(sec or 0)
     except ValueError:
         left = 900
     return (period - 1) * 900 + max(0, 900 - left)
+
+
+def play_times(plays):
+    """Game time by play id for plays in game order: play_seconds, except that each overtime
+    period's plays are spaced evenly across its OT_SECONDS in the order they came, rather than all
+    landing on one instant (which drew each overtime as a vertical line)."""
+    by_ot = {}
+    for pl in plays:
+        period = ((pl.get("period") or {}).get("number")) or 1
+        if period > 4:
+            by_ot.setdefault(period, []).append(pl)
+    out = {pl.get("id"): play_seconds(pl) for pl in plays}
+    for period, pls in by_ot.items():
+        start = 3600 + (period - 5) * OT_SECONDS
+        for k, pl in enumerate(pls):
+            out[pl.get("id")] = start + round((k + 1) * OT_SECONDS / (len(pls) + 1))
+    return out
 
 
 def in_order(pts):
@@ -261,9 +282,11 @@ def in_order(pts):
     return [pts[i] for i in reversed(keep)]
 
 
-def score_track(scoring_plays):
+def score_track(scoring_plays, times=None):
     """The score after each scoring play: [seconds from kickoff, away, home], starting at 0-0, one
-    entry per change, in game order (a play ESPN files out of place keeps the time before it)."""
+    entry per change, in game order (a play ESPN files out of place keeps the time before it).
+    `times` is play_times' map, for the same game time as the chart's points."""
+    times = times or {}
     sc = [[0, 0, 0]]
     for pl in scoring_plays or []:
         try:
@@ -271,7 +294,7 @@ def score_track(scoring_plays):
         except (KeyError, TypeError, ValueError):
             continue
         if [a, h] != sc[-1][1:]:
-            sc.append([max(play_seconds(pl), sc[-1][0]), a, h])
+            sc.append([max(times.get(pl.get("id"), play_seconds(pl)), sc[-1][0]), a, h])
     return sc
 
 
@@ -289,19 +312,20 @@ def fetch_winprob(gid):
     for dr in (drives.get("previous") or []) + ([drives["current"]] if drives.get("current") else []):
         for pl in dr.get("plays") or []:
             plays[pl.get("id")] = pl
+    times = play_times(list(plays.values()))
     pts = []
     for w in d.get("winprobability") or []:
         pl = plays.get(w.get("playId"))
         if pl is None or w.get("homeWinPercentage") is None:
             continue
-        pts.append([play_seconds(pl), round(w["homeWinPercentage"] * 1000)])
+        pts.append([times[pl.get("id")], round(w["homeWinPercentage"] * 1000)])
     pts = in_order(pts)
     if len(pts) > WP_POINTS:
         keep = sorted({round(k * (len(pts) - 1) / (WP_POINTS - 1)) for k in range(WP_POINTS)})
         pts = [pts[k] for k in keep]
     comp = ((d.get("header") or {}).get("competitions") or [{}])[0]
     stype = (comp.get("status") or {}).get("type") or {}
-    return gid, {"pts": pts, "sc": score_track(d.get("scoringPlays")), "final": bool(stype.get("completed"))}
+    return gid, {"pts": pts, "sc": score_track(d.get("scoringPlays"), times), "final": bool(stype.get("completed"))}
 
 
 def fetch_fpi(season):

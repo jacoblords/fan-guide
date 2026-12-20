@@ -75,5 +75,27 @@ class WriteCharts(unittest.TestCase):
             self.run_it({"week": 3, "games": []}, {}, get)
 
 
+def play(pid, period, clock="0:00"):
+    return {"id": pid, "period": {"number": period}, "clock": {"displayValue": clock}}
+
+
+class OvertimeTiming(unittest.TestCase):
+    """College overtime has no clock: each period's plays are spaced across its two minutes in
+    order, not stacked on one instant (which drew a 2OT game's chart as vertical lines)."""
+
+    def test_each_ot_period_spreads_its_plays_in_order(self):
+        plays = [play("q4", 4, "0:30"), *(play(f"a{k}", 5) for k in range(3)), *(play(f"b{k}", 6) for k in range(3))]
+        t = fetch.play_times(plays)
+        self.assertEqual(t["q4"], 3570)
+        self.assertEqual([t[f"a{k}"] for k in range(3)], [3630, 3660, 3690])
+        self.assertEqual([t[f"b{k}"] for k in range(3)], [3750, 3780, 3810])
+
+    def test_scoring_plays_use_the_same_times(self):
+        t = {"a1": 3660, "b2": 3810}
+        sc = fetch.score_track([{"id": "a1", "period": {"number": 5}, "awayScore": 7, "homeScore": 0},
+                                {"id": "b2", "period": {"number": 6}, "awayScore": 7, "homeScore": 8}], t)
+        self.assertEqual(sc, [[0, 0, 0], [3660, 7, 0], [3810, 7, 8]])
+
+
 if __name__ == "__main__":
     unittest.main()
