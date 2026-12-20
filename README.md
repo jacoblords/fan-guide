@@ -36,6 +36,7 @@ switch, shown once the season reaches title weekend (Bowls once ESPN has placed 
 | Bowls | `#bowls` | `#bowls/UTAH` |
 | Playoffs | `#playoffs` | `#playoffs/UTAH` |
 
+A team's page has a second side, **This week | Season** (`#UTAH/season`); see [A team's season](#a-teams-season).
 Switching one keeps the other. A first visit lands on Everyone; a returning visitor gets the team
 they picked last. Once the playoff starts, the site opens on Playoffs. Old addresses (`#playoff`,
 `#title-weekend`, `#around/sec`) still work.
@@ -61,6 +62,61 @@ rest as rows. Any one-line row, here or on a team's page, opens to its full card
 says who the two teams are (record, title-race odds, last result), then each stake's numbers.
 Group of Five races don't have Title Paths odds yet, so their games rank on the playoff line and
 drama alone.
+
+## A team's season
+
+`#UTAH/season`, for any FBS team, whether or not a fan can pick it: what it has done so far and
+what's left, without leaving the site. A team a fan can pick has a **This week | Season** switch on
+its page. Team names link wherever they appear outside a button: a team a fan can pick to its
+page for the part of the season shown (its week, or its view of the bowls or the bracket), any
+other team to its season page. On the season page itself, in the tale of the tape, the matchup
+panel ("Season ›" under each team) and the line about your bowl or playoff game, names go
+straight to the season page, which is what you'd want to see there. Looking a team up doesn't make it
+the one this browser follows.
+
+- **The header:** name, record, conference record and poll rank, its title-race odds from Title
+  Paths (or that it clinched, is out, won or lost the title game), and where to read more: ESPN's
+  team page and stats, r/CFB, a Reddit search for its own subreddits (a direct link would need a
+  hand-kept list nobody here can check), and X.
+- **Schedule and results:** every game, title game and bowl or playoff game included, on the
+  site's usual rows: date, W or L, the opponent with the rank and record it had then, score or
+  kickoff; under it what the game meant (or, still to come, the TV, the line and its odds). A
+  regular-season row opens to the team's own card for that game, the one its week page shows. A
+  postseason row links to its bowl or the bracket.
+- **The rail:** home, away and neutral records, its record against the current Top 25, scoring,
+  streak, SOR and FPI, its best win and worst loss (by the opponent's rank now, else its FPI);
+  its poll rank week by week (the AP poll, then the CFP's once it starts, from `history`); and
+  **key players**, ESPN's season passing, rushing and receiving leaders.
+
+The leaders come from the scoreboard calls `fetch.py` already makes: a game not yet started
+carries each team's season leaders (a finished one only that game's), so `leaders` in
+`data.json` takes each team's from its next game, regular season or postseason, and a team whose
+season is over keeps the last ones published.
+
+## After the final: what a game meant
+
+Before kickoff a card says what a game could do; once it's final, on every page and in any week,
+it says what it did instead (`hindsight()` in `score.js`): the card's lead line, a row's second
+line, and **What it meant** at the top of Why (the case made before kickoff follows, under
+"Before kickoff"). From published numbers where there are any:
+
+- **Title races:** the odds Title Paths recorded at the final ("put Wake Forest in the ACC title
+  game", "Texas' SEC title-game odds went 62% → 46%").
+- **The polls:** each team's real move, the last release before the game to the first after,
+  from `history` (CFP once it's out, else AP); worth saying when a team entered or left the
+  Top 25, crossed a playoff line or moved three places. None until the next poll is out, nor
+  when the team played twice in between.
+- **Upsets** (the winner under 40% before kickoff) and **unbeaten runs** kept or ended, for a team
+  ranked going in or five games deep.
+- **Since:** for a game before this week, a beaten team that's ranked now ("a win that has aged
+  well") or a winner with a losing record now ("a loss that has aged badly").
+
+Every card and row shows a finished or past game's teams as they were: the rank each carried
+into it (the last poll before kickoff, CFP once it's out, else AP; today's when there's no poll
+history) and the record the game left it with (`rankAt()` and `recordAt()` in `score.js`, used
+by `cards.js`). A finished game's Why leaves out today's records and races (they'd read as the teams' then) and
+the playoff-line estimate (its real move is above). A past week's win-probability charts load
+the first time one of its games opens.
 
 ## Title weekend
 

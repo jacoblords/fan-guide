@@ -36,13 +36,14 @@ test("before kickoff: pregame odds from the score model, or the card's own", () 
   assert.strictEqual(C.gameOf(IX, g, { p: 0.8 }).home.winOdds, 0.8);
 });
 
-test("the pick is tagged, 'you' on the fan's own game; links only to teams with a page", () => {
+test("the pick is tagged, 'you' on the fan's own game; teams link to their week, or else their season", () => {
   const g = find((x) => !x.done);
   assert.strictEqual(C.gameOf(IX, g, { pick: g.home }).home.badge, "pick");
   assert.strictEqual(C.gameOf(IX, g, { pick: g.home, mine: true }).home.badge, "you");
   assert.strictEqual(C.gameOf(IX, g).home.badge, undefined);
   const withPage = DATA.teams.find((t) => t.pickable);
-  const without = DATA.teams.find((t) => !t.pickable);
+  const without = DATA.teams.find((t) => !t.pickable && !t.abbr);
+  const other = DATA.teams.find((t) => !t.pickable && t.abbr);
   const h = find((x) => x.home === withPage.id || x.away === withPage.id);
   const side = (m) => (m.home.id === withPage.id ? m.home : m.away);
   assert.strictEqual(side(C.gameOf(IX, h, { links: true })).href, "#" + encodeURIComponent(withPage.abbr));
@@ -52,6 +53,9 @@ test("the pick is tagged, 'you' on the fan's own game; links only to teams with 
     const m = C.gameOf(IX, n, { links: true });
     assert.strictEqual((m.home.id === without.id ? m.home : m.away).href, undefined);
   }
+  const o = find((x) => x.home === other.id || x.away === other.id);
+  const om = C.gameOf(IX, o, { links: true });
+  assert.strictEqual((om.home.id === other.id ? om.home : om.away).href, "#" + encodeURIComponent(other.abbr) + "/season");
 });
 
 test("a game under way: the ball goes to the team that has it", () => {
@@ -70,4 +74,17 @@ test("a canceled game is over, with no winner", () => {
   assert.strictEqual(m.canceled, true);
   assert.strictEqual(m.winner, null);
   assert.match(UI.card(m), /cfb-canceled/);
+});
+
+test("a finished game's card shows each team's rank going in and its record after", () => {
+  const S = require("../score.js");
+  const g = { id: "c1", week: 10, date: "2026-11-07T19:00Z", home: "H", away: "V", done: true, winner: "V", homeScore: 10, awayScore: 20 };
+  const team = (id, rank) => ({ id, abbr: id, name: id, short: id, conf: "4", record: [8, 2, 5, 2], rank, pickable: true });
+  const ix = S.index({ season: 2026, week: 12, confs: { 4: { name: "Big 12" } }, teams: [team("H", 20), team("V", 3)], games: [g], confOdds: {},
+    history: { AP: [{ week: 10, date: "2026-11-01T00:00Z", ranks: { H: 7 } }] } });
+  const m = C.gameOf(ix, g);
+  assert.strictEqual(m.home.rank, 7);
+  assert.strictEqual(m.away.rank, undefined, "unranked then, whatever it is now");
+  assert.strictEqual(m.home.record, "0-1");
+  assert.strictEqual(m.away.record, "1-0");
 });

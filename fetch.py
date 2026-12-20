@@ -108,6 +108,7 @@ def fetch_week(season, week, teams):
     each team (name, colors, logo, conference, poll rank)."""
     d = get(f"{SITE}/scoreboard?groups=80&seasontype=2&week={week}&dates={season}&limit=300")
     out, titles = [], []
+    leaders = season_leaders(d.get("events", []))
     for e in d.get("events", []):
         c = e["competitions"][0]
         notes = " ".join(n.get("headline", "") for n in c.get("notes") or [])
@@ -160,7 +161,7 @@ def fetch_week(season, week, teams):
             "note": notes or None,
             **({"title": title} if title else {}),
         })
-    return out, titles
+    return out, titles, leaders
 
 
 def possession(c):
@@ -186,6 +187,47 @@ def title_conf(c, notes, h, a):
 LEADERS = {"passingLeader": "Passing", "rushingLeader": "Rushing", "receivingLeader": "Receiving"}
 
 
+def read_leaders(x):
+    """One competitor's leaders on a scoreboard entry: [{cat, name, pos, line}] for passing,
+    rushing and receiving. Before kickoff they are the season's leaders; after it, the game's."""
+    rows = []
+    for cat in x.get("leaders") or []:
+        if cat.get("name") not in LEADERS or not cat.get("leaders"):
+            continue
+        top = cat["leaders"][0]
+        ath = top.get("athlete") or {}
+        rows.append({"cat": LEADERS[cat["name"]], "name": ath.get("displayName") or ath.get("fullName"),
+                     "pos": (ath.get("position") or {}).get("abbreviation"), "line": top.get("displayValue")})
+    return rows
+
+
+def season_leaders(events):
+    """Each team's season leaders, from the scoreboard entry of its next game not yet started (the
+    only entries that carry season numbers rather than one game's): {team id: (date, rows)}."""
+    out = {}
+    for e in events:
+        c = (e.get("competitions") or [{}])[0]
+        if ((c.get("status") or {}).get("type") or {}).get("state") != "pre":
+            continue
+        for x in c.get("competitors") or []:
+            tid = str((x.get("team") or {}).get("id") or "")
+            rows = read_leaders(x)
+            if re.fullmatch(r"\d{1,12}", tid) and rows and (tid not in out or e["date"] < out[tid][0]):
+                out[tid] = (e["date"], rows)
+    return out
+
+
+def pick_leaders(found, prev):
+    """The page's `leaders`: each team's from its next game (found: [season_leaders(...)]), else the
+    last ones published (a team whose season is over keeps its final numbers)."""
+    best = {}
+    for part in found:
+        for tid, (date, rows) in part.items():
+            if tid not in best or date < best[tid][0]:
+                best[tid] = (date, rows)
+    return {**{k: v for k, v in (prev or {}).items() if isinstance(v, list)}, **{k: v[1] for k, v in best.items()}}
+
+
 def read_title(e, c, week, conf, notes, h, a):
     """A conference championship game as the title weekend page shows it, set or not. ESPN's
     placeholder for a team not yet known has a negative id ("TBD", or the slot's description)."""
@@ -194,14 +236,7 @@ def read_title(e, c, week, conf, notes, h, a):
     addr = venue.get("address") or {}
     leaders = {}
     for x in (h, a):
-        rows = []
-        for cat in x.get("leaders") or [] if known(x) else []:
-            if cat.get("name") not in LEADERS or not cat.get("leaders"):
-                continue
-            top = cat["leaders"][0]
-            ath = top.get("athlete") or {}
-            rows.append({"cat": LEADERS[cat["name"]], "name": ath.get("displayName") or ath.get("fullName"),
-                         "pos": (ath.get("position") or {}).get("abbreviation"), "line": top.get("displayValue")})
+        rows = read_leaders(x) if known(x) else []
         if rows:
             leaders[x["team"]["id"]] = rows
     tv = c.get("broadcast") or ", ".join(dict.fromkeys(n for b in c.get("broadcasts") or [] for n in b.get("names") or []))
@@ -388,6 +423,7 @@ def fetch_postseason(season):
     can see its own}. The page's shapes: see parsePlayoffGames and parseBowl in index.html."""
     d = get(f"{SITE}/scoreboard?groups=80&seasontype=3&dates={season}&limit=300")
     out, bowls = [], []
+    leaders = season_leaders(d.get("events") or [])
     for e in d.get("events") or []:
         c = (e.get("competitions") or [{}])[0]
         note = " ".join(n.get("headline", "") for n in c.get("notes") or [])
@@ -431,7 +467,7 @@ def fetch_postseason(season):
             "possession": possession(c) if state == "in" else None,
         })
     by_date = lambda g: (g["date"], g["id"])
-    return {"games": sorted(out, key=by_date), "bowls": sorted(bowls, key=by_date)}
+    return {"games": sorted(out, key=by_date), "bowls": sorted(bowls, key=by_date), "leaders": leaders}
 
 
 def read_bowl(e, c, note):
@@ -718,18 +754,20 @@ def main():
     teams = {}
     weeks = list(range(1, last + 1))  # the whole regular season, so the page can look ahead
     read = pmap(lambda w: fetch_week(season, w, teams), weeks)
-    games = [g for gs, _ in read for g in gs]
+    games = [g for gs, _, _ in read for g in gs]
     # Conference championships, set or not, for the title weekend page; a set one is in `games`
     # too (flagged "title"), so it counts in records and shows on every page that week.
-    titles = sorted((t for _, ts in read for t in ts), key=lambda t: (t["date"], t["id"]))
+    titles = sorted((t for _, ts, _ in read for t in ts), key=lambda t: (t["date"], t["id"]))
+    found_leaders = [ls for _, _, ls in read]
 
-    prev_games, prev_hist, prev_po, prev_bowls = {}, {}, {}, {}
+    prev_games, prev_hist, prev_po, prev_bowls, prev_leaders = {}, {}, {}, {}, {}
     if args.prev:
         try:
             with open(args.prev) as f:
                 prev = json.load(f)
             prev_games = {g["id"]: g for g in prev.get("games", [])}
             prev_hist = prev.get("history") or {}
+            prev_leaders = prev.get("leaders") or {}
             prev_po = {g["id"]: g for g in (prev.get("playoff") or {}).get("games") or []}
             prev_bowls = {g["id"]: g for g in (prev.get("playoff") or {}).get("bowls") or []}
         except (OSError, ValueError) as e:
@@ -766,6 +804,7 @@ def main():
         try:
             post = fetch_postseason(season)
             playoff, bowls = post["games"], post["bowls"]
+            found_leaders.append(post.get("leaders") or {})
         except Exception as e:  # noqa: BLE001 - the page reads ESPN itself too
             print(f"  playoff games unavailable: {e}", file=sys.stderr)
             playoff, bowls = list(prev_po.values()), list(prev_bowls.values())
@@ -813,6 +852,8 @@ def main():
         "confOdds": conf_odds,
         "titles": titles,
         "history": history,
+        # ESPN's season leaders per team (passing, rushing, receiving), for its season page
+        "leaders": pick_leaders(found_leaders, prev_leaders),
         "liveUrl": live_url(),
     }
     with open(args.out, "w") as f:

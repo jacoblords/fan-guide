@@ -300,6 +300,10 @@
   .rowg .whybody:not(.card *) { padding: 6px 0 2px 90px; }
   .abt { display: grid; gap: 3px; font-size: 12.5px; color: var(--muted); margin-bottom: 8px; }
   .abt b { color: var(--ink); font-weight: 650; }
+  .meant { margin: 2px 0 10px; }
+  .meant h5, .whybody h5.before { margin: 0 0 4px; font: 600 11.5px var(--display); text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+  .meant ul { margin: 0; padding-left: 18px; display: grid; gap: 3px; font-size: 13.5px; }
+  .whybody h5.before { margin-top: 4px; }
   .stk { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; align-items: baseline; font-size: 13px; }
   .stk .lab { font-weight: 600; }
   .stk .det { grid-column: 1 / -1; color: var(--muted); font-size: 12.5px; line-height: 1.45; margin: 0 0 6px; }
@@ -608,6 +612,63 @@
     .lg-box .lg-h { margin: 0 4px 0 0; flex: none; } .lg-box .lg-h .k { display: none; }
     .lg-row { display: inline-flex; flex: none; gap: 5px; margin: 0; padding: 3px 7px; }
     .lg-box .lg-f { flex: none; margin: 0 0 0 4px; }
+  }
+  /* A team's season (#UTAH/season): its name and links across the top, the schedule beside a rail
+     of numbers (the season, poll rank by week, key players). One column on a phone, schedule first. */
+  .hero .top .ssn-seg { margin-left: auto; flex: none; }
+  .hero .top:has(> .ssn-seg) > div:not(.seg) { flex: 1 1 0; min-width: 0; }
+  .ssn-head { border-top: 5px solid var(--team); margin: -14px -16px 0; padding: 12px 16px 0; border-radius: 16px 16px 0 0; }
+  .ssn-head .top { align-items: center; }
+  .ssn-id { min-width: 0; }
+  .ssn-name { font-family: var(--display); font-size: 26px; line-height: 1.1; margin: 0; text-transform: uppercase; letter-spacing: 0.02em; }
+  .ssn-sub { margin: 3px 0 0; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .ssn-race { margin: 4px 0 0; font-size: 14px; }
+  .ssn-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .ssn-links a { font: 600 13px var(--body); color: var(--ink); text-decoration: none; padding: 4px 11px; border-radius: 999px; background: var(--chip); border: 1px solid var(--line); }
+  .ssn-links a:hover { border-color: var(--team); }
+  .ssn-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 0 22px; align-items: start; }
+  .ssn-main { grid-column: 1; grid-row: 1; min-width: 0; }
+  .ssn-rail { grid-column: 2; grid-row: 1; position: sticky; top: 72px; display: grid; gap: 18px; margin-top: 22px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+  .ssn-list { padding: 0; gap: 0; overflow: hidden; }
+  .ssn-list .rowg { border-top: 0; border-bottom: 1px solid var(--line); margin: 0 0 -1px; }
+  .ssn-row .l1 .t { min-width: 52px; }
+  .ssn-row .l2 { padding-left: 60px; }
+  .ssn-row .res { font: 700 13px var(--display); width: 12px; flex: none; text-align: center; }
+  .ssn-row .res.W { color: var(--good); } .ssn-row .res.L { color: var(--bad); }
+  .ssn-row .o { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ssn-row .rec { font-size: 12px; }
+  .ssn-row .sc { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ssn-row .sc.live { color: var(--live); }
+  .ssn-row.post .l2 a { color: inherit; font-weight: 600; }
+  .mu-panel .side-t .ssn-a { font-size: 12px; font-weight: 600; color: var(--muted); text-decoration: none; }
+  .mu-panel .side-t .ssn-a:hover { color: var(--ink); text-decoration: underline; }
+  .ssn-stats { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; margin: 0; font-size: 13.5px; }
+  .ssn-stats dt { color: var(--muted); }
+  .ssn-stats dd { margin: 0; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .ssn-key { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+  .ssn-key dd { text-align: left; font-weight: 500; }
+  .rk-strip { display: grid; gap: 4px; overflow-x: auto; }
+  .rk-row { display: flex; flex-wrap: wrap; gap: 4px 2px; align-items: stretch; }
+  .rk-row .c { display: grid; justify-items: center; width: 21px; padding: 2px 0; border-radius: 5px; font: 600 12.5px var(--body); font-variant-numeric: tabular-nums; background: color-mix(in srgb, var(--team) 12%, transparent); }
+  .rk-row .c i { font-style: normal; font-size: 9.5px; font-weight: 500; color: var(--faint); }
+  .rk-row .c.nr { background: none; color: var(--muted); }
+  .rk-row .c.cfp { margin-left: 6px; }
+  .rk-row .c.up { box-shadow: inset 0 -2px 0 var(--good); } .rk-row .c.down { box-shadow: inset 0 -2px 0 var(--bad); }
+  .ssn-players { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+  .ssn-players li { display: grid; font-size: 13.5px; padding-left: 9px; border-left: 3px solid var(--team); }
+  .ssn-players li span { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .ssn-players .c { font-family: var(--display); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; }
+  @media (max-width: 860px) {
+    .ssn-wrap { grid-template-columns: minmax(0, 1fr); }
+    .ssn-main, .ssn-rail { grid-column: 1; grid-row: auto; }
+    .ssn-rail { position: static; }
+  }
+  @media (max-width: 520px) {
+    .hero .top:has(> .ssn-seg) { flex-wrap: wrap; }
+    .hero .top > .ssn-seg { order: -1; margin-left: 0; width: 100%; box-sizing: border-box; }
+    .hero .top .ssn-seg a { flex: 1; justify-content: center; }
+    .ssn-row .l1 .t { min-width: 44px; }
+    .ssn-row .l2 { padding-left: 0; }
   }
   .lg-box { border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px 10px; font-size: 13.5px; }
   .lg-box .lg-h { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; }
@@ -920,8 +981,9 @@ const store = {
 };
 const params = new URLSearchParams(location.search);
 let DATA, IX, RIVALS;
-// view: "team" (one team's games) or "around" (every game, for no team in particular).
-const state = { view: null, filter: "all", bowlFilter: "all", bowl: null, team: null, game: null, week: null, open: new Set(), pulsed: new Set(), finals: null };
+// view: "team" (one team's games this week), "season" (one team's season: page "season") or
+// "around" (every game, for no team in particular).
+const state = { view: null, page: "week", filter: "all", bowlFilter: "all", bowl: null, team: null, game: null, week: null, open: new Set(), pulsed: new Set(), finals: null };
 let FRESH = new Set();
 
 const rivalsFor = (tid) => store.get("rivals." + tid, null) || FanScore.defaultRivals(IX, RIVALS, tid);
@@ -956,7 +1018,7 @@ const size = (s) => { const a = Math.abs(s); return a >= 4 ? "huge" : a >= 2.5 ?
 
 // A team's name as a link to its own page (on the national page), when it has one.
 // In the playoffs it's that team's view of the bracket; in the season, its week.
-const teamLink = (id, html) => { const t = T(id); return t.pickable && t.abbr ? `<a class="tlink" href="${state.phase === "playoffs" ? "#playoffs/" : state.phase === "bowls" ? "#bowls/" : "#"}${esc(encodeURIComponent(t.abbr))}" title="${esc(nm(id))}: ${state.phase === "playoffs" ? "the playoff through their eyes" : state.phase === "bowls" ? "the bowls through their eyes" : "the games that matter to them"}">${html}</a>` : html; };
+const teamLink = (id, html) => { const t = T(id); if (!t.pickable && t.abbr && state.phase !== "playoffs" && state.phase !== "bowls") return `<a class="tlink" href="#${esc(encodeURIComponent(t.abbr))}/season" title="${esc(nm(id))}'s season">${html}</a>`; return t.pickable && t.abbr ? `<a class="tlink" href="${state.phase === "playoffs" ? "#playoffs/" : state.phase === "bowls" ? "#bowls/" : "#"}${esc(encodeURIComponent(t.abbr))}" title="${esc(nm(id))}: ${state.phase === "playoffs" ? "the playoff through their eyes" : state.phase === "bowls" ? "the bowls through their eyes" : "the games that matter to them"}">${html}</a>` : html; };
 
 // A game in cfb-ui's model (cards.js), for this fan's card: the pregame odds the score uses,
 // and the pick tagged by its name.
@@ -1020,18 +1082,21 @@ function cardHTML(r, opts = {}) {
   const going = li && li.going ? `<span class="pill ${li.going}">${li.going === "yes" ? "Going your way" : "Not going your way"}</span>`
     : res ? `<span class="pill ${res === "won" ? "yes" : "no"}">${res === "won" ? "Went your way" : "Didn't go your way"}</span>` : "";
   const split = r.conflict ? `<span class="pill split" title="${esc(r.split || "Signals disagree")}">⇄ Split</span>` : "";
-  const reason = r.reason ? `<div class="reason">${esc(r.reason)}${r.reason.endsWith(".") ? "" : "."}</div>` : "";
+  const said = (res && hindLead(g)) || r.reason;
+  const reason = said ? `<div class="reason">${esc(said)}${said.endsWith(".") ? "" : "."}</div>` : "";
   const hot = li && li.why ? `<div class="hotline">${esc(li.why)}</div>` : "";
   const key = g.id, open = state.open.has(key);
-  const why = r.signals.length
+  // Once it's over, Why says what the game meant first; the case made before kickoff follows.
+  const meant = res ? meantHTML(g) : "";
+  const why = r.signals.length || meant
     ? `<button class="whybtn" data-why="${esc(key)}" aria-expanded="${open}">Why</button>` : "<span></span>";
-  const whyBody = r.signals.length
-    ? `<div class="whybody"${open ? "" : " hidden"}>${r.split ? `<div class="splitline">${esc(r.split)}</div>` : ""}${tugHTML(r)}</div>` : "";
+  const whyBody = r.signals.length || meant
+    ? `<div class="whybody"${open ? "" : " hidden"}>${meant}${meant && r.signals.length ? `<h5 class="before">Before kickoff</h5>` : ""}${r.split ? `<div class="splitline">${esc(r.split)}</div>` : ""}${tugHTML(r)}</div>` : "";
   const tint = r.pick ? esc(T(r.pick).color || "#888") : "var(--line)";
   const biggest = opts.biggest ? `<span class="pill big">Biggest</span>` : "";
   const upset = r.upset ? `<span class="pill upset" title="${upsetLine(r.upset)}">Upset</span>` : "";
   const climb = li && li.climbed >= 1 ? `<span class="climb" title="Up from ${esc(r.preStars)} stars before kickoff">▲ was ${esc(r.preStars)}</span> ` : "";
-  return CfbUI.card(cardGame(r), {
+  return CfbUI.card(cardGame(r, true), {
     className: ["card", r.mine && "mine", live && "live", opts.pulse && "hot", r.upset && "upset"].filter(Boolean).join(" "),
     tags: biggest + upset + going + split,
     meta: climb + starsHTML(r.stars),
@@ -1044,7 +1109,17 @@ function cardHTML(r, opts = {}) {
   });
 }
 
-const rkName = (id) => { const t = T(id); return (t.rank ? `<span class="rk">${esc(t.rank)}</span> ` : "") + esc(nm(id)); };
+// A finished game says what it meant (FanScore.hindsight), not what it could have done.
+const HIND = new WeakMap();
+const hindOf = (g) => { if (!HIND.has(g)) HIND.set(g, FanScore.hindsight(IX, g)); return HIND.get(g); };
+const hindLead = (g) => { const h = hindOf(g); return h.length ? h[0].text : null; };
+const meantHTML = (g) => { const h = hindOf(g); return h.length ? `<div class="meant"><h5>What it meant</h5><ul>${h.slice(0, 4).map((x) => `<li>${esc(x.text)}.</li>`).join("")}</ul></div>` : ""; };
+// A team's name with its rank: the rank it carried into game g when g is given and past, else today's.
+const rankOf = (id, g) => (g ? FanScore.rankAt(IX, id, g) : T(id).rank);
+// Team ids by the name the prose uses (FanScore.name: short, school or abbreviation).
+let SHORT_NAMES = null;
+const byShortName = () => { if (!SHORT_NAMES || SHORT_NAMES.ix !== IX) { SHORT_NAMES = new Map(DATA.teams.map((t) => [nm(t.id), t.id])); SHORT_NAMES.ix = IX; } return SHORT_NAMES; };
+const rkName = (id, g) => { const rk = rankOf(id, g); return (rk ? `<span class="rk">${esc(rk)}</span> ` : "") + esc(nm(id)); };
 
 // "Upset: Washington won as a 21% underdog", for a finished game the winner was given under 25%.
 const upsetLine = (u) => `${esc(nm(u.winner))} won as a ${FanScore.pct(u.pre)} underdog`;
@@ -1053,9 +1128,10 @@ function compactHTML(r) {
   const g = r.game;
   const other = r.pick === g.home ? g.away : g.home;
   const named = r.pick && (T(r.pick).short || T(r.pick).name);
-  const line = !r.pick ? `${rkName(g.away)} at ${rkName(g.home)}`
-    : r.rival && r.rival.playing ? `Root against <b>${rkName(r.rival.id)}</b> <span class="muted">vs ${rkName(r.pick)}</span>`
-    : named ? `Root for <b>${rkName(r.pick)}</b> over ${rkName(other)}` : `Root against <b>${rkName(other)}</b>`;
+  const L = (id) => rkLinked(id, true, g);
+  const line = !r.pick ? `${L(g.away)} at ${L(g.home)}`
+    : r.rival && r.rival.playing ? `Root against <b>${L(r.rival.id)}</b> <span class="muted">vs ${L(r.pick)}</span>`
+    : named ? `Root for <b>${L(r.pick)}</b> over ${L(other)}` : `Root against <b>${L(other)}</b>`;
   const fin = g.done && !g.canceled && g.winner;
   const score = `${esc(T(g.away).abbr || "")}${ball(g, g.away)} ${esc(g.awayScore)}-${esc(g.homeScore)} ${esc(T(g.home).abbr || "")}${ball(g, g.home)}`;
   const when = g.state === "in" ? `<b style="color:var(--live)">${score}</b>`
@@ -1065,7 +1141,7 @@ function compactHTML(r) {
   const chart = r.unfolded && g.wp && (g.state === "in" || fin) && !rowOpen(g) ? wpChart(g) : "";
   const upset = r.upset ? `<b class="upset-tag">Upset:</b> ${upsetLine(r.upset)}. ` : "";
   return rowx(g, `${fin ? " final" : ""}${r.upset ? " upset" : ""}`, `<div class="l1"><span class="t">${when}</span>${r.rival ? nope(r.rival.id) : r.pick ? logo(r.pick, "sm") : ""}<span>${line}</span>${r.conflict ? '<span class="pill split" title="' + esc(r.split || "") + '">⇄</span>' : ""}<span class="s">${starsHTML(r.stars)}</span></div>
-    <div class="l2">${upset}${fin ? (r.result === "won" ? "Went your way. " : r.result === "lost" ? "Didn't go your way. " : "") : ""}${esc(r.reason || "")}</div>${chart}${fin ? afterHTML(r) : ""}`, () => cardHTML(r));
+    <div class="l2">${upset}${fin ? (r.result === "won" ? "Went your way. " : r.result === "lost" ? "Didn't go your way. " : "") : ""}${esc((fin && !r.upset && hindLead(g)) || r.reason || "")}</div>${chart}${fin ? afterHTML(r) : ""}`, () => cardHTML(r));
 }
 
 // A game's one-line row opens to its full card: tap the row (its links still go where they
@@ -1126,8 +1202,8 @@ function finalHTML(r) {
   const ws = w === g.home ? g.homeScore : g.awayScore, ls = w === g.home ? g.awayScore : g.homeScore;
   const res = r.mine ? (w === state.team ? "won" : "lost") : r.result;
   const mark = res === "won" ? "✓" : res === "lost" ? "✗" : "·";
-  return `<div class="rowg final"><div class="l1"><span class="res ${res || ""}">${mark}</span>${logo(w, "sm")}<span><b>${rkName(w)}</b> beat ${rkName(l)} ${esc(ws)}-${esc(ls)}</span><span class="s">${starsHTML(r.stars)}</span></div>
-    <div class="l2">${res === "won" ? "Went your way" : res === "lost" ? "Didn't go your way" : ""}${r.reason ? (res ? ". " : "") + esc(r.reason) : ""}</div>${afterHTML(r)}</div>`;
+  return `<div class="rowg final"><div class="l1"><span class="res ${res || ""}">${mark}</span>${logo(w, "sm")}<span><b>${rkLinked(w, true, g)}</b> beat ${rkLinked(l, true, g)} ${esc(ws)}-${esc(ls)}</span><span class="s">${starsHTML(r.stars)}</span></div>
+    <div class="l2">${res === "won" ? "Went your way" : res === "lost" ? "Didn't go your way" : ""}${(hindLead(g) || r.reason) ? (res ? ". " : "") + esc(hindLead(g) || r.reason) : ""}</div>${afterHTML(r)}</div>`;
 }
 
 // ---- page ----------------------------------------------------------------------------------
@@ -1164,7 +1240,7 @@ function loadCharts(week) {
       for (const [id, w] of Object.entries(byId && typeof byId === "object" ? byId : {})) if (/^\d{1,12}$/.test(id) && isChart(w)) ok[id] = w;
       pastCharts.set(week, ok);
       withCharts(DATA);
-      if (state.week === week && Object.keys(ok).length) redraw();
+      if ((state.week === week || state.view === "season") && Object.keys(ok).length) redraw();
     });
 }
 
@@ -1175,10 +1251,11 @@ function render() {
   $("#phaseSeg").hidden = !(playoffPhase() || anyBowls || state.phase === "playoffs");
   $("#phaseSeg").querySelector('[data-phase="bowls"]').hidden = !anyBowls;
   for (const b of $("#phaseSeg").querySelectorAll("button")) b.setAttribute("aria-pressed", b.dataset.phase === (state.phase || "season"));
-  $("#gear").hidden = !state.team;
+  $("#gear").hidden = !state.team || state.view === "season"; // rivals and weights change nothing on a season page
   calSync();
   if (state.view === "playoff") { document.title = "The Playoff · Gameday Stakes"; return renderPlayoff(); }
   if (state.view === "bowls") { document.title = "The Bowls · Gameday Stakes"; return renderBowls(); }
+  if (state.view === "season") return renderSeason();
   document.title = titles ? "Title Weekend · Gameday Stakes" : state.view === "around" ? "Around the country · Gameday Stakes" : "Gameday Stakes";
   // Title weekend is the title games' week, for a team or for the whole country.
   if (titles) return renderTitles();
@@ -1189,13 +1266,15 @@ function render() {
   const h = FanScore.headline(IX, f, state.week, rows);
   const cal = (DATA.calendar || []).find((c) => c.week === state.week);
   const range = cal ? new Date(cal.start.replace("Z", ":00Z")).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : "";
-  const pullHTML = esc(h.pull).replace(/(Beat |pull for |Pull for )([^,.]+)/g, (m, a, b) => a + "<b>" + b + "</b>").replace(/(, |and )([A-Z][^,.]*?)(?=,| and|\.)/g, (m, a, b) => (b.startsWith("<b>") || b.startsWith("pull") ? m : a + "<b>" + b + "</b>"));
+  const pullHTML = esc(h.pull).replace(/(Beat |pull for |Pull for )([^,.]+)/g, (m, a, b) => a + "<b>" + b + "</b>").replace(/(, |and )([A-Z][^,.]*?)(?=,| and|\.)/g, (m, a, b) => (b.startsWith("<b>") || b.startsWith("pull") ? m : a + "<b>" + b + "</b>"))
+    // Each team named links to its page, as team names do everywhere else.
+    .replace(/<b>([^<]+)<\/b>/g, (m, n) => { const id = byShortName().get(n.replace(/ \d+-\d+$/, "")); return id ? `<b>${teamLink(id, n)}</b>` : m; });
   // Week buttons, as on Title Paths' gameday: this week ringed, the one shown filled.
   const chips = weekChips();
   const rv = f.rivals.filter((id) => IX.teams.has(id));
   const rvHTML = rv.length ? `<button class="rv" data-tune title="Your rivals: ${esc(rv.map(nm).join(", "))}. Their losses count for you."><span class="wk-l">Rivals</span>${rv.map(nope).join("")}</button>` : "";
   $("#hero").innerHTML = `<div class="weeknav" role="group" aria-label="Week"><span class="wk-l">Week</span>${chips}<span class="wk-d">${range ? "from " + esc(range) : ""}</span>${rvHTML}</div>
-    <div class="top">${logo(state.team, "lg")}<div><p class="stake">${esc(h.stake)}</p>${h.pull ? `<p class="pull">${pullHTML}</p>` : ""}</div></div>
+    <div class="top">${logo(state.team, "lg")}<div><p class="stake">${esc(h.stake)}</p>${h.pull ? `<p class="pull">${pullHTML}</p>` : ""}</div><div class="seg fl ssn-seg" role="group" aria-label="This team's page"><a href="#${esc(teamHash(state.team))}" aria-current="page">This week</a><a href="${esc(seasonHash(state.team))}" title="${esc(nm(state.team))}'s schedule, results, stats and key players">Season</a></div></div>
     ${h.talk ? `<p class="talk">💬 ${esc(h.talk)}</p>` : ""}
     ${tally.won + tally.lost ? `<span class="tally">Your week so far: ${tally.won}-${tally.lost}</span>` : ""}`;
 
@@ -1282,14 +1361,15 @@ function filterList() {
 }
 
 // In a sentence a rank reads "No. 12 Texas Tech"; in a row, a small muted number.
-const rkProse = (id) => { const t = T(id); return (t.rank ? `No. ${esc(t.rank)} ` : "") + esc(nm(id)); };
-const matchup = (g, links) => `${teamLink(g.away, rkProse(g.away))} ${g.neutral ? "vs" : "at"} ${teamLink(g.home, rkProse(g.home))}`;
-const rkLinked = (id, links = true) => (links ? teamLink(id, rkName(id)) : rkName(id));
+const rkProse = (id, g) => { const rk = rankOf(id, g); return (rk ? `No. ${esc(rk)} ` : "") + esc(nm(id)); };
+const matchup = (g, links) => `${teamLink(g.away, rkProse(g.away, g))} ${g.neutral ? "vs" : "at"} ${teamLink(g.home, rkProse(g.home, g))}`;
+const rkLinked = (id, links = true, g) => (links ? teamLink(id, rkName(id, g)) : rkName(id, g));
 const favLine = (g, p) => { const [t, q] = p >= 0.5 ? [g.home, p] : [g.away, 1 - p]; return `${esc(nm(t))} ${FanScore.pct(q)} to win`; };
 // The card's one line: the bigger stake, else the upset, else just the odds.
 // A game with nothing at stake says so in three words, quietly (its odds are on the card already).
-const natQuiet = (r) => !r.reason && !r.upset;
-const natLead = (r) => (r.reason ? esc(r.reason) + "." : r.upset ? upsetLine(r.upset) + "." : "Little at stake.");
+const natFinal = (r) => r.game.done && !r.game.canceled && r.game.winner;
+const natQuiet = (r) => !r.reason && !r.upset && !(natFinal(r) && hindLead(r.game));
+const natLead = (r) => { const h = natFinal(r) && hindLead(r.game); return h ? esc(h) + "." : r.reason ? esc(r.reason) + "." : r.upset ? upsetLine(r.upset) + "." : "Little at stake."; };
 
 // Why, for a reader who may not know either team: who they are, then each stake with its numbers,
 // then why the game sits where it does (stakes times drama).
@@ -1323,7 +1403,7 @@ function natWhyHTML(r) {
     parts.push(`<span class="lab">Playoff field</span>${starsHTML(r.stakes.playoff, "playoff stakes (estimate)")}<div class="det"><table class="sw"><caption>Odds to make the playoff${fin ? ", either way it could have gone" : ""}</caption>
       <tr><th></th><th>${ab(g.away)} wins</th><th>${ab(g.home)} wins</th></tr>${rows}</table>Estimated: the five highest-ranked champions get in, then the highest-ranked others.</div>`);
   }
-  if (r.playoff) {
+  if (r.playoff && !(g.done && !g.canceled && g.winner)) { // a finished game's real moves are in What it meant
     const seen = new Set(), items = r.playoff.lines.filter((x) => !seen.has(x.team) && seen.add(x.team)).slice(0, 2);
     const det = items.map((x) => `${rkProse(x.team)}: about No. ${Math.max(1, Math.round(x.win))} with a win, No. ${Math.round(x.loss)} with a loss (top ${x.line} is ${esc(({ 4: "a bye", 12: "the field" })[x.line] || "a line")})`).join("<br>");
     parts.push(`<span class="lab">Playoff line</span>${starsHTML(r.stakes.playoff, "playoff stakes (estimate)")}<div class="det">${det}. Estimated from the rankings.</div>`);
@@ -1334,7 +1414,8 @@ function natWhyHTML(r) {
     : g.state === "in" ? `${favLine(g, r.pNow)} now, ${favLine(g, r.p).replace(/ to win$/, "")} before kickoff`
     : `${favLine(g, r.p)}${g.spread ? " · " + esc(g.spread) : ""}${Math.abs(r.p - 0.5) < 0.1 ? ": close to a coin flip" : ""}`;
   parts.push(`<span class="lab">Odds</span><span></span><div class="det">${drama}. Close games, and surprises, rank higher.</div>`);
-  return `<div class="abt">${abt}</div><div class="stk">${parts.join("")}</div>`;
+  // Who the teams are is today's records and races: beside a finished game that reads as then, so it's left out.
+  return `${fin ? meantHTML(g) : `<div class="abt">${abt}</div>`}<div class="stk">${parts.join("")}</div>`;
 }
 
 const whyParts = (r) => {
@@ -1368,7 +1449,7 @@ function natRowHTML(r, opts = {}) {
   if (fin) {
     const w = g.winner, l = w === g.home ? g.away : g.home;
     const ws = w === g.home ? g.homeScore : g.awayScore, ls = w === g.home ? g.awayScore : g.homeScore;
-    l1 = `<span class="t">Final</span>${logo(w, "sm")}<span><b>${rkLinked(w)}</b> beat ${rkLinked(l)}${ws != null ? ` ${esc(ws)}-${esc(ls)}` : ""}</span>`;
+    l1 = `<span class="t">Final</span>${logo(w, "sm")}<span><b>${rkLinked(w, true, g)}</b> beat ${rkLinked(l, true, g)}${ws != null ? ` ${esc(ws)}-${esc(ls)}` : ""}</span>`;
   } else if (g.state === "in" && opts.compact) {
     const tm = (id) => `${T(id).rank ? `<span class="rk">${esc(T(id).rank)}</span> ` : ""}${esc(T(id).abbr || nm(id))}${ball(g, id)}`;
     l1 = `<span class="t"><b style="color:var(--live)">${tm(g.away)} ${esc(g.awayScore)}-${esc(g.homeScore)} ${tm(g.home)}</b></span>`;
@@ -1380,7 +1461,7 @@ function natRowHTML(r, opts = {}) {
   const odds = fin ? movedHTML(g) : null;
   // No Why button on the row: the card it opens to has one.
   return rowx(g, `${fin ? " final" : ""}${r.upset ? " upset" : ""}`, `<div class="l1">${l1}<span class="s">${starsHTML(r.stars, NAT_TIP)}</span></div>
-    <div class="l2">${upset}${r.reason ? esc(r.reason) + "." : r.upset ? "" : favLine(g, r.p) + "."}</div>
+    <div class="l2">${upset}${fin && !r.upset && hindLead(g) ? esc(hindLead(g)) + "." : r.reason ? esc(r.reason) + "." : r.upset ? "" : favLine(g, r.p) + "."}</div>
     ${CfbUI.line("Title odds", odds || "")}`, () => natCardHTML(r));
 }
 
@@ -1421,7 +1502,7 @@ function renderAround() {
   if (big) pull = `Biggest game left: ${matchup(big.game, true)}. ${esc(big.reason || favLine(big.game, big.p))}.`;
   else if (done.length) {
     const g = done[0].game, w = g.winner, l = w === g.home ? g.away : g.home;
-    pull = natQuiet(done[0]) ? `Biggest result: ${teamLink(w, rkProse(w))} beat ${teamLink(l, rkProse(l))}.` : `Biggest result: ${natLead(done[0])}`;
+    pull = natQuiet(done[0]) ? `Biggest result: ${teamLink(w, rkProse(w, done[0].game))} beat ${teamLink(l, rkProse(l, done[0].game))}.` : `Biggest result: ${natLead(done[0])}`;
   }
   else pull = rows.length ? "Nothing big left this week." : "No games here this week.";
   const tally = [live.length ? `${live.length} on now` : "", upsets.length ? `${upsets.length} big upset${upsets.length > 1 ? "s" : ""} so far, the biggest ${esc(nm(upsets[0].upset.winner))} as a ${FanScore.pct(upsets[0].upset.pre)} underdog` : ""].filter(Boolean).join(" · ");
@@ -1582,7 +1663,7 @@ function tapeHTML(a, b, ca, cb, gid, more = "") {
     ["Strength of record", A.sor ? "No. " + A.sor : "–", B.sor ? "No. " + B.sor : "–", A.sor || 999, B.sor || 999, -1],
     ["ESPN FPI", f1(A.fpi), f1(B.fpi), A.fpi, B.fpi, 1],
   ];
-  const head = `<span class="a hd">${logo(a, "sm")}${esc(abbrOf(a))}</span><span class="k"></span><span class="b hd">${esc(abbrOf(b))}${logo(b, "sm")}</span>`;
+  const head = `<span class="a hd">${logo(a, "sm")}${seasonLink(a, esc(abbrOf(a)))}</span><span class="k"></span><span class="b hd">${seasonLink(b, esc(abbrOf(b)))}${logo(b, "sm")}</span>`;
   const tape = `<div class="tape" role="table" aria-label="Tale of the tape">${head}${rows.map(([k, x, y, vx, vy, dir]) => {
     const better = vx == null || vy == null || vx === vy ? 0 : (vx - vy) * dir > 0 ? -1 : 1;
     return `<span class="a${better < 0 ? " up" : ""}" role="cell" style="--team:${ca}">${esc(x)}</span><span class="k" role="rowheader">${k}</span><span class="b${better > 0 ? " up" : ""}" role="cell" style="--team:${cb}">${esc(y)}</span>`;
@@ -1600,7 +1681,7 @@ function tapeHTML(a, b, ca, cb, gid, more = "") {
   const ma = by(sa), mb = by(sb), both = [...ma.keys()].filter((k) => mb.has(k));
   const cell = (rs, cls) => `<span class="${cls}">${rs.map((r) => `<span class="${r.win ? "W" : "L"}">${r.win ? "W" : "L"} ${r.us}-${r.them}</span>`).join(", ")}</span>`;
   const wins = (m) => both.reduce((n, k) => n + m.get(k).filter((r) => r.win).length, 0), cnt = (m) => both.reduce((n, k) => n + m.get(k).length, 0);
-  const common = both.length ? `<h4>Common opponents</h4><div class="common">${who(a, "a")}<span class="o"></span>${who(b, "b")}${both.map((k) => `${cell(ma.get(k), "a")}<span class="o">${esc(abbrOf(k))}</span>${cell(mb.get(k), "b")}`).join("")}</div>
+  const common = both.length ? `<h4>Common opponents</h4><div class="common">${who(a, "a")}<span class="o"></span>${who(b, "b")}${both.map((k) => `${cell(ma.get(k), "a")}<span class="o">${seasonLink(k, esc(abbrOf(k)))}</span>${cell(mb.get(k), "b")}`).join("")}</div>
     <p class="note">${esc(abbrOf(a))} ${wins(ma)}-${cnt(ma) - wins(ma)}, ${esc(abbrOf(b))} ${wins(mb)}-${cnt(mb) - wins(mb)} against them.</p>` : "";
   return `<div class="tape-cols"><div class="blk"><h4>Tale of the tape</h4>${tape}</div>
     <div class="blk"><h4>Last five</h4><div class="form">${five(sa, a, "a")}${five(sb, b, "b")}</div>${meet}${common}${more}</div></div>`;
@@ -2191,12 +2272,12 @@ function poYours(B, me) {
     const lines = [];
     if (bowl) {
       const opp = bowl.home.id === me ? bowl.away.id : bowl.home.id, mine = sideOf(bowl, me), theirs = sideOf(bowl, opp);
-      lines.push(bowl.done ? `${mine.winner ? "Won" : "Lost"} the <b>${esc(bowl.name)}</b> ${esc(mine.score)}-${esc(theirs.score)} vs ${esc(poName(opp))}.`
-        : `Bowl: the <a href="${esc(bowlsHash(me, "all", bowlSlug(bowl)))}"><b>${esc(bowl.name)}</b></a> vs ${esc(poName(opp))}, ${esc(poWhen(bowl, true))}${bowl.tv ? ` on ${esc(bowl.tv)}` : ""}.`);
+      lines.push(bowl.done ? `${mine.winner ? "Won" : "Lost"} the <b>${esc(bowl.name)}</b> ${esc(mine.score)}-${esc(theirs.score)} vs ${oppLink(opp)}.`
+        : `Bowl: the <a href="${esc(bowlsHash(me, "all", bowlSlug(bowl)))}"><b>${esc(bowl.name)}</b></a> vs ${oppLink(opp)}, ${esc(poWhen(bowl, true))}${bowl.tv ? ` on ${esc(bowl.tv)}` : ""}.`);
     }
     const inField = [...B.bySeed.values()];
     const rv = rivalsFor(me).filter((id) => inField.includes(id));
-    if (rv.length) lines.push(`Root against ${rv.map((id) => `<b>${esc(short(id))}</b>`).join(" and ")}: your rival${rv.length > 1 ? "s are" : " is"} in.`);
+    if (rv.length) lines.push(`Root against ${rv.map((id) => `<b>${seasonLink(id, esc(short(id)))}</b>`).join(" and ")}: your rival${rv.length > 1 ? "s are" : " is"} in.`);
     const res = (IX.played.get(me) || []).filter((g) => finalOf(g) && inField.includes(g.home === me ? g.away : g.home));
     if (res.length) lines.push(`In the field, from your schedule: ${res.map((g) => { const o = g.home === me ? g.away : g.home, [us, them] = g.home === me ? [g.homeScore, g.awayScore] : [g.awayScore, g.homeScore]; return `${g.winner === me ? "beat" : "lost to"} ${esc(short(o))} ${Math.max(us, them)}-${Math.min(us, them)}`; }).join(", ")}.`);
     const conf = inField.filter((id) => id !== me && T(id).conf && T(id).conf === T(me).conf);
@@ -2382,7 +2463,7 @@ function matchupHTML(m) {
     const beat = s.picked && (m.feeds || [])[which] && (m.feeds || [])[which].pick && (m.feeds || [])[which].pick.p != null ? m.feeds[which].pick : null;
     const sub = [beat ? `Projected: ${FanScore.pct(beat.p)} to get here` : "", s.seed ? `No. ${s.seed} seed${s.proj ? " (projected)" : ""}` : "", rec(s.id), champ ? `${confName(t.conf)} champion` : t.conf ? confName(t.conf) : ""].filter(Boolean).join(" · ");
     const score = (live || fin) && sd && sd.score != null ? `<span class="big">${esc(sd.score)}</span>` : "";
-    return `<div class="side-t${fin && sd && !sd.winner ? " lost" : ""}" style="--team:${esc(safeColor(t.color))}">${IX.teams.has(s.id) ? logo(s.id, "lg") : poLogo(s.id)}<b>${teamLink(s.id, esc(poName(s.id)))}</b><span class="s">${esc(sub)}</span>${score}</div>`;
+    return `<div class="side-t${fin && sd && !sd.winner ? " lost" : ""}" style="--team:${esc(safeColor(t.color))}">${IX.teams.has(s.id) ? logo(s.id, "lg") : poLogo(s.id)}<b>${teamLink(s.id, esc(poName(s.id)))}</b><span class="s">${esc(sub)}</span>${score}${IX.teams.has(s.id) && T(s.id).abbr ? `<a class="ssn-a" href="${esc(seasonHash(s.id))}">Season ›</a>` : ""}</div>`;
   };
   const mid = live ? `<span class="live">● ${esc(g.detail || "Live")}</span>` : fin ? "Final" : `<span class="vs-t">vs</span>`;
   const rg = gamesNow().filter((x) => x.round === m.round).map((x) => new Date(x.date)).sort((a, b) => a - b);
@@ -2545,9 +2626,9 @@ function bowlYours(me, bowls) {
   if (mine) {
     const opp = mine.home.id === me ? mine.away.id : mine.home.id, us = sideOf(mine, me), them = sideOf(mine, opp);
     const when = new Date(mine.date).toLocaleString(undefined, mine.timeValid === false ? { weekday: "short", month: "short", day: "numeric" } : { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-    line = mine.done ? `<b>${us.winner ? "Won" : "Lost"} ${esc(Math.max(us.score, them.score))}-${esc(Math.min(us.score, them.score))}</b> ${us.winner ? "over" : "to"} ${esc(poName(opp))} · ${esc(mine.name)}`
-      : mine.state === "in" ? `<b class="lv">${esc(us.score ?? 0)}-${esc(them.score ?? 0)}</b> vs ${esc(poName(opp))} · ${esc(mine.detail || "Live")} · ${esc(mine.name)}`
-      : `<b>vs ${esc(poName(opp))}</b> · ${esc(mine.name)} · <span class="muted">${esc(when)}${mine.tv ? ` · ${esc(mine.tv)}` : ""}</span>`;
+    line = mine.done ? `<b>${us.winner ? "Won" : "Lost"} ${esc(Math.max(us.score, them.score))}-${esc(Math.min(us.score, them.score))}</b> ${us.winner ? "over" : "to"} ${oppLink(opp)} · ${esc(mine.name)}`
+      : mine.state === "in" ? `<b class="lv">${esc(us.score ?? 0)}-${esc(them.score ?? 0)}</b> vs ${oppLink(opp)} · ${esc(mine.detail || "Live")} · ${esc(mine.name)}`
+      : `<b>vs ${oppLink(opp)}</b> · ${esc(mine.name)} · <span class="muted">${esc(when)}${mine.tv ? ` · ${esc(mine.tv)}` : ""}</span>`;
   } else line = inPo ? `<b>In the playoff.</b> <a href="#playoffs/${esc(teamHash(me))}">Follow ${esc(short(me))} through the bracket →</a>` : `<b>${esc(short(me))} isn't in a bowl.</b>`;
   return `<p class="yours-1" style="--you:${color}">${logo(me, "sm")}<span>${line}</span></p>`;
 }
@@ -2634,20 +2715,179 @@ document.addEventListener("click", (e) => {
   if (p) p.scrollIntoView({ behavior: "smooth", block: "nearest" });
 });
 
+// ---- a team's season ------------------------------------------------------------------------
+// #UTAH/season, for any FBS team: what it has done so far and what's left. Its schedule, each
+// game a row that opens to its full card (the national card: stakes, the chart, the links), the
+// postseason game once it has one; beside it the season in numbers, its poll rank week by week,
+// ESPN's season leaders, and where to read more (ESPN, Reddit, X). Opponents link to their own
+// season pages, so a reader can follow a schedule around without leaving the site.
+const seasonHash = (id) => "#" + teamHash(id) + "/season";
+// A postseason opponent's name, linked to its season when it's a team the data knows.
+const oppLink = (id) => (IX.teams.has(id) ? seasonLink(id, esc(poName(id))) : esc(poName(id)));
+const seasonLink = (id, html) => (T(id).abbr ? `<a class="tlink" href="${esc(seasonHash(id))}" title="${esc(nm(id))}'s season">${html}</a>` : html);
+const recStr = (w, l) => `${w}-${l}`;
+// An opponent's record (as game g left it, when given), for FBS teams only (data.json counts only an
+// FCS team's games against FBS).
+const fbsRec = (id, g) => { const t = T(id), r = g ? FanScore.recordAt(IX, id, g) : t.record; return r && t.conf && DATA.confs[t.conf] ? recStr(r[0], r[1]) : ""; };
+
+/** The season in numbers, from its finished games: splits, scoring, streak, best win, worst loss. */
+function seasonStats(id) {
+  const s = seasonOf(id);
+  const split = { home: [0, 0], away: [0, 0], neutral: [0, 0], top: [0, 0] };
+  for (const r of s.results) {
+    split[r.neutral ? "neutral" : r.home ? "home" : "away"][r.win ? 0 : 1]++;
+    if (T(r.opp).rank) split.top[r.win ? 0 : 1]++;
+  }
+  // How good an opponent is now: its poll rank, else its FPI rank behind the Top 25.
+  const strength = (opp) => T(opp).rank || (IX.fpiRank.get(opp) ? 25 + IX.fpiRank.get(opp) : 999);
+  const wins = s.results.filter((r) => r.win), losses = s.results.filter((r) => !r.win);
+  const best = wins.length ? wins.reduce((a, b) => (strength(b.opp) < strength(a.opp) ? b : a)) : null;
+  const worst = losses.length ? losses.reduce((a, b) => (strength(b.opp) > strength(a.opp) ? b : a)) : null;
+  let streak = 0;
+  for (let i = s.results.length - 1; i >= 0 && s.results[i].win === s.results[s.results.length - 1].win; i--) streak++;
+  return { ...s, split, best, worst, streak: streak ? `${s.results[s.results.length - 1].win ? "W" : "L"}${streak}` : null };
+}
+
+/** Its regular-season games (title game included), then its bowl or playoff games, in order. */
+function seasonGames(id) {
+  const reg = DATA.games.filter((g) => g.home === id || g.away === id).map((g) => ({ g }));
+  const post = [...gamesNow().map((g) => ({ g, po: true })), ...bowlsNow().map((g) => ({ g, bowl: true }))]
+    .filter(({ g }) => g.home.id === id || g.away.id === id);
+  return [...reg, ...post].sort((a, b) => a.g.date.localeCompare(b.g.date));
+}
+
+const shortDay = (g) => (g.timeValid === false ? new Date(new Date(g.date).getTime() - 5 * 3600e3) : new Date(g.date))
+  .toLocaleDateString(undefined, { month: "short", day: "numeric", ...(g.timeValid === false ? { timeZone: "UTC" } : {}) });
+
+/** One regular-season game as a row, built like every other row on the site (rowx: a line, a
+ * second line, and the card it opens to). The line: date, result, opponent with the rank and
+ * record it had then, score or kickoff. The second line: what the game meant once it's over (as
+ * other rows say it), else the TV, line and odds. It opens to the team's own card for that game,
+ * the one its week page shows. */
+function seasonRow(id, g, fanRows) {
+  const home = g.home === id, opp = home ? g.away : g.home, fin = finalOf(g), live = g.state === "in" && !g.done;
+  const [us, them] = home ? [g.homeScore, g.awayScore] : [g.awayScore, g.homeScore];
+  const res = fin ? (g.winner === id ? "W" : "L") : "";
+  const rec = fbsRec(opp, g);
+  const score = fin || live ? `${esc(us)}-${esc(them)}` : g.canceled ? "Canceled" : esc(kickoff(g, false));
+  const p = FanScore.pHome(IX, g), mine = p == null ? null : home ? p : 1 - p;
+  const tags = [g.title ? esc(g.note || "Title game") : "", g.neutral && !g.title ? "Neutral site" : ""].filter(Boolean);
+  const l2 = fin ? [tags.join(" · "), esc(hindLead(g) || "")].filter(Boolean).join(". ")
+    : [live ? `<b style="color:var(--live)">${esc(g.status || "Live")}</b>` : "", tags.join(" · "), g.conf ? "Conference" : "", g.tv ? esc(g.tv) : "", g.spread ? esc(g.spread) : "", mine != null && !live ? `${FanScore.pct(mine)} to win` : ""].filter(Boolean).join(" · ");
+  const inner = `<div class="l1"><span class="t">${esc(shortDay(g))}</span><span class="res ${res}">${res}</span>${logo(opp, "sm")}<span class="o">${home || g.neutral ? "vs" : "at"} ${seasonLink(opp, rkName(opp, g))}${rec ? ` <span class="muted rec">${esc(rec)}</span>` : ""}</span><span class="s sc${live ? " live" : ""}">${score}</span></div>${l2 ? `<div class="l2">${l2}</div>` : ""}`;
+  const r = fanRows(g.week).find((x) => x.game.id === g.id);
+  return r ? rowx(g, `${fin ? " final" : ""} ssn-row`, inner, () => cardHTML(r)) : `<div class="rowg ssn-row">${inner}</div>`;
+}
+
+/** A bowl or playoff game as a row, linking to its page. */
+function seasonPostRow(id, x) {
+  const g = x.g, us = g.home.id === id ? g.home : g.away, them = us === g.home ? g.away : g.home;
+  const fin = g.done && (us.winner || them.winner), live = g.state === "in" && !g.done;
+  const res = fin ? (us.winner ? "W" : "L") : "";
+  const name = x.po ? (g.round === 4 ? "CFP National Championship" : `CFP ${["", "first round", "quarterfinal", "semifinal"][g.round]}${g.bowl ? ` · ${g.bowl}` : ""}`) : g.name;
+  const href = x.po ? `#playoffs/${teamHash(id)}` : bowlsHash(id, "all", bowlSlug(g));
+  const known = them.id && IX.teams.has(them.id);
+  const opp = them.id ? `${known ? logo(them.id, "sm") : ""}<span class="o">vs ${known ? seasonLink(them.id, rkName(them.id)) : esc(poName(them.id))}</span>` : `<span class="o muted">Opponent TBD</span>`;
+  const score = fin || live ? `${esc(us.score)}-${esc(them.score)}` : esc(kickoff({ ...g, done: false }, false));
+  return `<div class="rowg ssn-row post"><div class="l1"><span class="t">${esc(shortDay(g))}</span><span class="res ${res}">${res}</span>${opp}<span class="s sc${live ? " live" : ""}">${score}</span></div><div class="l2"><a href="${esc(href)}">${esc(name)}</a>${g.tv && !fin ? ` · ${esc(g.tv)}` : ""}</div></div>`;
+}
+
+/** Poll rank week by week: the AP poll until the CFP's rankings start, then the CFP's (unranked weeks blank). */
+function rankStrip(id) {
+  const H = DATA.history || {}, byWeek = new Map();
+  for (const kind of ["AP", "CFP"]) for (const r of H[kind] || []) if (r && r.ranks) byWeek.set(r.week, { kind, rank: r.ranks[id] || null });
+  const weeks = [...byWeek.keys()].sort((x, y) => x - y);
+  if (!weeks.some((w) => byWeek.get(w).rank)) return "";
+  const cfp = weeks.find((w) => byWeek.get(w).kind === "CFP");
+  const cells = weeks.map((w, i) => {
+    const { kind, rank } = byWeek.get(w), prev = i ? byWeek.get(weeks[i - 1]).rank : null;
+    const mv = rank && prev ? (rank < prev ? " up" : rank > prev ? " down" : "") : "";
+    return `<span class="c${rank ? "" : " nr"}${mv}${w === cfp ? " cfp" : ""}" role="cell" title="Week ${esc(w)} ${kind}: ${rank ? "No. " + esc(rank) : "unranked"}"><i>${esc(w)}</i>${rank ? esc(rank) : "–"}</span>`;
+  }).join("");
+  return `<div class="blk"><h4>Poll rank by week</h4><div class="rk-strip" role="table" aria-label="Poll rank by week"><div class="rk-row" role="row">${cells}</div></div>
+    <p class="note">${cfp ? `AP poll, then the CFP rankings from week ${esc(cfp)}.` : "AP poll."}</p></div>`;
+}
+
+/** Where to read more: ESPN's team page, Reddit (r/CFB, and its own community), X. */
+function teamLinksHTML(id) {
+  const t = T(id), q = t.name || t.school || nm(id), ext = 'target="_blank" rel="noopener"';
+  const links = [
+    [`https://www.espn.com/college-football/team/_/id/${encodeURIComponent(id)}`, "ESPN", "The team on ESPN: roster, stats, news"],
+    [`https://www.espn.com/college-football/team/stats/_/id/${encodeURIComponent(id)}`, "Stats", "Full team and player stats on ESPN"],
+    [`https://www.reddit.com/r/CFB/search/?q=${encodeURIComponent(q)}&restrict_sr=1&sort=new`, "r/CFB", `The latest about ${q} on r/CFB`],
+    [`https://www.reddit.com/search/?q=${encodeURIComponent(q)}&type=communities`, "Subreddits", `Subreddits for ${q}`],
+    [`https://x.com/search?q=${encodeURIComponent(q + " football")}&f=live`, "X", `Live posts about ${q} on X`],
+  ];
+  return `<nav class="ssn-links" aria-label="More about ${esc(q)}">${links.map(([h, l, tip]) => `<a href="${esc(h)}" ${ext} title="${esc(tip)}">${esc(l)}</a>`).join("")}</nav>`;
+}
+
+function renderSeason() {
+  const id = state.team, t = T(id), color = safeColor(t.color);
+  document.title = `${nm(id)}'s season · Gameday Stakes`;
+  const r = t.record || [0, 0, 0, 0];
+  const league = t.conf && DATA.confs[t.conf] ? confName(t.conf) : "";
+  const odds = t.conf && DATA.confOdds && DATA.confOdds[t.conf] && (DATA.confOdds[t.conf].teams || {})[id];
+  const title = DATA.games.find((g) => g.title && (g.home === id || g.away === id));
+  const race = title && finalOf(title) ? (title.winner === id ? `${esc(league)} champions.` : `Lost the ${esc(league)} title game.`)
+    : title ? `In the ${esc(league)} title game.`
+    : odds ? (odds.clinched ? `Clinched a spot in the ${esc(league)} title game.` : odds.eliminated ? `Out of the ${esc(league)} title race.`
+      : odds.p != null ? `${esc(league)} title-game odds: <b>${FanScore.pct(odds.p)}</b> <span class="muted">(Title Paths)</span>` : "") : "";
+  const lg = league ? `<a class="tlink" href="${esc(aroundHash(t.conf))}" title="The ${esc(league)}'s games this week">${esc(league)}</a>` : "";
+  const sub = [`${recStr(r[0], r[1])}`, league && r[2] + r[3] ? `${recStr(r[2], r[3])} ${lg}` : lg, t.rank ? `No. ${esc(t.rank)} in the ${esc(DATA.poll.poll || "poll")}` : ""].filter(Boolean).join(" · ");
+  const seg = t.pickable ? `<div class="seg fl ssn-seg" role="group" aria-label="This team's page"><a href="#${esc(teamHash(id))}">This week</a><a href="${esc(seasonHash(id))}" aria-current="page">Season</a></div>` : "";
+  $("#hero").innerHTML = `<div class="ssn-head" style="--team:${color}">
+    <div class="top">${logo(id, "lg")}<div class="ssn-id"><h1 class="ssn-name">${esc(t.name || nm(id))}</h1><p class="ssn-sub">${sub}</p>${race ? `<p class="ssn-race">${race}</p>` : ""}</div>${seg}</div>
+    ${teamLinksHTML(id)}</div>`;
+
+  // The schedule. Each week is scored for this team once (FanScore.scoreWeek, as its week page
+  // does), for the card its row opens to.
+  const cache = new Map(), f = fan();
+  const fanRows = (w) => cache.get(w) || cache.set(w, FanScore.scoreWeek(IX, f, w).rows).get(w);
+  const games = seasonGames(id);
+  for (const x of games) if (!x.po && !x.bowl && rowOpen(x.g)) loadCharts(x.g.week);
+  const list = games.map((x) => (x.po || x.bowl ? seasonPostRow(id, x) : seasonRow(id, x.g, fanRows))).join("");
+
+  const s = seasonStats(id);
+  const f1 = (v) => (v == null ? "–" : v.toFixed(1));
+  const sgn = (v) => (v == null ? "–" : (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(1));
+  const rs = (x) => recStr(x[0], x[1]);
+  const resLine = (x) => x ? `${seasonLink(x.opp, rkName(x.opp))} <span class="muted">${esc(x.us)}-${esc(x.them)}</span>` : "–";
+  const stat = [
+    ["Home", rs(s.split.home)], ["Away", rs(s.split.away)], ...(s.split.neutral[0] + s.split.neutral[1] ? [["Neutral", rs(s.split.neutral)]] : []),
+    ["Vs current Top 25", rs(s.split.top)],
+    ["Points a game", f1(s.ppg)], ["Allowed a game", f1(s.papg)],
+    ["Scoring margin", sgn(s.ppg != null && s.papg != null ? s.ppg - s.papg : null)],
+    ...(s.streak ? [["Streak", s.streak]] : []),
+    ["Strength of record", t.sor ? "No. " + t.sor : "–"],
+    ["ESPN FPI", t.fpi != null ? `${f1(t.fpi)} <span class="muted">(No. ${esc(IX.fpiRank.get(id))})</span>` : "–"],
+  ];
+  const statsHTML = `<div class="blk"><h4>The season</h4><dl class="ssn-stats">${stat.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${/</.test(v) ? v : esc(v)}</dd>`).join("")}</dl>
+    ${s.best || s.worst ? `<dl class="ssn-stats ssn-key">${s.best ? `<dt>Best win</dt><dd>${resLine(s.best)}</dd>` : ""}${s.worst ? `<dt>Worst loss</dt><dd>${resLine(s.worst)}</dd>` : ""}</dl>` : ""}</div>`;
+  const L = (DATA.leaders || {})[id] || [];
+  const playersHTML = L.length ? `<div class="blk"><h4>Key players</h4><ul class="ssn-players">${L.map((x) => `<li><span class="c">${esc(x.cat)}</span><b>${esc(x.name || "")}${x.pos ? ` <span>${esc(x.pos)}</span>` : ""}</b><span>${esc(x.line || "")}</span></li>`).join("")}</ul><p class="note">ESPN's season leaders.</p></div>` : "";
+
+  $("#live").innerHTML = `<div class="ssn-wrap" style="--team:${color}"><div class="ssn-main"><h2>Schedule and results</h2><div class="card ssn-list">${list || '<p class="muted">No games yet.</p>'}</div></div>
+    <aside class="ssn-rail">${statsHTML}${rankStrip(id)}${playersHTML}</aside></div>`;
+  $("#must").innerHTML = ""; $("#groups").innerHTML = ""; $("#final").innerHTML = "";
+}
+
 // ---- where you are: when (state.phase: "season" or "playoffs") and who (state.team, or null for
 // everyone). Each pair is one page with one address: #around (and its filters) or a team's #UTAH
 // in the season; #playoffs or #playoffs/UTAH after it. Picking a team never changes the phase.
 const teamHash = (id) => (id && T(id).abbr ? encodeURIComponent(T(id).abbr) : "");
-const hashFor = (phase, team) => (phase === "bowls" ? bowlsHash(team, state.bowlFilter, state.bowl !== "-" ? state.bowl : null) : phase === "playoffs" ? "#playoffs" + (teamHash(team) ? "/" + teamHash(team) : "") + (state.game ? "/" + state.game : "") : teamHash(team) ? "#" + teamHash(team) : aroundHash(state.filter));
+const hashFor = (phase, team) => (phase === "bowls" ? bowlsHash(team, state.bowlFilter, state.bowl !== "-" ? state.bowl : null) : phase === "playoffs" ? "#playoffs" + (teamHash(team) ? "/" + teamHash(team) : "") + (state.game ? "/" + state.game : "") : teamHash(team) ? "#" + teamHash(team) + (state.page === "season" ? "/season" : "") : aroundHash(state.filter));
 function go(phase, team, how = "push") {
   team = team && IX.teams.has(team) ? team : null;
   if (demo && phase === "season" && team && team !== state.team) { state.phase = phase; state.team = team; state.view = "team"; return boot(); } // the demo's Saturday is built around the team
   const changed = phase !== state.phase || team !== state.team;
   state.phase = phase;
   state.team = team;
-  state.view = phase === "playoffs" ? "playoff" : phase === "bowls" ? "bowls" : team ? "team" : "around";
-  store.set("team", team);
-  if (team) store.set("recent", [team, ...store.get("recent", []).filter((x) => x !== team)].slice(0, RECENT_MAX));
+  state.view = phase === "playoffs" ? "playoff" : phase === "bowls" ? "bowls" : !team ? "around" : state.page === "season" || !T(team).pickable ? "season" : "team";
+  // A team looked up (an opponent's season) isn't the one this browser follows: only a team a fan can pick is.
+  if (!team || T(team).pickable) {
+    store.set("team", team);
+    if (team) store.set("recent", [team, ...store.get("recent", []).filter((x) => x !== team)].slice(0, RECENT_MAX));
+  }
   if (changed) state.open.clear();
   if (changed && how !== "none") state.game = state.bowl = null; // a new team or phase starts from its own default matchup
   const h = hashFor(phase, team);
@@ -2723,8 +2963,10 @@ function routeOf(ix, d) {
     const slug = h.slice(7);
     return { phase: "season", team: null, filter: !slug ? "all" : slug === "top25" ? "top25" : confOf(slug) || "all" };
   }
+  // A team's season page, #UTAH/season, for any FBS team.
+  if (h.endsWith("/season")) { const id = ix.byAbbr.get(h.slice(0, -7)); return id ? { phase: "season", team: id, page: "season" } : null; }
   const id = ix.byAbbr.get(h);
-  return id ? { phase: "season", team: id } : null;
+  return id ? { phase: "season", team: id, page: "week" } : null;
 }
 
 // Team picker: search by team, abbreviation or conference; the teams picked most recently come
@@ -2816,6 +3058,7 @@ function closePicker(focusButton) {
 function choose(id) {
   closePicker(true);
   if (id == null) return;
+  if (!id) state.page = "week"; // a team's season page is one team's: Everyone is the week again
   if ((id || null) !== state.team) { go(state.phase || "season", id || null); scrollTo(0, 0); }
 }
 function renderTune() {
@@ -2938,6 +3181,7 @@ async function boot(opts = {}) {
   // title games are played), through the team this browser picked last, or everyone's.
   if (!state.phase) {
     if (route) {
+      if (route.page) state.page = route.page;
       if (route.phase === "bowls") { state.bowl = route.game || null; state.bowlFilter = route.bowlFilter || "all"; } else state.game = route.game || null;
       return go(route.phase, route.team, "none");
     }
@@ -3072,8 +3316,9 @@ window.addEventListener("hashchange", () => {
     else if (state.view === "bowls") renderBowls();
     return;
   }
-  const moved = r.phase !== state.phase || r.team !== state.team || (r.filter && r.filter !== state.filter);
+  const moved = r.phase !== state.phase || r.team !== state.team || (r.filter && r.filter !== state.filter) || (r.page && r.page !== state.page);
   if (r.filter) state.filter = r.filter;
+  if (r.page) state.page = r.page;
   const picked = r.phase === "playoffs" && (r.game || null) !== state.game;
   if (r.phase === "playoffs") state.game = r.game || null;
   if (moved || r.titles) { state.open.clear(); go(r.phase, r.team, "none"); scrollTo(0, 0); }
@@ -3097,6 +3342,9 @@ document.addEventListener("toggle", (e) => {
   const key = el.dataset && (el.dataset.id || (el.dataset.g && "g:" + el.dataset.g));
   if (!key) return;
   if (el.open && el.classList.contains("rowx")) {
+    // A past week's chart lives in its own file, fetched the first time one of its games opens.
+    const g = DATA.games.find((x) => rowKey(x) === key);
+    if (g) loadCharts(g.week);
     const slot = el.querySelector(":scope > .rowcard"), card = rowCards.get(key);
     if (slot && !slot.firstElementChild && card) slot.innerHTML = card();
   }

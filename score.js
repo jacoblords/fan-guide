@@ -1034,6 +1034,122 @@
     return out;
   }
 
+  // ---- in hindsight: what a finished game turned out to mean ------------------------------
+  // Before kickoff a card says what a game could do ("a loss could drop BYU out of the top 12").
+  // Once it's over that reads oddly, more so weeks later: we know what it did. So a finished game
+  // says that instead, from published numbers where there are any: the polls before and after
+  // (data.json's history), the title-game odds Title Paths recorded at the final, the records
+  // the teams carried, and, for an older game, what the teams have done since.
+
+  /** A team's real poll move across game g: { kind, was, now } (null: unranked), from the last
+   * release before it to the first after, when that span holds no other game of the team's; the
+   * CFP's when it has both releases, else the AP's. null until the next poll is out. */
+  function pollMove(ix, tid, g) {
+    const h = ix.data.history;
+    if (!h) return null;
+    const games = ix.played.get(tid) || [];
+    for (const kind of ["CFP", "AP"]) {
+      const rel = h[kind] || [];
+      const b = rel.filter((r) => r.date && r.date <= g.date).pop(), a = rel.find((r) => r.date && r.date > g.date);
+      if (!b || !a) continue;
+      if (games.some((x) => x !== g && x.date > b.date && x.date < a.date)) return null;
+      return { kind, was: b.ranks[tid] || null, now: a.ranks[tid] || null };
+    }
+    return null;
+  }
+
+  /** Whether game g is seen after the fact: final, or from a week already past. Its teams then
+   * show the rank they carried into it and the record it left them with, not today's. */
+  const pastGame = (ix, g) => !!g && ((g.done && !g.canceled) || (g.week != null && g.week < ix.data.week));
+
+  /** A team's poll rank going into game g (the last release before kickoff, the CFP's once it
+   * has one, else the AP's), or null when unranked; today's rank for a game still to come, or
+   * when the data has no poll history. */
+  function rankAt(ix, tid, g) {
+    const t = ix.teams.get(tid), h = ix.data.history;
+    if (!pastGame(ix, g) || !h) return (t && t.rank) || null;
+    for (const kind of ["CFP", "AP"]) {
+      const b = (h[kind] || []).filter((r) => r.date && r.date <= g.date).pop();
+      if (b) return (b.ranks && b.ranks[tid]) || null;
+    }
+    return (t && t.rank) || null;
+  }
+
+  /** A team's record [wins, losses] as game g left it (that game included once final); today's for
+   * a game still to come. */
+  function recordAt(ix, tid, g) {
+    const t = ix.teams.get(tid);
+    if (!pastGame(ix, g)) return t && t.record ? [t.record[0], t.record[1]] : null;
+    const r = [0, 0];
+    for (const x of ix.played.get(tid) || []) if (x === g || before(x, g)) r[x.winner === tid ? 0 : 1]++;
+    return r;
+  }
+
+  /**
+   * What finished game g meant, most telling first: [{ key, text, weight }] (empty before the
+   * final). key: "title" (Title Paths' odds before and after), "poll" (the real move), "upset",
+   * "record" (an unbeaten run kept or ended), "since" (an older game: what the loser has done
+   * since, for the winner's résumé).
+   */
+  function hindsight(ix, g) {
+    if (!g || !g.done || g.canceled || !g.winner) return [];
+    const w = g.winner, l = w === g.home ? g.away : g.home, out = [];
+    const N = (t) => name(ix, t), poll = (k) => (k === "CFP" ? "the CFP rankings" : "the AP poll");
+
+    // The title races, as Title Paths recorded them at the final.
+    const moves = [];
+    for (const race of Object.values(ix.data.confOdds || {})) {
+      for (const [tid, mv] of Object.entries((race.moved || {})[g.id] || {})) {
+        if (mv && mv[0] != null && mv[1] != null && ix.teams.has(tid)) moves.push({ tid, race, was: mv[0], now: mv[1], d: mv[1] - mv[0] });
+      }
+    }
+    moves.sort((a, b) => Math.abs(b.d) - Math.abs(a.d));
+    for (const m of moves.slice(0, 2)) {
+      const race = m.race.name, T = N(m.tid), playing = m.tid === w || m.tid === l;
+      let text, weight;
+      if (m.now >= 0.995 && m.was < 0.995) { text = playing && m.tid === w ? `The win put ${T} in the ${race} title game` : `It clinched ${poss(T)} spot in the ${race} title game`; weight = 6; }
+      else if (m.now <= 0.005 && m.was > 0.005) { text = playing && m.tid === l ? `The loss knocked ${T} out of the ${race} title race` : `It ended ${poss(T)} ${race} title hopes`; weight = 6; }
+      else if (Math.abs(m.d) >= 0.02) { text = `${poss(T)} ${race} title-game odds went ${pct(m.was)} → ${pct(m.now)}`; weight = 1 + 20 * Math.abs(m.d); }
+      else continue;
+      out.push({ key: "title", text, weight });
+    }
+
+    // The polls: entering or leaving the Top 25, crossing a playoff line, or a big move.
+    for (const [t, won] of [[w, true], [l, false]]) {
+      const mv = pollMove(ix, t, g);
+      if (!mv || mv.was === mv.now) continue;
+      const T = N(t), P = poll(mv.kind);
+      const crossed = lines(ix.data.season).find((ln) => (mv.was && mv.was <= ln) !== (mv.now && mv.now <= ln));
+      let text;
+      if (!mv.was) text = `The win put ${T} in ${P} at No. ${mv.now}`;
+      else if (!mv.now) text = `The loss dropped ${T} out of ${P} (from No. ${mv.was})`;
+      else text = `${T} ${mv.now < mv.was ? "rose" : "fell"} from No. ${mv.was} to No. ${mv.now} in ${P}`;
+      const size = Math.abs((mv.now || 26) - (mv.was || 26));
+      if (!crossed && size < 3 && mv.was && mv.now) continue;
+      out.push({ key: "poll", text: text + (crossed && mv.was && mv.now ? `, ${mv.now < mv.was ? "inside" : "outside"} the top ${crossed}` : ""), weight: (crossed ? 4 : 1.5) + size / 10 + (won ? 0 : 0.1) });
+    }
+
+    // A surprise.
+    const p = pHome(ix, g), pw = p == null ? null : w === g.home ? p : 1 - p;
+    if (pw != null && pw < 0.4) out.push({ key: "upset", text: `${N(w)} won as a ${pct(pw)} underdog`, weight: pw < BIG_UPSET ? 4.5 : 2.5 });
+
+    // An unbeaten run kept or ended (FBS teams, from their third game on).
+    // Worth saying when the team was ranked going in (the poll before the game, else now) or the run was long.
+    const rw = recordAt(ix, w, g), rl = recordAt(ix, l, g);
+    const rankedThen = (t) => { const mv = pollMove(ix, t, g); return mv ? !!mv.was : !!(ix.teams.get(t) || {}).rank; };
+    if (isFBS(ix, l) && rl[1] === 1 && (rl[0] >= 5 || (rl[0] >= 2 && rankedThen(l)))) out.push({ key: "record", text: `${poss(N(l))} first loss (${rl[0]}-${rl[1]})`, weight: 3 });
+    else if (isFBS(ix, w) && rw[1] === 0 && rw[0] >= 4 && rankedThen(l)) out.push({ key: "record", text: `Kept ${N(w)} unbeaten (${rw[0]}-0)`, weight: 2 });
+
+    // An older game, seen from now: the team beaten is ranked now (a win that has aged well), or
+    // the team that won is a losing team now (a loss that has aged badly).
+    if (g.week < ix.data.week) {
+      const L = ix.teams.get(l) || {}, W = ix.teams.get(w) || {}, rec = (t) => (t.record ? `${t.record[0]}-${t.record[1]}` : "");
+      if (L.rank && isFBS(ix, w)) out.push({ key: "since", text: `${N(l)} is No. ${L.rank} now (${rec(L)}), a win that has aged well for ${N(w)}`, weight: L.rank <= 12 ? 3 : 2 });
+      else if (isFBS(ix, w) && isFBS(ix, l) && W.record && W.record[0] < W.record[1] && (L.rank || (ix.fpiRank.get(l) || 999) <= 40)) out.push({ key: "since", text: `${N(w)} is ${rec(W)} now, a loss that has aged badly for ${N(l)}`, weight: 2 });
+    }
+    return out.sort((a, b) => b.weight - a.weight);
+  }
+
   // ---- after the final: records before and after a finished game -------------------------
 
   /** Games in the order they were played (kickoff, then id, so a tie still has an order). */
@@ -1213,7 +1329,7 @@
     return ((t && rivalsJson[t.abbr]) || []).map((a) => ix.byAbbr.get(a)).filter(Boolean);
   }
 
-  const api = { SEMI_BOWLS, SIGNALS, DEFAULT_WEIGHTS, STAR_STEPS, lines, toStars, index, pHome, liveP, name, scoreGame, scoreWeek, headline, liveInterest, defaultRivals, pct, aftermath, NAT_STEPS, scoreNational, scoreNationalWeek, inFilter, postInFilter, bowlRecords, about, FIELD, bracket, bracketImpact, bracketReason, fanBracket, titleGames };
+  const api = { SEMI_BOWLS, SIGNALS, DEFAULT_WEIGHTS, STAR_STEPS, lines, toStars, index, pHome, liveP, name, scoreGame, scoreWeek, headline, liveInterest, defaultRivals, pct, aftermath, NAT_STEPS, scoreNational, scoreNationalWeek, inFilter, postInFilter, bowlRecords, about, hindsight, rankAt, recordAt, FIELD, bracket, bracketImpact, bracketReason, fanBracket, titleGames };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.FanScore = api;
 })(typeof self !== "undefined" ? self : this);
