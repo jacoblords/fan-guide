@@ -17,7 +17,8 @@
    *   g      a game from data.json
    *   opts.p     pregame odds of the home team winning (default: FanScore.pHome)
    *   opts.pick  the team this fan should pull for, tagged "pick" (or "you", with opts.mine)
-   *   opts.links team names link to their pages (#UTAH), for teams a fan can pick
+   *   opts.links team names link to their pages: a team a fan can pick to its week (#UTAH), any
+   *              other to its season (#BOIS/season)
    */
   function gameOf(ix, g, opts) {
     const o = opts || {};
@@ -32,7 +33,7 @@
         score: score == null ? undefined : score,
         winOdds: p == null ? undefined : key === "home" ? p : 1 - p,
         ball: g.state === "in" && !g.done && !!g.possession && g.possession === id,
-        href: o.links && t.pickable && t.abbr ? "#" + encodeURIComponent(t.abbr) : undefined,
+        href: o.links && t.abbr ? "#" + encodeURIComponent(t.abbr) + (t.pickable ? "" : "/season") : undefined,
         badge: o.pick === id ? (o.mine ? "you" : "pick") : undefined,
       };
     };

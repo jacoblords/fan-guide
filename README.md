@@ -36,6 +36,7 @@ switch, shown once the season reaches title weekend (Bowls once ESPN has placed 
 | Bowls | `#bowls` | `#bowls/UTAH` |
 | Playoffs | `#playoffs` | `#playoffs/UTAH` |
 
+A team's page has a second side, **This week | Season** (`#UTAH/season`); see [A team's season](#a-teams-season).
 Switching one keeps the other. A first visit lands on Everyone; a returning visitor gets the team
 they picked last. Once the playoff starts, the site opens on Playoffs. Old addresses (`#playoff`,
 `#title-weekend`, `#around/sec`) still work.
@@ -61,6 +62,33 @@ rest as rows. Any one-line row, here or on a team's page, opens to its full card
 says who the two teams are (record, title-race odds, last result), then each stake's numbers.
 Group of Five races don't have Title Paths odds yet, so their games rank on the playoff line and
 drama alone.
+
+## A team's season
+
+`#UTAH/season`, for any FBS team, whether or not a fan can pick it: what it has done so far and
+what's left, without leaving the site. A team a fan can pick has a **This week | Season** switch on
+its page; every other team's name (on Around the country, the cards, the season pages themselves)
+links here, so a reader can follow a schedule from team to team. Looking a team up doesn't make it
+the one this browser follows.
+
+- **The header:** name, record, conference record and poll rank, its title-race odds from Title
+  Paths (or that it clinched, is out, won or lost the title game), and where to read more: ESPN's
+  team page and stats, r/CFB, a Reddit search for its own subreddits (a direct link would need a
+  hand-kept list nobody here can check), and X.
+- **Schedule and results:** every game, title game and bowl or playoff game included, one line
+  each (date, W or L, opponent with rank and record, score or kickoff). A game to come adds the
+  TV, the line and its odds. A regular-season row opens to the national card for that game: its
+  stakes, the win-probability chart and the ESPN / r/CFB / X links. A postseason row links to its
+  bowl or the bracket.
+- **The rail:** home, away and neutral records, its record against the current Top 25, scoring,
+  streak, SOR and FPI, its best win and worst loss (by the opponent's rank now, else its FPI);
+  its poll rank week by week (the AP poll, then the CFP's once it starts, from `history`); and
+  **key players**, ESPN's season passing, rushing and receiving leaders.
+
+The leaders come from the scoreboard calls `fetch.py` already makes: a game not yet started
+carries each team's season leaders (a finished one only that game's), so `leaders` in
+`data.json` takes each team's from its next game, regular season or postseason, and a team whose
+season is over keeps the last ones published.
 
 ## Title weekend
 

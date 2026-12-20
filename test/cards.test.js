@@ -36,13 +36,14 @@ test("before kickoff: pregame odds from the score model, or the card's own", () 
   assert.strictEqual(C.gameOf(IX, g, { p: 0.8 }).home.winOdds, 0.8);
 });
 
-test("the pick is tagged, 'you' on the fan's own game; links only to teams with a page", () => {
+test("the pick is tagged, 'you' on the fan's own game; teams link to their week, or else their season", () => {
   const g = find((x) => !x.done);
   assert.strictEqual(C.gameOf(IX, g, { pick: g.home }).home.badge, "pick");
   assert.strictEqual(C.gameOf(IX, g, { pick: g.home, mine: true }).home.badge, "you");
   assert.strictEqual(C.gameOf(IX, g).home.badge, undefined);
   const withPage = DATA.teams.find((t) => t.pickable);
-  const without = DATA.teams.find((t) => !t.pickable);
+  const without = DATA.teams.find((t) => !t.pickable && !t.abbr);
+  const other = DATA.teams.find((t) => !t.pickable && t.abbr);
   const h = find((x) => x.home === withPage.id || x.away === withPage.id);
   const side = (m) => (m.home.id === withPage.id ? m.home : m.away);
   assert.strictEqual(side(C.gameOf(IX, h, { links: true })).href, "#" + encodeURIComponent(withPage.abbr));
@@ -52,6 +53,9 @@ test("the pick is tagged, 'you' on the fan's own game; links only to teams with 
     const m = C.gameOf(IX, n, { links: true });
     assert.strictEqual((m.home.id === without.id ? m.home : m.away).href, undefined);
   }
+  const o = find((x) => x.home === other.id || x.away === other.id);
+  const om = C.gameOf(IX, o, { links: true });
+  assert.strictEqual((om.home.id === other.id ? om.home : om.away).href, "#" + encodeURIComponent(other.abbr) + "/season");
 });
 
 test("a game under way: the ball goes to the team that has it", () => {
