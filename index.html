@@ -2805,7 +2805,7 @@ function teamLinksHTML(id) {
     [`https://www.espn.com/college-football/team/_/id/${encodeURIComponent(id)}`, "ESPN", "The team on ESPN: roster, stats, news"],
     [`https://www.espn.com/college-football/team/stats/_/id/${encodeURIComponent(id)}`, "Stats", "Full team and player stats on ESPN"],
     [`https://www.reddit.com/r/CFB/search/?q=${encodeURIComponent(q)}&restrict_sr=1&sort=new`, "r/CFB", `The latest about ${q} on r/CFB`],
-    [`https://www.reddit.com/search/?q=${encodeURIComponent(q)}&type=communities`, "Subreddits", `${q}'s own subreddits`],
+    [`https://www.reddit.com/search/?q=${encodeURIComponent(q)}&type=communities`, "Subreddits", `Subreddits for ${q}`],
     [`https://x.com/search?q=${encodeURIComponent(q + " football")}&f=live`, "X", `Live posts about ${q} on X`],
   ];
   return `<nav class="ssn-links" aria-label="More about ${esc(q)}">${links.map(([h, l, tip]) => `<a href="${esc(h)}" ${ext} title="${esc(tip)}">${esc(l)}</a>`).join("")}</nav>`;
