@@ -1511,10 +1511,40 @@ const short = (id) => T(id).short || nm(id);
 const diskLogo = (id) => (T(id).logo ? `<img class="logo" alt="" loading="lazy" src="${esc(T(id).logo)}">` : "");
 const abbrOf = (id) => T(id).abbr || short(id);
 
-/** A team's season so far, for the tale of the tape: results in order, scoring, wins over the
- * current Top 25. */
+/** Finished playoff and bowl games, in the regular season's game shape, for the matchup panel (the
+ * tale of the tape, last five and the homer's case); the season's own games stop at title
+ * weekend. A bowl or a playoff game past the first round is at a neutral site. They aren't in
+ * IX: the regular season's scoring reads that. */
+let POST = null;
+function postseasonGames() {
+  if (POST && POST.data === DATA) return POST.games;
+  const p = DATA.playoff || {}, week = Math.max(0, ...DATA.games.map((g) => g.week || 0)) + 1;
+  const seen = new Set(DATA.games.map((g) => g.id));
+  const games = [...(p.games || []), ...(p.bowls || [])]
+    .filter((g) => g.done && !g.canceled && g.home && g.away && g.home.id && g.away.id && !seen.has(g.id)
+      && g.home.score != null && g.away.score != null && (g.home.winner || g.away.winner))
+    .map((g) => ({
+      id: g.id, week, date: g.date, timeValid: g.timeValid, home: g.home.id, away: g.away.id,
+      neutral: g.round !== 1, conf: false, done: true, canceled: false,
+      winner: g.home.winner ? g.home.id : g.away.id, homeScore: g.home.score, awayScore: g.away.score,
+      note: g.note || g.name || "", postseason: true,
+    }));
+  POST = { data: DATA, games };
+  return games;
+}
+/** One team's finished postseason games played before a game (by id; every one when it's unknown
+ * or not yet played), so a finished game's panel doesn't count the game itself or what came after. */
+function postseasonOf(id, before) {
+  const all = [...DATA.games, ...((DATA.playoff || {}).games || []), ...((DATA.playoff || {}).bowls || [])];
+  const g = before && all.find((x) => x.id === before);
+  const cut = g && g.done && g.date;
+  return postseasonGames().filter((x) => (x.home === id || x.away === id) && x.id !== before && (!cut || x.date < cut));
+}
+
+/** A team's season so far, for the tale of the tape: results in order (the postseason's too),
+ * scoring, wins over the current Top 25. */
 function seasonOf(id, before) {
-  const games = (IX.played.get(id) || []).filter((g) => g.id !== before).sort((a, b) => a.date.localeCompare(b.date));
+  const games = [...(IX.played.get(id) || []), ...postseasonOf(id, before)].filter((g) => g.id !== before).sort((a, b) => a.date.localeCompare(b.date));
   let pf = 0, pa = 0, n = 0, top = 0;
   const results = games.map((g) => {
     const home = g.home === id, opp = home ? g.away : g.home, win = g.winner === id;
@@ -1530,8 +1560,13 @@ function tapeHTML(a, b, ca, cb, gid, more = "") {
   const A = T(a), B = T(b), sa = seasonOf(a, gid), sb = seasonOf(b, gid);
   const win = (r) => (r && r[0] + r[1] ? r[0] / (r[0] + r[1]) : null), cwin = (r) => (r && r[2] + r[3] ? r[2] / (r[2] + r[3]) : null);
   const recOf = (r, k) => (r ? `${r[k]}-${r[k + 1]}` : "–");
-  // Records before this game: a finished title game is in the record already.
-  const pre = (id, t) => { const r = [...(t.record || [0, 0, 0, 0])]; const g = DATA.games.find((x) => x.id === gid); if (finalOf(g)) r[g.winner === id ? 0 : 1]--; return r; };
+  // Records before this game: a finished title game is in the record already; the record stops at
+  // title weekend, so the bowl and playoff games before this one are added.
+  const pre = (id, t) => {
+    const r = [...(t.record || [0, 0, 0, 0])]; const g = DATA.games.find((x) => x.id === gid); if (finalOf(g)) r[g.winner === id ? 0 : 1]--;
+    for (const x of postseasonOf(id, gid)) r[x.winner === id ? 0 : 1]++;
+    return r;
+  };
   const ra = pre(a, A), rb = pre(b, B);
   const f1 = (v) => (v == null ? "–" : v.toFixed(1));
   const sign = (v) => (v == null ? "–" : (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(1));
@@ -2305,7 +2340,11 @@ function homerHTML(m) {
   if (!window.CfbHomer) return "";
   const us = homerSide(m), them = us === m.top.id ? m.bot.id : m.top.id;
   let h;
-  try { h = CfbHomer.homerCase(DATA, us, them); } catch (e) { return ""; }
+  // the season's games and every bowl and playoff game played before this one, so a finished
+  // game's case doesn't quote the game itself
+  const g = m.game, cut = g && g.done && g.date;
+  const post = postseasonGames().filter((x) => !(g && x.id === g.id) && (!cut || x.date < cut));
+  try { h = CfbHomer.homerCase({ ...DATA, games: [...DATA.games, ...post] }, us, them); } catch (e) { return ""; }
   const pts = [];
   if (h.headToHead) pts.push(`Head to head: ${esc(h.headToHead.join(", "))}.`);
   for (const c of h.commonOpponents.quoted.slice(0, 2)) pts.push(esc(c.claim));

@@ -129,6 +129,9 @@ win a line (BYU beat ND, ND beat WIS, …, OSU beat IU), then up to six one-side
 splits and rankings where it looks better, and the excuses for its losses. Every result is real;
 which ones get quoted is not. It argues for your team when it's in the
 game, else your pick (in Picks), else the underdog; the two-logo switch argues the other side.
+The tape, the last five and the homer's case count the bowl and playoff games played before this
+one too: `data.json`'s season games (and each team's `record`) stop at title weekend, so the page
+adds `playoff.games` and `playoff.bowls`. The regular season's scoring still reads only the season.
 
 **Your team is a lens, not a destination.** Its path through the bracket, the lines into every game
 it plays or is projected to, is drawn in its color. Picking a team in Playoffs keeps you on the
