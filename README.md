@@ -214,8 +214,8 @@ by hand again. Your team's way through your picks, with its odds at each step, s
 switch. Picks are kept in the browser per season (`rg.picks.<season>`), and **Copy link** puts them
 in the address (`?picks=` and one character per game, the picked team's seed in base 36, `-` for
 none), which opens read-only as "Shared picks" with "Make these mine". A pick a real result went
-against is marked on its card. Odds are ESPN's pre-game ones once a game is set, else from
-FPI with home field for the higher seed in the first round; finished games keep the real result.
+against is marked on its card. Odds are ESPN's pre-game ones once it has them, else
+[our estimate of them](#odds-espn-hasnt-posted); finished games keep the real result.
 
 ## The bowls
 
@@ -343,11 +343,31 @@ change), which `fetch.py` collects; the worker's replies may carry `sc` too. Whe
 the page keeps the data file's track and shows no score past its last play once the score has
 moved on.
 
+## Odds ESPN hasn't posted
+
+ESPN's odds cover the next two weeks and set playoff games. For anything else (a later week, a
+bracket matchup that may happen) `estimate()` in `score.js` works out what ESPN would likely say. ESPN
+has [published the ingredients](https://africa.espn.com/blog/statsinfo/post/_/id/122612/an-inside-look-at-college-fpi):
+both teams' FPI, the site, days of rest, distance traveled and the type of game. The amounts are
+fitted to its 2026 predictions, which carry the projected margin and that day's ratings:
+
+| | Points |
+|---|---|
+| Each point of FPI between them | 1.054 in the regular season, 0.825 in bowls and the playoff |
+| Playing at home | 1.88 |
+| Each extra day since the last game | 0.1735, up to 17 days |
+| Each 1,000 miles the other team traveled farther | 1.165 |
+
+The margin becomes a chance on a bell curve about 13.7 points wide, slightly wider for a lopsided
+game. The rest cap and the postseason's smaller FPI gap rest on one postseason (about 40 games).
+`python3 tools/fit_espn.py` refits it all from ESPN; run it once a season. Stadium and
+neutral-site locations are in `places.json`; a place missing there just leaves travel out.
+
 ## Data
 
 [`fetch.py`](fetch.py) writes `data.json`: every game with an FBS team this season, the whole regular
 season so the page can look ahead (ESPN scoreboard, one call a week), ESPN's matchup-predictor
-odds for this week's and next week's games (later weeks use FPI), the CFP Top 25 (or the AP poll before it starts), FPI, Title Paths' conference odds, and every weekly AP, CFP
+odds for this week's and next week's games (later weeks use [our estimate](#odds-espn-hasnt-posted)), the CFP Top 25 (or the AP poll before it starts), FPI, Title Paths' conference odds, and every weekly AP, CFP
 and SOR release so far (`history`; past weeks are carried over from the published file, so a
 run only asks ESPN about the last two).
 Conference championships are kept too (ESPN doesn't type them; the league is read from the game's

@@ -2042,12 +2042,12 @@ function playoffPhase() {
   return !!(list && list.length && list.every((x) => finalOf(x.g)));
 }
 
-// Chance the first team beats the second from ESPN's FPI, a rating in points: the gap is about a
-// spread, and a spread's error is about 14 points. home: +1 the first team's at home, -1 the second's.
-const poWinP = (a, b, home = 0) => {
-  const fa = T(a).fpi, fb = T(b).fpi;
-  if (!Number.isFinite(fa) || !Number.isFinite(fb)) return 0.5;
-  return FanScore.normCdf ? FanScore.normCdf((fa - fb + 2.5 * home) / 14) : 1 / (1 + Math.exp(-1.7 * (fa - fb + 2.5 * home) / 14));
+// The top team's chance in a bracket matchup ESPN hasn't put odds on: FanScore's estimate, at the
+// game's site, with each side's rest since the game that fed it here (its last one, for a bye).
+const poWinP = (m) => {
+  const g = m.game || {}, a = m.top.id, b = m.bot.id, from = (i) => (((m.feeds || [])[i] || {}).game || {}).date;
+  if (!Number.isFinite(T(a).fpi) || !Number.isFinite(T(b).fpi)) return 0.5;
+  return 1 - FanScore.estimate(IX, { id: g.id, date: g.date, home: b, away: a, neutral: m.round !== 1, post: true, lastAway: from(0), lastHome: from(1) });
 };
 // The team the playoff page looks through: the one picked (here or before), if any. Picking a team
 // on the playoff page keeps you on it; the team's own page is a click on its name.
@@ -2123,8 +2123,7 @@ function playoffBracket() {
   const games = gamesNow();
   const gameWith = (round, ids) => games.find((g) => g.round === round && ids.some((id) => id && !proj.has(seedOf.get(id)) && (g.home.id === id || g.away.id === id))) || null;
   // The winner: ESPN's result once a game is final; otherwise, filling in the bracket (poMode), the
-  // favorite by ESPN's odds or FPI (its gap is about a point spread; the first round is at the
-  // higher seed's), or your team in any game it plays.
+  // favorite by ESPN's odds or our estimate of them, or your team in any game it plays.
   const winnerOf = (m) => {
     const g = m && m.game;
     if (g && g.done) return g.home.winner ? g.home.id : g.away.winner ? g.away.id : null;
@@ -2135,7 +2134,7 @@ function playoffBracket() {
       const id = poPicks()[m.key];
       const both = m.top.id && m.bot.id;
       const pq = both && g && g.pHome != null && g.home.id && g.away.id ? (g.home.id === m.top.id ? g.pHome : g.away.id === m.top.id ? 1 - g.pHome : null) : null;
-      const pt = !both ? null : pq != null ? pq : poWinP(m.top.id, m.bot.id, m.round === 1 ? -1 : 0);
+      const pt = !both ? null : pq != null ? pq : poWinP(m);
       if (!id || (id !== m.top.id && id !== m.bot.id)) {
         // Not picked yet: the favorite's odds, as a hint, without filling in the winner.
         if (pt != null) m.fav = { id: pt >= 0.5 ? m.top.id : m.bot.id, p: Math.max(pt, 1 - pt) };
@@ -2146,7 +2145,7 @@ function playoffBracket() {
     }
     if (!m.top.id || !m.bot.id) return null;
     const pg = g && g.pHome != null && g.home.id && g.away.id ? (g.home.id === m.top.id ? g.pHome : g.away.id === m.top.id ? 1 - g.pHome : null) : null;
-    const p = pg != null ? pg : poWinP(m.top.id, m.bot.id, m.round === 1 ? -1 : 0);
+    const p = pg != null ? pg : poWinP(m);
     // As it stands: nobody's filled in, but the favorite's odds still show.
     if (mode === "real") { if (p != null) m.fav = { id: p >= 0.5 ? m.top.id : m.bot.id, p: Math.max(p, 1 - p) }; return null; }
     // Your team wins every game it plays, so you see its odds at each step of the run.

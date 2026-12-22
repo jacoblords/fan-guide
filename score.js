@@ -94,14 +94,58 @@
    * their own conference ids in ESPN's data, so "has a conference" isn't enough. */
   const isFBS = (ix, tid) => { const t = ix.teams.get(tid); return !!(t && t.conf && ix.data.confs[t.conf]); };
 
-  /** ESPN's pre-game odds for the home team, or an FPI-based stand-in. */
+  /** ESPN's pre-game odds for the home team, or our estimate of them. */
   function pHome(ix, g) {
-    if (g.pHome != null) return g.pHome;
-    const f = (tid) => {
-      const t = ix.teams.get(tid);
-      return t && t.fpi != null ? t.fpi : -15; // FCS or unknown
+    return g.pHome != null ? g.pHome : estimate(ix, g);
+  }
+
+  // How ESPN gets from FPI to a game's odds. It has published the ingredients: a point per 5.5 extra
+  // days of rest, a point per 1,000 extra miles of travel, plus the site and the type of game. These
+  // values are fitted to the margins and odds in its 2026 predictions (tools/fit_espn.py).
+  const ODDS = {
+    gap: 1.054, postGap: 0.825, // points per point of FPI between them; ESPN shrinks it in the postseason
+    home: 1.88, // points for playing at home
+    rest: 0.1735, restCap: 17, // points per extra day since the last game; days past the cap don't count
+    miles: 1.165, // points per 1,000 miles the other team traveled farther
+    sd: 13.65, sdGrow: 0.0026, // the margin's spread, a little wider for a lopsided game
+    fcs: -30, // a typical FCS team's rating, which the data doesn't carry
+  };
+
+  /** Miles (in thousands) between two [latitude, longitude] places. */
+  function kmiles(a, b) {
+    const r = Math.PI / 180, s = (x) => Math.sin(x * r / 2) ** 2;
+    return 7.9176 * Math.asin(Math.sqrt(s(b[0] - a[0]) + Math.cos(a[0] * r) * Math.cos(b[0] * r) * s(b[1] - a[1])));
+  }
+
+  /** What the estimate needs of the schedule: each team's kickoffs, and the postseason's games. */
+  function schedule(ix) {
+    if (ix.schedule) return ix.schedule;
+    const po = ix.data.playoff || {}, post = new Map(), kicks = new Map();
+    const add = (tid, date) => { if (tid) kicks.set(tid, [...(kicks.get(tid) || []), Date.parse(date)]); };
+    for (const g of ix.data.games) if (!g.canceled) { add(g.home, g.date); add(g.away, g.date); }
+    for (const g of [...(po.games || []), ...(po.bowls || [])]) { post.set(g.id, g); add(g.home && g.home.id, g.date); add(g.away && g.away.id, g.date); }
+    return (ix.schedule = { post, kicks });
+  }
+
+  /** The home team's odds as ESPN would likely put them, for a game it hasn't predicted yet: from
+   * both teams' FPI, the site, rest and travel. Anything the data doesn't know is left out.
+   * g: { id, home, away, neutral, date, loc: [lat, lon] of a neutral site, post: a bowl or playoff
+   * game, lastHome / lastAway: when each last played, if the schedule can't say }. */
+  function estimate(ix, g) {
+    const { post, kicks } = schedule(ix), H = ix.teams.get(g.home) || {}, A = ix.teams.get(g.away) || {};
+    const pg = post.get(g.id), f = (t) => (t.fpi != null ? t.fpi : ODDS.fcs);
+    const neutral = pg && pg.round === 1 ? false : g.neutral; // the playoff's first round is on campus
+    let m = (f(H) - f(A)) * (g.post || pg ? ODDS.postGap : ODDS.gap) + (neutral ? 0 : ODDS.home);
+    const at = Date.parse(g.date);
+    const rest = (tid, last) => {
+      const t = last ? Date.parse(last) : Math.max(...(kicks.get(tid) || []).filter((x) => x < at));
+      return Number.isFinite(t) && Number.isFinite(at) ? Math.min(ODDS.restCap, (at - t) / 864e5) : null;
     };
-    return sigmoid((f(g.home) - f(g.away) + (g.neutral ? 0 : 2.5)) / 7.5);
+    const rh = rest(g.home, g.lastHome), ra = rest(g.away, g.lastAway);
+    if (rh != null && ra != null) m += ODDS.rest * (rh - ra);
+    const site = neutral ? g.loc || (pg && pg.loc) : H.loc;
+    if (site && H.loc && A.loc) m += ODDS.miles * (kmiles(A.loc, site) - kmiles(H.loc, site));
+    return normCdf(m / (ODDS.sd + ODDS.sdGrow * m * m));
   }
 
   // Normal CDF (Abramowitz-Stegun 7.1.26), accurate to about 1e-7.
@@ -1329,7 +1373,7 @@
     return ((t && rivalsJson[t.abbr]) || []).map((a) => ix.byAbbr.get(a)).filter(Boolean);
   }
 
-  const api = { SEMI_BOWLS, SIGNALS, DEFAULT_WEIGHTS, STAR_STEPS, lines, toStars, index, pHome, liveP, name, scoreGame, scoreWeek, headline, liveInterest, defaultRivals, pct, aftermath, NAT_STEPS, scoreNational, scoreNationalWeek, inFilter, postInFilter, bowlRecords, about, hindsight, rankAt, recordAt, FIELD, bracket, bracketImpact, bracketReason, fanBracket, titleGames };
+  const api = { SEMI_BOWLS, SIGNALS, DEFAULT_WEIGHTS, STAR_STEPS, lines, toStars, index, pHome, estimate, liveP, name, scoreGame, scoreWeek, headline, liveInterest, defaultRivals, pct, aftermath, NAT_STEPS, scoreNational, scoreNationalWeek, inFilter, postInFilter, bowlRecords, about, hindsight, rankAt, recordAt, FIELD, bracket, bracketImpact, bracketReason, fanBracket, titleGames };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.FanScore = api;
 })(typeof self !== "undefined" ? self : this);

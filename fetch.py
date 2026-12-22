@@ -159,9 +159,23 @@ def fetch_week(season, week, teams):
             # the team with the ball while it's on (ESPN names none between a score and the kickoff)
             "possession": possession(c) if state == "in" else None,
             "note": notes or None,
+            **({"city": site_city(c)} if c.get("neutralSite") else {}),
             **({"title": title} if title else {}),
         })
     return out, titles, leaders
+
+
+def add_places(teams, games):
+    """Each team's home (`loc`) and each neutral-site game's (`city` as ESPN writes it), as
+    [lat, lon] from places.json, for the travel in the page's odds estimate."""
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "places.json")) as f:
+        places = json.load(f)
+    for tid, t in teams.items():
+        if places["teams"].get(tid):
+            t["loc"] = places["teams"][tid]
+    for g in games:
+        if g.get("city") in places["cities"]:
+            g["loc"] = places["cities"][g["city"]]
 
 
 def possession(c):
@@ -226,6 +240,12 @@ def pick_leaders(found, prev):
             if tid not in best or date < best[tid][0]:
                 best[tid] = (date, rows)
     return {**{k: v for k, v in (prev or {}).items() if isinstance(v, list)}, **{k: v[1] for k, v in best.items()}}
+
+
+def site_city(c):
+    """Where a game is played: "Glendale, AZ", or just the city abroad."""
+    addr = (c.get("venue") or {}).get("address") or {}
+    return ", ".join(x for x in (addr.get("city"), addr.get("state")) if x) or None
 
 
 def read_title(e, c, week, conf, notes, h, a):
@@ -773,8 +793,8 @@ def main():
         except (OSError, ValueError) as e:
             print(f"  previous data unreadable: {e}", file=sys.stderr)
 
-    # ESPN's matchup predictor for this week and next, before kickoff; later weeks use FPI on the
-    # page. Once a game starts, the pre-game odds and line it had are kept from the previous run,
+    # ESPN's matchup predictor for this week and next, before kickoff; later weeks use the
+    # page's own estimate. Once a game starts, the pre-game odds and line it had are kept from the previous run,
     # so the page rates (and places) the game the same during and after it as before it.
     upcoming = [g for g in games if week <= g["week"] <= week + 1 and not g["done"] and g["state"] != "in"]
     preds = dict(pmap(fetch_prediction, [g["id"] for g in upcoming]))
@@ -839,6 +859,7 @@ def main():
         t["sor"] = sor.get(tid)
         t["rank"] = rankings["ranks"].get(tid)
         t["pickable"] = pickable(t)
+    add_places(teams, games + playoff + bowls)
 
     data = {
         "schema": 1, "season": season, "week": week, "weeks": weeks, "lastWeek": last,

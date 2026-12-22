@@ -668,3 +668,30 @@ test("a past game's teams carry the rank they had going in and the record it lef
   const bare = hindsightFixture({ history: undefined });
   assert.strictEqual(S.rankAt(bare, "A", g), 15, "no poll history: today's rank");
 });
+
+test("estimate: ESPN's odds worked out from FPI, site, rest and travel", () => {
+  const at = (loc, fpi, id) => ({ id, abbr: id, name: id, short: id, conf: "4", record: [0, 0], fpi, loc });
+  const utah = at([40.76, -111.89], 20.03, "U"), miami = at([25.94, -80.25], 23.57, "M");
+  const po = (id, round, date, home, away, loc) => ({ id, round, date, loc, home: { id: home }, away: { id: away } });
+  const data = {
+    season: 2026, confs: { 4: { name: "Big 12", p4: true } }, teams: [utah, miami],
+    games: [{ id: "u", date: "2026-12-05T01:00Z", home: "U", away: "x", canceled: false }],
+    playoff: { games: [po("fr", 1, "2026-12-20T00:30Z", "M", "y"), po("qf", 2, "2026-12-31T00:30Z", "U", "M", [33.54, -112.19])], bowls: [] },
+  };
+  const ix = S.index(data), qf = { id: "qf", date: "2026-12-31T00:30Z", home: "U", away: "M", neutral: true };
+  // ESPN's own number for this game (the 2026 Fiesta Bowl) was 49.55%, a margin of -0.15
+  assert.ok(Math.abs(S.estimate(ix, qf) - 0.4955) < 0.01, String(S.estimate(ix, qf)));
+  assert.strictEqual(S.pHome(ix, { ...qf, pHome: 0.4 }), 0.4, "ESPN's odds win when there are any");
+  // the same matchup from either side
+  const flip = { ...qf, home: "M", away: "U" };
+  assert.ok(Math.abs(S.estimate(ix, qf) + S.estimate(ix, flip) - 1) < 1e-6);
+  // rest: a team that played more recently does worse, and past the cap it stops mattering
+  const last = (d) => S.estimate(ix, { ...qf, lastHome: d });
+  assert.ok(last("2026-12-24T00:30Z") < last("2026-12-05T01:00Z"));
+  assert.strictEqual(last("2026-12-05T01:00Z"), last("2026-11-28T01:00Z"));
+  // a campus game gives the host home field, and the visitor all the travel
+  assert.ok(S.estimate(ix, { id: "z", date: "2026-10-01T00:00Z", home: "U", away: "M", neutral: false }) > 0.5);
+  // no locations or schedule: ratings alone
+  const bare = S.index({ season: 2026, confs: {}, teams: [{ id: "a", fpi: 5 }, { id: "b", fpi: 5 }], games: [] });
+  assert.ok(Math.abs(S.estimate(bare, { home: "a", away: "b", neutral: true, date: "2026-10-01T00:00Z" }) - 0.5) < 1e-6);
+});
