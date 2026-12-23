@@ -2394,7 +2394,7 @@ function poPath(B, me) {
   if (!items.length) return none;
   const champ = alive && B.champ && B.champ.id === me;
   return {
-    head: champ && run != null ? `<p class="odds"><b>${FanScore.pct(run)}</b> for ${esc(short(me))} to ${B.hit && B.hit.of === 1 ? "win it all" : "beat them all"}</p>` : "",
+    head: champ && run != null ? `<p class="odds"><b>${FanScore.pct(run)}</b> for ${esc(short(me))} to ${B.hit && B.hit.of === 1 ? "win it all" : "win this bracket"}</p>` : "",
     steps: `<div class="path"><ul class="steps">${items.join("")}</ul></div>`,
   };
 }
