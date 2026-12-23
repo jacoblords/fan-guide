@@ -728,6 +728,12 @@
   .mu-panel .vs .mid .live { color: var(--live); }
   .mu-panel ul.cands { margin: 4px 0 0; padding: 0; list-style: none; display: grid; gap: 3px; font-size: 13px; justify-items: start; text-align: left; }
   .mu-panel ul.cands li { display: flex; gap: 6px; align-items: center; }
+  .mu-panel .duel { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 14px; border-radius: 12px; background: var(--chip); font-size: 15px; }
+  .mu-panel .duel .lbl { flex-basis: 100%; font-family: var(--display); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+  .mu-panel .duel .pair { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .mu-panel .duel select { min-width: 0; max-width: 100%; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-weight: 600; font-size: 16px; cursor: pointer; }
+  .mu-panel .duel output b { font-size: 22px; font-variant-numeric: tabular-nums; }
+  .mu-panel .duel .s { color: var(--muted); }
   .mu-panel .facts { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 14px; }
   .mu-panel .mu-chart { margin-top: -4px; }
   .mu-panel .facts li::marker { color: var(--muted); }
@@ -2347,15 +2353,17 @@ function poRun(B, me) {
   const path = poPath(B, me);
   return `<div class="po-run picks" style="--you:${me ? esc(safeColor(T(me).color)) : "var(--accent)"}"><div class="tools">${path.head}${tools}</div>${path.steps || (picked ? "" : `<p class="hint">Tap a team on the bracket to pick it, or start from a preset.</p>`)}${hitHTML(B)}</div>`;
 }
+// A small chance as people say it: "1 in 92", and its percentage, never rounded away to nothing.
+const oneIn = (p) => { const n = 1 / p; return `1 in ${n < 10 ? n.toFixed(1).replace(/\.0$/, "") : Math.round(n < 1000 ? n : Number(n.toPrecision(3))).toLocaleString()}`; };
+const smallPct = (p) => (p < 0.005 ? (p * 100).toPrecision(2) + "%" : FanScore.pct(p));
 // The odds of this exact bracket: every pick still to play coming true together.
 function hitHTML(B) {
   const x = B.hit;
   if (!x || !(x.p > 0)) return "";
-  const n = 1 / x.p, one = n < 10 ? n.toFixed(1).replace(/\.0$/, "") : Math.round(n < 1000 ? n : Number(n.toPrecision(3))).toLocaleString();
   const played = x.of < B.all.length;
   const what = x.n < x.of ? `the ${x.n === 1 ? "pick" : `${x.n} picks`} so far ${x.n === 1 ? "comes" : "all come"} true`
     : x.n === 1 ? "the last pick comes true" : played ? `the ${x.n} picks left all come true` : "this exact bracket happens";
-  return `<p class="hint hit"><b>1 in ${one}</b> (${x.p < 0.005 ? (x.p * 100).toPrecision(2) + "%" : FanScore.pct(x.p)}) that ${what}</p>`;
+  return `<p class="hint hit"><b>${oneIn(x.p)}</b> (${smallPct(x.p)}) that ${what}</p>`;
 }
 // Every team still alive, with its odds of reaching each round, over every way the bracket can go.
 function reachHTML(B, me) {
@@ -2514,6 +2522,38 @@ document.addEventListener("click", (e) => {
   el.outerHTML = homerHTML(PO_SEL);
 });
 
+// The odds that two teams meet in a game still to be decided, with a menu of who could be on each
+// side. It opens on the teams your picks put there, else your team and the likeliest others. The
+// two sides come from separate parts of the bracket, so the odds of both are the two multiplied.
+function duelSides(m) {
+  if (!m.round || !PO || !PO.reach || PO.byKey.get(m.key) !== m || (m.game && m.game.done)) return null;
+  const sides = [m.top, m.bot].map((s, i) => { const f = (m.feeds || [])[i]; return f ? [...PO.reach.get(f.key).win].filter(([, p]) => p > 0).sort((a, b) => b[1] - a[1]) : s.id ? [[s.id, 1]] : []; });
+  return sides.every((s) => s.length) && sides.some((s) => s.length > 1) ? sides : null;
+}
+const duelSig = (m) => [m.key, m.top.id, m.bot.id].join();
+function duelOdds(sides, ids) {
+  const p = sides.reduce((x, s, i) => x * (new Map(s).get(ids[i]) || 0), 1);
+  return `<b>${smallPct(p)}</b> chance they meet here${p < 0.1 ? ` <span class="s">(${oneIn(p)})</span>` : ""}`;
+}
+function duelHTML(m) {
+  const sides = duelSides(m), me = poMe();
+  if (!sides) return "";
+  // Teams you chose stay chosen through a redraw, until your picks change who's here.
+  const kept = state.duel && state.duel.sig === duelSig(m) ? state.duel.ids : [];
+  const ids = sides.map((s, i) => { const has = (id) => s.some(([x]) => x === id); return [kept[i], [m.top, m.bot][i].id, me].find((id) => id && has(id)) || s[0][0]; });
+  const menu = (s, i) => (s.length === 1 ? `<b>${esc(poName(s[0][0]))}</b>`
+    : `<select data-duel="${i}" aria-label="${i ? "Second" : "First"} team">${s.map(([id]) => `<option value="${esc(id)}"${id === ids[i] ? " selected" : ""}>${esc(poName(id))}</option>`).join("")}</select>`);
+  return `<div class="duel" role="group" aria-label="Odds of a matchup"><span class="lbl">Odds of this matchup</span><span class="pair">${menu(sides[0], 0)}<span class="s">vs</span>${menu(sides[1], 1)}</span><output>${duelOdds(sides, ids)}</output></div>`;
+}
+document.addEventListener("change", (e) => {
+  const box = e.target.matches && e.target.matches("[data-duel]") && e.target.closest(".duel");
+  const sides = box && PO_SEL && duelSides(PO_SEL);
+  if (!sides) return;
+  const ids = sides.map((s, i) => { const el = box.querySelector(`[data-duel="${i}"]`); return el ? el.value : s[0][0]; });
+  state.duel = { sig: duelSig(PO_SEL), ids };
+  box.querySelector("output").innerHTML = duelOdds(sides, ids);
+});
+
 /** The matchup below the bracket: who, when and where, how they got here, the tale of the tape, what's next. */
 function matchupHTML(m) {
   const g = m.game, live = g && g.state === "in", fin = g && g.done;
@@ -2556,6 +2596,7 @@ function matchupHTML(m) {
   return `<div class="mu-in"><div class="mu-top"><div><div class="eyebrow">${esc(m.label)}</div><h2>${esc(muName(m))}</h2><div class="where">${where}</div></div>
       ${m.round ? `<button class="btn back" data-back>↑ Bracket</button>` : ""}</div>
     <div class="vs">${sideHTML(m.top, 0)}<div class="mid">${mid}</div>${sideHTML(m.bot, 1)}</div>
+    ${duelHTML(m)}
     <ul class="facts">${facts.concat(m.facts || []).map((f) => `<li>${f}</li>`).join("")}${g ? `<li><a href="${esc(g.link || `https://www.espn.com/college-football/game/_/gameId/${g.id}`)}" target="_blank" rel="noopener">ESPN game page ↗</a></li>` : ""}</ul>
     ${chart}
     ${both ? `<div>${tapeHTML(m.top.id, m.bot.id, ca, cb, g ? g.id : null, homerHTML(m))}</div>` : ""}</div>`;
