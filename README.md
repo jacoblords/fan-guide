@@ -230,6 +230,8 @@ them only once it's final.
 Every bowl outside the playoff at `#bowls`: live now first, then **Final** for the bowls that
 finished today (or last night, until noon), then the days still to come, then the older results,
 latest first, all by day in local time. A bowl still to come is a poster in its two teams' colors,
+side by side on a steep slant like the bracket's cards (one team takes its alternate color when the
+two are nearly the same),
 with ranks, kickoff, TV and ESPN's odds on the favorite (rivals and league-mates tagged by name);
 tapping it opens the playoff's matchup panel under its day. Once it kicks off it becomes the site's
 game card (`CfbUI.card`), with the bowl's name where the stars go and no verdict or Why: the score,
