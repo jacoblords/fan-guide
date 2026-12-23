@@ -221,10 +221,9 @@ against is marked on its card. Odds are ESPN's pre-game ones once it has them, e
 **Odds of getting there**, under the matchup, lists each team still alive with its chance of reaching
 the quarterfinals, semifinals and final and of winning the title. `FanScore.bracketReach()` works it
 out exactly, round by round, over every opponent a team could meet, and your picks don't change it.
-A pick's "to get here" in the matchup panel is the same number. The panel for a game whose teams
-aren't both known also gives the **odds of this matchup**: choose a team on each side (it opens on
-your picks, else your team and the likeliest others) for the chance the two meet there. All of these
-use pre-game odds, so a game under way moves them only once it's final.
+A pick's "to get here" in the matchup panel is the same number, and a matchup your picks set up gets
+the chance those two teams meet there. All of these use pre-game odds, so a game under way moves
+them only once it's final.
 
 ## The bowls
 
