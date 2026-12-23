@@ -207,16 +207,20 @@ title-weekend projection and marked.
 **Filling in the bracket** is a two-way switch over it: **As it stands** (the default: only what's
 happened) and **Picks** (yours). In Picks you tap a team on a card to advance it, even before its
 opponent is decided (that pick shows no odds until it is; tap again to take it back; later picks
-that no longer fit clear with it), or start from a preset: **Favorites** (every
-game left to the favorite) or, with a team still alive picked, **<Team> wins out** (it wins every
-game it plays, favorites the rest). A preset or Clear replaces your picks, with Undo until you pick
-by hand again. Your team's way through your picks, with its odds at each step, sits under the
-switch, and so do the odds that every pick still to play comes true ("1 in 340 that this exact
-bracket happens"; with games unpicked, the picks so far). Picks are kept in the browser per season (`rg.picks.<season>`), and **Copy link** puts them
-in the address (`?picks=` and one character per game, the picked team's seed in base 36, `-` for
-none), which opens read-only as "Shared picks" with "Make these mine". A pick a real result went
-against is marked on its card. Odds are ESPN's pre-game ones once it has them, else
-[our estimate of them](#odds-espn-hasnt-posted); finished games keep the real result.
+that no longer fit clear with it), or start from a preset: **Favorites** (every game left to the
+favorite) or, with a team still alive picked, **<Team> wins out** (it wins every game it plays,
+favorites the rest). A preset or Clear replaces your picks, with Undo until you pick by hand again.
+Under the switch is your team's **run** through your picks: a stop for each opponent with the odds
+of winning every game up to it (50% to win, 27% to win both, 15% to win this bracket), ending in
+gold if you have it winning the title, or where you have it losing. Below it, the odds that every
+pick still to play comes true ("1 in 340 that this exact bracket happens"; with games unpicked, the
+picks so far). With no run to show (no team, one that's out, or its next game not picked), it's one
+line: your champion's odds and the picks'. Picks are kept in the browser per season
+(`rg.picks.<season>`), and **Copy link** puts them in the address (`?picks=` and one character per
+game, the picked team's seed in base 36, `-` for none), which opens read-only as "Shared picks" with
+"Make these mine". A pick a real result went against is marked on its card. Odds are ESPN's pre-game
+ones once it has them, else [our estimate of them](#odds-espn-hasnt-posted); finished games keep the
+real result.
 
 **Odds of getting there**, under the matchup, lists each team still alive with its chance of reaching
 the quarterfinals, semifinals and final and of winning the title. `FanScore.bracketReach()` works it
