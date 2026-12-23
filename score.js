@@ -948,6 +948,25 @@
     return value;
   }
 
+  /** Who gets how far in a bracket, over every way its unplayed games can go: matchup key →
+   * { in, win }, each team id → its chance of playing in that game and of winning it.
+   * games: earlier rounds first, each { key, top: { id }, bot: { id }, feeds, game }; a side fed by
+   * another game (feeds[i]) takes that game's possible winners, and a finished game its real one.
+   * pTop(m, a, b) is a's chance against b in game m. With only (key → team id), just the outcomes
+   * where those games go that way count, so the last game's chances add up to the odds that they all do. */
+  function bracketReach(games, pTop, only = {}) {
+    const out = new Map();
+    for (const m of games) {
+      const [A, B] = [m.top, m.bot].map((s, i) => { const f = (m.feeds || [])[i]; return f ? out.get(f.key).win : new Map(s.id ? [[s.id, 1]] : []); });
+      const win = new Map(), add = (id, p) => { if (!only[m.key] || only[m.key] === id) win.set(id, (win.get(id) || 0) + p); };
+      const g = m.game, done = g && g.done && (g.home.winner ? g.home.id : g.away.winner ? g.away.id : null);
+      if (done) win.set(done, 1);
+      else for (const [a, pa] of A) for (const [b, pb] of B) { const p = pTop(m, a, b); add(a, pa * pb * p); add(b, pa * pb * (1 - p)); }
+      out.set(m.key, { in: new Map([...A, ...B]), win });
+    }
+    return out;
+  }
+
   /** What one title game does to the field: { raw, swings: [{ team, ifH, ifA, byeH, byeA, d }] },
    * biggest first. raw is the playoff spots that change hands, plus half the byes. */
   function bracketImpact(ix, g, model) {
@@ -1373,7 +1392,7 @@
     return ((t && rivalsJson[t.abbr]) || []).map((a) => ix.byAbbr.get(a)).filter(Boolean);
   }
 
-  const api = { SEMI_BOWLS, SIGNALS, DEFAULT_WEIGHTS, STAR_STEPS, lines, toStars, index, pHome, estimate, liveP, name, scoreGame, scoreWeek, headline, liveInterest, defaultRivals, pct, aftermath, NAT_STEPS, scoreNational, scoreNationalWeek, inFilter, postInFilter, bowlRecords, about, hindsight, rankAt, recordAt, FIELD, bracket, bracketImpact, bracketReason, fanBracket, titleGames };
+  const api = { SEMI_BOWLS, SIGNALS, DEFAULT_WEIGHTS, STAR_STEPS, lines, toStars, index, pHome, estimate, liveP, name, scoreGame, scoreWeek, headline, liveInterest, defaultRivals, pct, aftermath, NAT_STEPS, scoreNational, scoreNationalWeek, inFilter, postInFilter, bowlRecords, about, hindsight, rankAt, recordAt, FIELD, bracket, bracketReach, bracketImpact, bracketReason, fanBracket, titleGames };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.FanScore = api;
 })(typeof self !== "undefined" ? self : this);

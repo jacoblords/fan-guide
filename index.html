@@ -519,6 +519,20 @@
      doesn't read as seven Miamis. */
   .po-run .steps .sn { display: inline-block; font-style: normal; font-size: 11px; font-weight: 700; color: var(--muted); vertical-align: 1px; margin-right: -1px; font-variant-numeric: tabular-nums; }
   .po-run .hint { font-size: 14px; color: var(--muted); margin: 0; white-space: nowrap; }
+  .po-run .hint.hit { white-space: normal; }
+  /* Every team's odds of reaching each round */
+  .reach .note { margin-top: 10px; }
+  .reach table { width: 100%; max-width: 720px; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 14.5px; }
+  .reach th, .reach td { padding: 7px 8px; text-align: right; border-bottom: 1px solid var(--line); }
+  .reach thead th { font-size: 12px; font-weight: 600; color: var(--muted); }
+  .reach th:first-child { text-align: left; font-weight: 600; }
+  .reach .tm { display: flex; align-items: center; gap: 8px; }
+  .reach .n { min-width: 18px; text-align: right; font-size: 12px; font-weight: 700; color: var(--muted); }
+  .reach td:last-child { font-weight: 700; }
+  .reach .in { color: var(--muted); }
+  .reach tr.me > * { background: color-mix(in srgb, var(--you) 10%, transparent); }
+  .reach tr.me > :first-child { box-shadow: inset 3px 0 0 var(--you); }
+  @media (max-width: 520px) { .reach th, .reach td { padding: 7px 5px; } .reach table { font-size: 13.5px; } }
   .po-run .hint b { color: var(--ink); font-size: 16px; }
   @media (max-width: 620px) { .po-run .steps { display: grid; gap: 3px; } .po-run .steps li + li::before { content: none; } }
   .yours .steps { margin: 4px 0 0; padding: 0; list-style: none; display: grid; gap: 3px; font-size: 14px; }
@@ -2049,6 +2063,13 @@ const poWinP = (m) => {
   if (!Number.isFinite(T(a).fpi) || !Number.isFinite(T(b).fpi)) return 0.5;
   return 1 - FanScore.estimate(IX, { id: g.id, date: g.date, home: b, away: a, neutral: m.round !== 1, post: true, lastAway: from(0), lastHome: from(1) });
 };
+// Either team's chance in a matchup that may happen: ESPN's odds if that's the game it has set, else our estimate.
+const poPairP = (m, a, b) => {
+  const g = m.game, h = g && g.pHome != null ? g : null;
+  if (h && h.home.id === a && h.away.id === b) return h.pHome;
+  if (h && h.home.id === b && h.away.id === a) return 1 - h.pHome;
+  return poWinP({ ...m, top: { id: a }, bot: { id: b } });
+};
 // The team the playoff page looks through: the one picked (here or before), if any. Picking a team
 // on the playoff page keeps you on it; the team's own page is a click on its name.
 const poMe = () => (state.team && IX && IX.teams.has(state.team) ? state.team : null);
@@ -2184,9 +2205,19 @@ function playoffBracket() {
   winnerOf(final);
   const all = [fr[1], fr[4], fr[3], fr[2], qf[1], qf[4], qf[3], qf[2], sf.a, sf.b, final];
   for (const m of all) m.next = all.find((x) => (x.feeds || []).includes(m)) || null;
+  // Every team's odds of reaching and winning each game, whatever your picks say; and the odds that
+  // all your picks still to play come true. Both need the whole field.
+  const full = bySeed.size === 12, open = all.filter((m) => !(m.game && m.game.done));
+  const reach = full ? FanScore.bracketReach(all, poPairP) : null;
+  const picked = open.filter((m) => m.pick);
+  let hit = null;
+  if (full && picked.length) {
+    const only = Object.fromEntries(picked.map((m) => [m.key, m.pick.id]));
+    hit = { n: picked.length, of: open.length, p: [...FanScore.bracketReach(all, poPairP, only).get("final").win.values()].reduce((a, b) => a + b, 0) };
+  }
   // A champion, real or projected.
   const fw = final.game && final.game.done ? won(final) : final.pick ? { id: final.pick.id, picked: true } : null;
-  return { all, byKey: new Map(all.map((m) => [m.key, m])), bySeed, proj, announced: seedsNow().length, champ: fw && fw.id ? fw : null };
+  return { all, byKey: new Map(all.map((m) => [m.key, m])), bySeed, proj, reach, hit, announced: seedsNow().length, champ: fw && fw.id ? fw : null };
 }
 
 // A playoff game in data.json's game shape, for cfb-ui's chart and the ball.
@@ -2257,8 +2288,7 @@ function poTags(B, me) {
   return out;
 }
 
-/** The panel over the bracket for the team you picked: in, its seed, next game and (projecting)
- * its odds at each step of a run to the title; out, its bowl game and its stake in the bracket. */
+/** The panel over the bracket for the team you picked: in, its seed and next game; out, its bowl game and its stake in the bracket. */
 function poYours(B, me) {
   if (!me) return `<p class="po-status">Pick a team at the top to follow its path.</p>`;
   const color = esc(safeColor(T(me).color)), n = esc(short(me));
@@ -2309,10 +2339,32 @@ function poRun(B, me) {
   const tools = state.shared
     ? `<span class="lbl">Shared picks</span><span class="acts">${btn("keep", "Make these mine")}${btn("close", "Back to mine")}</span>`
     : `<span class="lbl">Picks</span><span class="acts"><span class="muted">Start from</span>${btn("fav", "Favorites")}${poAlive() ? btn("team", `${logo(me, "sm")}${esc(short(me))} wins out`) : ""}${btn("clear", "Clear", picked ? "" : " disabled")}${PICKS_UNDO ? btn("undo", "Undo") : ""}</span><span class="acts end">${btn("share", "Copy link", picked ? "" : " disabled")}</span>`;
-  return `<div class="po-run picks" style="--you:${me ? esc(safeColor(T(me).color)) : "var(--accent)"}"><div class="tools">${tools}</div>${poPath(B, me) || (picked ? "" : `<p class="hint">Tap a team on the bracket to pick it, or start from a preset.</p>`)}</div>`;
+  return `<div class="po-run picks" style="--you:${me ? esc(safeColor(T(me).color)) : "var(--accent)"}"><div class="tools">${tools}</div>${poPath(B, me) || (picked ? "" : `<p class="hint">Tap a team on the bracket to pick it, or start from a preset.</p>`)}${hitHTML(B)}</div>`;
+}
+// The odds of this exact bracket: every pick still to play coming true together.
+function hitHTML(B) {
+  const x = B.hit;
+  if (!x || !(x.p > 0)) return "";
+  const n = 1 / x.p, one = n < 10 ? n.toFixed(1).replace(/\.0$/, "") : Math.round(n < 1000 ? n : Number(n.toPrecision(3))).toLocaleString();
+  const played = x.of < B.all.length;
+  const what = x.n < x.of ? `the ${x.n === 1 ? "pick" : `${x.n} picks`} so far ${x.n === 1 ? "comes" : "all come"} true`
+    : x.n === 1 ? "the last pick comes true" : played ? `the ${x.n} picks left all come true` : "this exact bracket happens";
+  return `<p class="hint hit"><b>1 in ${one}</b> (${x.p < 0.005 ? (x.p * 100).toPrecision(2) + "%" : FanScore.pct(x.p)}) that ${what}</p>`;
+}
+// Every team still alive, with its odds of reaching each round, over every way the bracket can go.
+function reachHTML(B, me) {
+  if (!B.reach || (B.byKey.get("final").game || {}).done) return "";
+  const at = (r, id) => B.all.filter((m) => m.round === r).reduce((p, m) => p + (B.reach.get(m.key).in.get(id) || 0), 0);
+  const rows = [...B.bySeed].map(([seed, id]) => ({ seed, id, p: [at(2, id), at(3, id), at(4, id), B.reach.get("final").win.get(id) || 0] }))
+    .filter((x) => x.p[3] > 0).sort((a, b) => b.p[3] - a.p[3] || a.seed - b.seed);
+  const cell = (p) => `<td>${p >= 1 - 1e-9 ? `<span class="in" title="Already there">✓</span>` : FanScore.pct(p)}</td>`;
+  return `<h2>Odds of getting there</h2><section class="reach" aria-label="Each team's odds of reaching each round"><table>
+    <thead><tr><th scope="col">Team</th>${[["Quarters", "Quarterfinal"], ["Semis", "Semifinal"], ["Final", "Championship game"], ["Title", "National title"]].map(([s, l]) => `<th scope="col" title="${l}">${s}</th>`).join("")}</tr></thead>
+    <tbody>${rows.map((x) => `<tr${x.id === me ? ' class="me"' : ""} style="--you:${esc(safeColor(T(x.id).color))}"><th scope="row"><span class="tm"><span class="n">${x.seed}</span>${poLogo(x.id)}<span>${teamLink(x.id, esc(poName(x.id)))}</span></span></th>${x.p.map(cell).join("")}</tr>`).join("")}</tbody></table>
+    <p class="note">Counts every opponent a team could meet, whatever your picks say. Odds are ESPN's once a game is set, else our estimate from its FPI ratings.${B.proj.size ? " Assumes the projected field holds." : ""}</p></section>`;
 }
 // Your team through your picks: "Beat 7 Miami (37%) → Out to 3 Notre Dame (27%)", the bowl in each
-// step's tooltip, and its chance of winning it all if you have it going all the way.
+// step's tooltip, and its chance of beating all of them if you have it going all the way.
 function poPath(B, me) {
   if (!me || ![...B.bySeed.values()].includes(me)) return "";
   const mineIn = B.all.filter((m) => m.top.id === me || m.bot.id === me).sort((a, b) => a.round - b.round);
@@ -2333,7 +2385,7 @@ function poPath(B, me) {
   }
   if (!items.length) return "";
   const champ = alive && B.champ && B.champ.id === me;
-  return `<div class="path"><ul class="steps">${items.join("")}</ul>${champ && run != null ? `<p class="hint"><b>${FanScore.pct(run)}</b> to win it all</p>` : ""}</div>`;
+  return `<div class="path"><ul class="steps">${items.join("")}</ul>${champ && run != null ? `<p class="hint"><b>${FanScore.pct(run)}</b> to ${B.hit && B.hit.of === 1 ? "win it all" : "beat them all"}</p>` : ""}</div>`;
 }
 
 function segHTML(me) {
@@ -2379,7 +2431,7 @@ function renderPlayoff() {
   const wasX = $("#live .pbk-wrap")?.scrollLeft || 0;
   $("#live").innerHTML = `<h2>The bracket ${segHTML(me)}${calChip("playoff")}</h2>${champ}${poRun(B, me)}<div class="pbk-wrap"><div class="pbk-h" aria-hidden="true">${["First round", "Quarterfinals", "Semifinals", "Championship"].map((x) => `<span class="lin">${x}</span>`).join("")}${["First round", "Quarterfinals", "Semifinals & title", "Quarterfinals", "First round"].map((x, i) => `<span class="mir${i === 2 ? " c" : ""}">${x}</span>`).join("")}</div><div class="pbk">${cells}</div></div>${poNote(me)}`;
   if (wasX) $("#live .pbk-wrap").scrollLeft = wasX;
-  $("#groups").innerHTML = "";
+  $("#groups").innerHTML = reachHTML(B, me);
   $("#final").innerHTML = "";
   PO = B;
   const sel = PO_SEL;
@@ -2462,8 +2514,8 @@ function matchupHTML(m) {
     }
     const sd = sideOf(g, s.id), t = T(s.id);
     const champ = (DATA.titles || []).some((x) => { const tg = DATA.games.find((y) => y.id === x.id); return finalOf(tg) && tg.winner === s.id; });
-    const beat = s.picked && (m.feeds || [])[which] && (m.feeds || [])[which].pick && (m.feeds || [])[which].pick.p != null ? m.feeds[which].pick : null;
-    const sub = [beat ? `Projected: ${FanScore.pct(beat.p)} to get here` : "", s.seed ? `No. ${s.seed} seed${s.proj ? " (projected)" : ""}` : "", rec(s.id), champ ? `${confName(t.conf)} champion` : t.conf ? confName(t.conf) : ""].filter(Boolean).join(" · ");
+    const here = s.picked && PO && PO.reach && PO.reach.get(m.key) ? PO.reach.get(m.key).in.get(s.id) : null;
+    const sub = [here != null ? `${FanScore.pct(here)} to get here` : "", s.seed ? `No. ${s.seed} seed${s.proj ? " (projected)" : ""}` : "", rec(s.id), champ ? `${confName(t.conf)} champion` : t.conf ? confName(t.conf) : ""].filter(Boolean).join(" · ");
     const score = (live || fin) && sd && sd.score != null ? `<span class="big">${esc(sd.score)}</span>` : "";
     return `<div class="side-t${fin && sd && !sd.winner ? " lost" : ""}" style="--team:${esc(safeColor(t.color))}">${IX.teams.has(s.id) ? logo(s.id, "lg") : poLogo(s.id)}<b>${teamLink(s.id, esc(poName(s.id)))}</b><span class="s">${esc(sub)}</span>${score}${IX.teams.has(s.id) && T(s.id).abbr ? `<a class="ssn-a" href="${esc(seasonHash(s.id))}">Season ›</a>` : ""}</div>`;
   };

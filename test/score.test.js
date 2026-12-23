@@ -695,3 +695,30 @@ test("estimate: ESPN's odds worked out from FPI, site, rest and travel", () => {
   const bare = S.index({ season: 2026, confs: {}, teams: [{ id: "a", fpi: 5 }, { id: "b", fpi: 5 }], games: [] });
   assert.ok(Math.abs(S.estimate(bare, { home: "a", away: "b", neutral: true, date: "2026-10-01T00:00Z" }) - 0.5) < 1e-6);
 });
+
+test("bracketReach: every team's odds of each round, over every way the bracket can go", () => {
+  const side = (id) => ({ id: id || null });
+  const mk = (over = {}) => {
+    const s1 = { key: "s1", top: side("A"), bot: side("B"), game: over.s1 }, s2 = { key: "s2", top: side("C"), bot: side("D") };
+    return [s1, s2, { key: "final", top: side(over.top), bot: side(), feeds: [s1, s2] }];
+  };
+  const str = { A: 4, B: 1, C: 3, D: 2 }, p = (m, a, b) => str[a] / (str[a] + str[b]);
+  const near = (x, y) => assert.ok(Math.abs(x - y) < 1e-12, `${x} vs ${y}`);
+  const r = S.bracketReach(mk(), p), fin = r.get("final");
+  near(fin.in.get("A"), 0.8);
+  near(fin.win.get("A"), 0.8 * (0.6 * 4 / 7 + 0.4 * 4 / 6));
+  near([...fin.win.values()].reduce((a, b) => a + b, 0), 1);
+  // a team your picks put in the final doesn't change anyone's odds
+  assert.deepStrictEqual(S.bracketReach(mk({ top: "B" }), p).get("final"), fin);
+  // the odds of an exact bracket: its picks' odds multiplied
+  const odds = (only, g) => [...S.bracketReach(g || mk(), p, only).get("final").win.values()].reduce((a, b) => a + b, 0);
+  near(odds({ s1: "A", s2: "D", final: "A" }), 0.8 * 0.4 * 4 / 6);
+  // some games unpicked: every way they can go counts, so a champion alone is its title odds
+  near(odds({ final: "A" }), fin.win.get("A"));
+  near(odds({ s1: "A" }), 0.8);
+  // a finished game is certain, and its loser is out
+  const done = { done: true, home: { id: "A" }, away: { id: "B", winner: true } };
+  const after = S.bracketReach(mk({ s1: done }), p).get("final");
+  assert.strictEqual(after.in.get("B"), 1);
+  assert.strictEqual(after.win.has("A"), false);
+});
