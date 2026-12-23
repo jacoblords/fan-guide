@@ -435,22 +435,15 @@
        taller than its row, in larger type. It keeps clear of the risers in the gaps beside it. */
     .p-final { --grow: 8px; }
     .pbk .fin { margin: calc(-1 * var(--grow)) 0; }
-    .pbk .fin > .mu { padding: 12px 14px 11px; }
-    .pbk .fin .mt { font-size: 20px; grid-template-columns: 30px minmax(0, 1fr) auto; }
-    .pbk .fin .mt .disc { width: 30px; height: 30px; } .pbk .fin .mt .disc .logo { width: 21px; height: 21px; }
-    .pbk .fin .mt .sc { font-size: 23px; }
     .pbk .fin .mu .mh, .pbk .fin .mu .mf { font-size: 12.5px; }
     .p-final .cn.in { display: none; }
-    .pbk .mt { font-size: 16px; gap: 6px; grid-template-columns: 24px minmax(0, 1fr) auto; }
-    .pbk .mt .disc { width: 24px; height: 24px; } .pbk .mt .disc .logo { width: 17px; height: 17px; }
-    .pbk .mt .sc { font-size: 19px; }
     .pbk .mu .mh, .pbk .mu .mf { font-size: 11px; }
-    .pbk .mt .pk { font-size: 10.5px; padding: 1px 4px; margin-left: 2px; }
   }
-  /* Each card is a small poster, after the title-game cards: split on a slant into its two
-     teams' colors, each team on its own (grey for a side still to come), logos on white discs, names in the display face. */
-  .mu { position: relative; display: grid; gap: 5px; text-align: left; font: inherit; color: #fff; border: 0; border-radius: 13px; padding: 9px 11px 8px; cursor: pointer; overflow: hidden; isolation: isolate;
-    background: linear-gradient(177deg, var(--c1) 0 calc(50% - 1px), rgb(255 255 255 / 0.75) calc(50% - 1px) calc(50% + 1px), var(--c2) calc(50% + 1px));
+  /* Each card, here and on the Bowls page, is a small poster like the title games': its two teams'
+     colors meeting on a steep slant (a shallow one reads as a trend line, one team on the way up),
+     slate for a side still to come, logos on white discs, names in the display face. */
+  .mu { position: relative; display: grid; text-align: left; font: inherit; color: #fff; border: 0; border-radius: 13px; padding: 0; cursor: pointer; overflow: hidden; isolation: isolate;
+    background: linear-gradient(100deg, var(--c1) 50%, var(--c2) calc(50% + 0.5px));
     box-shadow: 0 3px 10px rgb(0 0 0 / 0.16), inset 0 0 0 1px rgb(255 255 255 / 0.08); transition: transform 0.12s, box-shadow 0.12s; }
   .mu::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgb(255 255 255 / 0.1), rgb(0 0 0 / 0.2)); pointer-events: none; }
   .mu:hover, .mu:focus-visible { box-shadow: 0 8px 22px rgb(0 0 0 / 0.24); transform: translateY(-1px); }
@@ -483,7 +476,7 @@
   .mt .pk.low { background: rgb(255 255 255 / 0.9); color: #b8322a; }
   .mt .pk.fav { background: none; box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.55); font-weight: 600; }
   /* Phones scroll the bracket sideways anyway, so its columns can be wide enough for every name. */
-  @media (max-width: 620px) { .pbk-h, .pbk { min-width: 900px; } .mt .pk { font-size: 10.5px; padding: 1px 4px; } .mt { font-size: 16px; gap: 6px; grid-template-columns: 26px minmax(0, 1fr) auto; } .mt .disc { width: 26px; height: 26px; } .mt .disc .logo { width: 18px; height: 18px; } .mt .sc { font-size: 19px; } }
+  @media (max-width: 620px) { .pbk-h, .pbk { min-width: 900px; } }
   /* A tag rides in the score cell, so it costs the name no extra column. */
   .mt .sc { white-space: nowrap; }
   .mt .tg { display: inline-block; vertical-align: 3px; margin-right: 4px; font: 700 10px/14px var(--body); text-transform: uppercase; letter-spacing: 0.04em; text-shadow: none; color: #141820; background: rgb(255 255 255 / 0.9); border-radius: 4px; padding: 0 4px; }
@@ -569,13 +562,42 @@
   .po-champ b { font-size: 17px; }
   /* The title game: the same poster, framed in gold. */
   /* A trophy watermark on the title game: the CFP trophy's silhouette (a laced football held by two
-     brackets that taper to a point; the base left off) in white at the card's right, behind everything. */
-  .mu.final4::before { content: ""; position: absolute; z-index: -1; right: 12px; top: 50%; height: 100%; aspect-ratio: 0.83; transform: translateY(-50%) rotate(6deg); background: rgb(255 255 255 / 0.16); pointer-events: none;
+     brackets that taper to a point; the base left off) in white on the seam, behind the teams. */
+  .mu.final4 .mv::before { content: ""; position: absolute; left: 50%; top: 50%; height: 92%; aspect-ratio: 0.83; transform: translate(-50%, -50%) rotate(6deg); background: rgb(255 255 255 / 0.16); pointer-events: none;
     -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -2 100 120'%3E%3Cg%3E%3Cpath fill-rule='evenodd' d='M50 0Q84 26 50 54Q16 26 50 0ZM50 8Q75 27 50 47Q25 27 50 8Z'/%3E%3Crect x='48.8' y='17' width='2.4' height='20' rx='1'/%3E%3Crect x='44' y='20' width='12' height='2.4' rx='1'/%3E%3Crect x='43' y='25.8' width='14' height='2.4' rx='1'/%3E%3Crect x='44' y='31.6' width='12' height='2.4' rx='1'/%3E%3C/g%3E%3Cpath d='M30 39Q40 52 50 54Q60 52 70 39L57.5 116H42.5Z'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -2 100 120'%3E%3Cg%3E%3Cpath fill-rule='evenodd' d='M50 0Q84 26 50 54Q16 26 50 0ZM50 8Q75 27 50 47Q25 27 50 8Z'/%3E%3Crect x='48.8' y='17' width='2.4' height='20' rx='1'/%3E%3Crect x='44' y='20' width='12' height='2.4' rx='1'/%3E%3Crect x='43' y='25.8' width='14' height='2.4' rx='1'/%3E%3Crect x='44' y='31.6' width='12' height='2.4' rx='1'/%3E%3C/g%3E%3Cpath d='M30 39Q40 52 50 54Q60 52 70 39L57.5 116H42.5Z'/%3E%3C/svg%3E") center / contain no-repeat; }
-  .mu.final4.u1.u2::before { background: rgb(211 165 42 / 0.2); } /* both teams still to come: a plain card, so a gold trophy */
+  .mu.final4.u1.u2 .mv::before { background: rgb(211 165 42 / 0.2); } /* both teams still to come: a plain card, so a gold trophy */
   .pbk .sl.r4 .mu { outline: 3px solid #d3a52a; outline-offset: 2px; box-shadow: 0 6px 24px rgb(211 165 42 / 0.35); }
   .pbk .sl.r4 .mu .mh { color: #ffe08a; }
-  .pbk .sl.r4 .mu.u1 .mh { color: var(--warn); }
+  .pbk .sl.r4 .mu.u1.u2 .mh { color: var(--warn); }
+  /* How a card seats its two teams: side by side on the slant, logo and abbreviation at the outside,
+     score, odds and tag toward the middle. */
+  .mu .mh { padding: 8px 11px 2px; }
+  .mb { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 30px; padding: 0 11px 4px; }
+  .mb .mf { min-width: 0; }
+  .mb .crown { flex: none; padding: 1px 8px; font-size: 11.5px; letter-spacing: 0.04em; }
+  .mu .bust { margin: 2px 11px 4px; }
+  .mv { position: relative; display: grid; grid-template-columns: 1fr 1fr; min-height: 64px; }
+  /* One side still to come: slate, so the white text that crosses the slant reads on both halves.
+     Both still to come: a plain card. */
+  .mu.u1:not(.u2), .mu.u2:not(.u1) { background: linear-gradient(100deg, var(--l, var(--c1)) 50%, var(--r, var(--c2)) calc(50% + 0.5px)); }
+  .mu.u1:not(.u2) { --l: #5b6576; } .mu.u2:not(.u1) { --r: #5b6576; }
+  .mu.u1:not(.u2) .mh, .mu.u2:not(.u1) .mf { color: rgb(255 255 255 / 0.82); }
+  .mu.u1:not(.u2) .tbd .nm, .mu.u2:not(.u1) .tbd .nm { color: rgb(255 255 255 / 0.82); }
+  .mu.u1:not(.u2) .tbd .disc, .mu.u2:not(.u1) .tbd .disc { background: rgb(255 255 255 / 0.2); }
+  .mu.u1.u2 { background: var(--card); }
+  .mu.u1.u2 .mh, .mu.u1.u2 .mf { color: var(--muted); }
+  .mv .mt, .mv .mt.can { grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; gap: 3px 4px; align-content: center; justify-items: center; margin: 0; padding: 7px 14px 7px 9px; border-radius: 0; font-size: 15px; }
+  .mv .mt + .mt { grid-template-columns: minmax(0, 1fr) auto; padding: 7px 9px 7px 14px; }
+  .mv .mt { position: relative; }
+  .mv .disc { grid-area: 1 / 1; width: 30px; height: 30px; } .mv .disc .logo { width: 21px; height: 21px; }
+  .mv .nm { grid-area: 2 / 1; overflow: visible; }
+  .mv .sc { grid-area: 1 / 2 / span 2; display: grid; gap: 4px; justify-items: center; align-self: center; font-size: 24px; }
+  .mv .mt + .mt .disc { grid-area: 1 / 2; } .mv .mt + .mt .nm { grid-area: 2 / 2; } .mv .mt + .mt .sc { grid-area: 1 / 1 / span 2; }
+  .mv .sc .tg { order: 1; margin: 0; } .mv .sc .pk { margin: 0; font-size: 12px; }
+  .mv .n { font-size: 12px; margin-right: 3px; }
+  .pbk .fin .mv { min-height: 88px; }
+  .pbk .fin .mv .disc { width: 40px; height: 40px; } .pbk .fin .mv .disc .logo { width: 28px; height: 28px; }
+  .pbk .fin .mv .mt { font-size: 18px; } .pbk .fin .mv .sc { font-size: 30px; }
   /* The matchup shown below the bracket. */
   .pbk .sl .mu.sel { outline: 3px solid var(--ink); outline-offset: 3px; }
   .po-status { font-size: 13.5px; color: var(--muted); margin: 0; }
@@ -880,8 +902,8 @@
   details.g5 .l1 { display: flex; align-items: center; gap: 8px; font-size: 14px; min-width: 0; }
   details.g5 .l1 .t { color: var(--faint); font-size: 12px; min-width: 82px; flex: none; white-space: nowrap; }
   details.g5 .l1 > img { width: 20px; height: 20px; object-fit: contain; }
-  details.g5 .mu { display: inline-flex; align-items: center; gap: 5px; min-width: 0; flex-wrap: wrap; }
-  details.g5 .mu b { font-weight: 600; } details.g5 .mu b.lost { color: var(--muted); font-weight: 500; }
+  details.g5 .pair { display: inline-flex; align-items: center; gap: 5px; min-width: 0; flex-wrap: wrap; }
+  details.g5 .pair b { font-weight: 600; } details.g5 .pair b.lost { color: var(--muted); font-weight: 500; }
   details.g5 .l1 .s { margin-left: auto; }
   details.g5 .l2 { color: var(--muted); font-size: 13px; padding-left: 90px; }
   details.g5 > summary::after { content: "Poster ▾"; justify-self: end; font-size: 12px; color: var(--accent); margin-top: -2px; }
@@ -1895,7 +1917,7 @@ function foldedHTML(list, nat, model, fb) {
     const lead = r && r.reason ? esc(r.reason) + "." : g ? "Little riding on it for the playoff field." : "Matchup to be set.";
     const key = "g5:" + t.id;
     return `<details class="g5" data-id="${esc(key)}"${state.open.has(key) ? " open" : ""}><summary>
-      <span class="l1"><span class="t">${when}</span>${confLogo(t.conf)}<span class="mu">${tm(t.away)}<span class="muted">vs</span>${tm(t.home)}</span><span class="s">${r ? starsHTML(r.stars, "how much this game decides for the playoff") : ""}</span></span>
+      <span class="l1"><span class="t">${when}</span>${confLogo(t.conf)}<span class="pair">${tm(t.away)}<span class="muted">vs</span>${tm(t.home)}</span><span class="s">${r ? starsHTML(r.stars, "how much this game decides for the playoff") : ""}</span></span>
       <span class="l2">${line}${lead}</span></summary>${posterHTML(x, r, model, fb)}</details>`;
   }).join("");
   return `<h2>Group of Five title games</h2><div class="groupgrid"><div class="group g5list"><p class="tagline">One of their champions takes the playoff's fifth automatic bid. Tap a game for its poster.</p>${rows}</div></div>`;
@@ -2239,9 +2261,18 @@ const muName = (m) => (m.game && m.game.bowl && m.round !== 4 ? `${m.game.bowl}`
 const feedName = (m) => (m.round === 1 ? `${m.top.cands.concat(m.bot.cands).filter(Boolean).map((id) => esc(poName(id))).join("–")} winner`
   : m.game && m.game.bowl ? `${esc(m.game.bowl)} winner` : m.round === 2 && m.top.seed ? `${m.top.seed} v ${17 - m.top.seed - 8}/${17 - (9 - m.top.seed)} winner` : `${esc(m.label)} winner`);
 
+// The cards seat two teams side by side, so they go by abbreviation.
+const poAbbr = (id) => (IX.teams.has(id) ? abbrOf(id) : poName(id));
 // A team's color for the bracket (deepened a little for white text), or plain card for a slot
 // still to be decided.
-const poColor = (id) => (id && IX.teams.has(id) && T(id).color ? `color-mix(in srgb, ${safeColor(T(id).color)} 86%, #000)` : "var(--card)");
+const poShade = (c) => `color-mix(in srgb, ${c} 86%, #000)`;
+const poColor = (id) => (id && IX.teams.has(id) && T(id).color ? poShade(safeColor(T(id).color)) : "var(--card)");
+// A card's two colors: each team's own, unless they're nearly the same; then one takes its
+// alternate, as on the title games' posters (which swap sooner, their bands being bigger).
+const poColors = (a, b) => ([a, b].every((id) => id && IX.teams.has(id) && T(id).color) && cdist(T(a).color, T(b).color) < 40
+  ? bandColors(a, b).map(poShade) : [poColor(a), poColor(b)]);
+// `--c1` and `--c2` for a card or the panel it opens.
+const poVars = (a, b) => { const [x, y] = poColors(a, b); return `--c1:${x};--c2:${y}`; };
 function muRow(m, s, which) {
   const g = m.game, me = poMe(), sd = sideOf(g, s.id);
   const fin = g && g.done, lost = fin && sd && !sd.winner;
@@ -2254,7 +2285,7 @@ function muRow(m, s, which) {
     : !m.pick && m.fav && m.fav.id === s.id ? `<span class="pk fav" title="The favorite: ${esc(poName(s.id))} ${FanScore.pct(m.fav.p)} to win">${FanScore.pct(m.fav.p)}</span>` : "";
   const out = !fin && m.pick && m.pick.id !== s.id;
   const can = poMode() === "picks" && !state.shared && !fin;
-  return `<span class="mt${lost || out ? " lost" : ""}${s.proj ? " proj" : ""}${s.picked ? " picked" : ""}${s.id === me ? " you" : ""}${can ? " can" : ""}"${can ? ` data-s="${which}" title="Pick ${esc(poName(s.id))}"` : ""}><span class="disc">${poLogo(s.id)}</span><span class="nm">${s.seed ? `<span class="n">${s.seed}</span>` : ""}${esc(poName(s.id))}${g ? ball(chartGame(g), s.id) : ""}</span><span class="sc">${PO_TAGS.get(s.id) || ""}${esc(sc)}${pk}</span></span>`;
+  return `<span class="mt${lost || out ? " lost" : ""}${s.proj ? " proj" : ""}${s.picked ? " picked" : ""}${s.id === me ? " you" : ""}${can ? " can" : ""}"${can ? ` data-s="${which}" title="Pick ${esc(poName(s.id))}"` : ""}><span class="disc">${poLogo(s.id)}</span><span class="nm">${s.seed ? `<span class="n">${s.seed}</span>` : ""}<span title="${esc(poName(s.id))}">${esc(poAbbr(s.id))}</span>${g ? ball(chartGame(g), s.id) : ""}</span><span class="sc">${PO_TAGS.get(s.id) || ""}${esc(sc)}${pk}</span></span>`;
 }
 function muHTML(m) {
   const g = m.game, me = poMe();
@@ -2265,14 +2296,13 @@ function muHTML(m) {
   const range = rg && rg.length ? (md(rg[0]) === md(rg[rg.length - 1]) ? md(rg[0]) : `${md(rg[0])} – ${md(rg[rg.length - 1])}`) : "";
   const foot = live ? `<span class="mf live">● ${esc(g.detail || "Live")}</span>` : fin ? `<span class="mf">Final</span>` : `<span class="mf">${g ? esc(poWhen(g)) + (g.tv ? " · " + esc(g.tv) : "") : range ? `${esc(range)} · site and time to come` : "Date to come"}</span>`;
   const won = fin && [m.top, m.bot].find((x) => x.id && (sideOf(g, x.id) || {}).winner);
-  const c1 = poColor(m.top.id), c2 = poColor(m.bot.id);
   // A first-round game is at the higher seed's stadium: name it, since the column already says "First round".
   const stad = m.round === 1 && g && g.venue ? g.venue : "";
-  const crown = won ? `<span class="crown">${esc(poName(won.id))}${m.round === 4 ? ", national champions" : " advances"}</span>` : "";
+  const crown = won ? `<span class="crown">${esc(poAbbr(won.id))}${m.round === 4 ? ", champions" : " advances"}</span>` : "";
   // A pick the result went against: the card says so.
   const had = poMode() === "picks" && fin && won && poPicks()[m.key] && poPicks()[m.key] !== won.id ? poPicks()[m.key] : null;
   const bust = had ? `<span class="bust">✗ ${state.shared ? "Picked" : "You picked"} ${esc(poName(had))}</span>` : "";
-  return `<button class="mu${live ? " live" : ""}${mine ? " me" : ""}${m.round === 4 ? " final4" : ""}${m.top.id ? "" : " u1"}${m.bot.id ? "" : " u2"}${m === PO_SEL ? " sel" : ""}" style="--c1:${c1};--c2:${c2}" data-mu="${m.key}" aria-controls="muPanel"${m === PO_SEL ? ' aria-current="true"' : ""}><span class="mh"${stad ? ` title="${esc([g.venue, g.city].filter(Boolean).join(", "))}"` : ""}>${esc(stad || muName(m))}</span>${muRow(m, m.top, 0)}${muRow(m, m.bot, 1)}${crown}${bust}${foot}</button>`;
+  return `<button class="mu${live ? " live" : ""}${mine ? " me" : ""}${m.round === 4 ? " final4" : ""}${m.top.id ? "" : " u1"}${m.bot.id ? "" : " u2"}${m === PO_SEL ? " sel" : ""}" style="${poVars(m.top.id, m.bot.id)}" data-mu="${m.key}" aria-controls="muPanel"${m === PO_SEL ? ' aria-current="true"' : ""}><span class="mh"${stad ? ` title="${esc([g.venue, g.city].filter(Boolean).join(", "))}"` : ""}>${esc(stad || muName(m))}</span><span class="mv">${muRow(m, m.top, 0)}${muRow(m, m.bot, 1)}</span>${bust}<span class="mb">${foot}${crown}</span></button>`;
 }
 
 function playoffStatus(B) {
@@ -2451,7 +2481,7 @@ function renderPlayoff() {
   $("#final").innerHTML = "";
   PO = B;
   const sel = PO_SEL;
-  $("#must").innerHTML = `<section class="mu-panel" id="muPanel" aria-label="Selected matchup" style="--c1:${poColor(sel.top.id)};--c2:${poColor(sel.bot.id)}">${matchupHTML(sel)}</section>`;
+  $("#must").innerHTML = `<section class="mu-panel" id="muPanel" aria-label="Selected matchup" style="${poVars(sel.top.id, sel.bot.id)}">${matchupHTML(sel)}</section>`;
 }
 let PO = null, PO_SEL = null;
 
@@ -2660,13 +2690,13 @@ function bowlPoster(g, tags, sel) {
     const id = sd.id, other = sd === g.home ? g.away : g.home, rk = T(id).rank;
     const sc = (live || fin) && sd.score != null ? sd.score : "";
     const pk = id === fav ? `<span class="pk" title="ESPN's odds">${FanScore.pct(Math.max(g.pHome, 1 - g.pHome))}</span>` : "";
-    return `<span class="mt${fin && other.winner ? " lost" : ""}${id === me ? " you" : ""}"><span class="disc">${poLogo(id)}</span><span class="nm">${rk ? `<span class="n">${esc(rk)}</span>` : ""}${esc(poName(id))}${ball(chartGame(g), id)}</span><span class="sc">${tags.get(id) || ""}${esc(sc)}${pk}</span></span>`;
+    return `<span class="mt${fin && other.winner ? " lost" : ""}${id === me ? " you" : ""}"><span class="disc">${poLogo(id)}</span><span class="nm">${rk ? `<span class="n">${esc(rk)}</span>` : ""}<span title="${esc(poName(id))}">${esc(poAbbr(id))}</span>${ball(chartGame(g), id)}</span><span class="sc">${tags.get(id) || ""}${esc(sc)}${pk}</span></span>`;
   };
   const won = fin && (g.home.winner ? g.home.id : g.away.winner ? g.away.id : null);
   const foot = live ? `<span class="mf live">● ${esc(g.detail || "Live")}</span>` : fin ? `<span class="mf">Final</span>`
     : `<span class="mf">${esc(g.timeValid ? new Date(g.date).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }) : "Time TBA")}${g.tv ? " · " + esc(g.tv) : ""}</span>`;
   const mine = me && (g.home.id === me || g.away.id === me);
-  return `<button class="mu${live ? " live" : ""}${mine ? " me" : ""}${sel ? " sel" : ""}" style="--c1:${poColor(g.away.id)};--c2:${poColor(g.home.id)}" data-bowl="${esc(bowlSlug(g))}" aria-expanded="${sel}"${sel ? ' aria-controls="muPanel"' : ""} title="${esc([g.name, g.venue, g.city].filter(Boolean).join(" · "))}"><span class="mh">${esc(g.name)}</span>${row(g.away)}${row(g.home)}${won ? `<span class="crown">${esc(poName(won))} wins</span>` : ""}${foot}</button>`;
+  return `<button class="mu${live ? " live" : ""}${mine ? " me" : ""}${sel ? " sel" : ""}" style="${poVars(g.away.id, g.home.id)}" data-bowl="${esc(bowlSlug(g))}" aria-expanded="${sel}"${sel ? ' aria-controls="muPanel"' : ""} title="${esc([g.name, g.venue, g.city].filter(Boolean).join(" · "))}"><span class="mh">${esc(g.name)}</span><span class="mv">${row(g.away)}${row(g.home)}</span><span class="mb">${foot}${won ? `<span class="crown">${esc(poAbbr(won))} wins</span>` : ""}</span></button>`;
 }
 // A bowl under way or over, as the site's game card: its name where the stars go, the score and
 // clock, ESPN's odds and the chart, and a Matchup button that opens its panel below the cards.
@@ -2759,7 +2789,7 @@ function renderBowls() {
   // once they're on.
   const ptags = posterTags(all.flatMap((g) => [g.home.id, g.away.id]), me);
   const block = (games, head, poster) => {
-    const panel = sel && games.includes(sel) ? `<section class="mu-panel" id="muPanel" aria-label="${esc(sel.name)}" style="--c1:${poColor(sel.away.id)};--c2:${poColor(sel.home.id)}">${matchupHTML(PO_SEL)}</section>` : "";
+    const panel = sel && games.includes(sel) ? `<section class="mu-panel" id="muPanel" aria-label="${esc(sel.name)}" style="${poVars(sel.away.id, sel.home.id)}">${matchupHTML(PO_SEL)}</section>` : "";
     return `<section class="bowl-day">${head}${poster ? `<div class="bowl-grid">${games.map((g) => bowlPoster(g, ptags, g === sel)).join("")}</div>` : `<div class="cards bowl-cards">${games.map((g) => bowlCard(g, g === sel)).join("")}</div>`}${panel}</section>`;
   };
   const dayHTML = (d, poster) => block(d.games, `<h3>${d.key === today ? "Today · " : ""}${esc(d.key)}</h3>`, poster);
